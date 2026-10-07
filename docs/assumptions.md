@@ -112,3 +112,18 @@ names the task that introduced it. The pull request lists them all.
   x₀ (1 + (c + 1)·10⁻¹²). Replicas are tracked from turn 0 to the label horizon.
 - **Long and gold** continue the stage-5 (resp. stage-7) survivors from their
   final state; orbits lost earlier keep their earlier loss turn.
+
+## Task 9 (indicators)
+
+- **Columns by sample index** (`fli_s0`, `rem_h1`, …) rather than turn number,
+  so all presets share one schema; the turns are in the file metadata.
+- **Lyapunov slope**: least-squares slope of the max-over-ghosts log growth
+  against turn across the sample turns (10³, 3·10³, 10⁴ in full).
+- **Orbit statistics** come from a separate plain-tracking pass with a
+  `ParticlesMonitor` every 10 turns over the feature horizon (not inside the
+  ghost run, which would also record ghosts and the REM backtracking):
+  ρ = sqrt(x² + px² + y² + py²), `stat_rho_max_ratio` = max ρ / ρ₀,
+  `stat_j{x,y}_relstd` = std/mean of J, `stat_j{x,y}_maxmin` = max J / min J,
+  over records before the loss.
+- **Finite-difference floors** applied in the dataset (not stored):
+  SALI and GALI₂ ≥ 10⁻⁶, GALI₃ ≥ 10⁻¹², GALI₄ ≥ 10⁻¹⁸.
