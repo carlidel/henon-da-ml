@@ -69,3 +69,19 @@ names the task that introduced it. The pull request lists them all.
   keyed by the full generated source, flags and the content of every C header
   of xobjects/xtrack/xpart. It wraps `xo.ContextCpu.build_kernels`; without it
   every job spends ~40 s compiling. GPU contexts compile as usual.
+
+## Task 6 (map features)
+
+- Map features are computed on the **unmodulated** map; ε enters as its own
+  feature `mf_eps`. Linear tunes come from the one-turn matrix (they include
+  the beam-beam surrogate's quadrupole term).
+- **RDTs.** |f_jklm| of the first-order one-turn generating function for
+  orders 3–5, one per conjugate pair (54 columns `mf_rdt_jklm`), with the
+  convention in `henonda/mapfeat.py`; detuning terms are excluded.
+- **Detuning.** Linear fit Q = Q0 + A·J on NAFF tunes of 9 orbits
+  (r = 0.01, 0.02, 0.03 at angles 0.05, π/4, π/2 − 0.05 rad) tracked 2048 turns
+  with the NumPy oracle; J is the turn-averaged action. With the sextupole
+  present the fit includes its second-order detuning.
+- **Resonance distances.** Euclidean distance in the tune plane to the nearest
+  line m Qx + n Qy = p, per order |m| + |n| = 3…10 (map) and over orders 1…10
+  (orbit tunes, with the order of the nearest line).
