@@ -96,3 +96,19 @@ names the task that introduced it. The pull request lists them all.
 - Loss turn = xtrack `at_turn` of the lost particle (the 0-based turn in which
   it was lost, i.e. the number of completed turns); an orbit survives N turns
   iff it is not lost or its loss turn is ≥ N.
+
+## Task 8 (tracking)
+
+- **Checkpoints.** One `ckpt.npz` per run (overwritten atomically after each
+  chunk, removed on completion) under `results/<preset>/ckpt/<stage>/<pair>/`,
+  with a run key (config hash + stage + pair) so a stale checkpoint is ignored.
+- **Survival bin edges** are rounded to integer turns.
+- **DA(N) horizons** reported by the label, long and gold stages: the
+  indicator sample turns, the 13 bin edges, a 6-per-decade grid beyond the
+  label horizon, the time-head targets and the stage horizon.
+- **Replicas.** "Nearest the boundary" = smallest |r − b(α)| / r_e(α), where
+  b(α) is the midpoint between the last orbit of the connected surviving region
+  at the label horizon and the next radius; copy c (0-based) starts at
+  x₀ (1 + (c + 1)·10⁻¹²). Replicas are tracked from turn 0 to the label horizon.
+- **Long and gold** continue the stage-5 (resp. stage-7) survivors from their
+  final state; orbits lost earlier keep their earlier loss turn.
