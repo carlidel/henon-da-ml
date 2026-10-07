@@ -351,6 +351,7 @@ Time-head posteriors per pair (model and comparator).
 | `config_id` | str | - | configuration id |
 | `ood_family` | str | - | OOD family or '' |
 | `split` | str | - | test or ood |
+| `da_model` | str | - | model2 (Eq. 20) or model4 (Eq. 23) of PRAB 22, 104003 (2019) |
 | `method` | str | - | model (predicted DA) or comparator (tracked DA to the label horizon) |
 | `rho_median` | float | norm. | posterior median of rho* |
 | `kappa_median` | float | 1 | posterior median of kappa |

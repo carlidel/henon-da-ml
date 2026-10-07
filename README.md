@@ -80,7 +80,7 @@ snakemake generate --configfile configs/full.yaml --config context=cupy --cores 
 snakemake train evaluate report --configfile configs/full.yaml --config context=cupy --cores 24 --resources gpu_slots=1
 ```
 
-Before step 4: check `configs/modulation_gst1998.yaml` against GST 1998 Table 1
-and the time-head equation in `src/henonda/timehead.py` against the 2025 EPJ
-Plus paper (both written without access to the papers; see
-`docs/assumptions.md`).
+The modulation spectrum (GST 1998, Table I) and the DA models of the time head
+(Model 2 and Model 4 of PRAB 22, 104003 (2019)) were checked against the
+papers. The E1–E7 definitions and go/no-go thresholds are provisional
+(`docs/assumptions.md`).

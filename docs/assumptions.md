@@ -6,12 +6,11 @@ names the task that introduced it. The pull request lists them all.
 ## Owner decisions taken after the task-0 gate (7 October 2026)
 
 - **Modulation spectrum.** `configs/modulation_gst1998.yaml` was filled by the
-  session on the owner's instruction with the seven-line spectrum used in the
-  later modulated-Hénon literature (Ω_k = h_k 2π/868.12, h = 1, 2, 3, 6, 7, 10, 12;
-  10^4 ε_k = 1.000, 0.218, 0.708, 0.254, 0.100, 0.078, 0.218). Only Ω_1 and ε_1
-  were confirmed by a source the session could reach; the rest are recalled and
-  must be checked against GST 1998 Table 1 before production. ε is explored in
-  [0, 64] as in the plan (0 with probability 0.2, else 2^u, u ∈ [0, 6]).
+  session on the owner's instruction and then **verified against Table I of
+  GST 1998** (paper supplied by the owner): Ω_k = h_k 2π/868.12,
+  h = 1, 2, 3, 6, 7, 10, 12; 10^4 ε_k = 1.000, 0.218, 0.708, 0.254, 0.100,
+  0.078, 0.218. ε is explored in [0, 64] as in the plan (0 with probability
+  0.2, else 2^u, u ∈ [0, 6]); the paper uses 1–64.
 - **Beam-beam element.** No xfields element is backtrackable, so the
   "new element" out-of-distribution family uses a surrogate long-range
   beam-beam kick: the multipole expansion of the field of a round beam at
@@ -196,14 +195,17 @@ names the task that introduced it. The pull request lists them all.
   calibrated survival network at the label horizon, angular DA (calibration
   lines) and pair DA (calibration pairs); half-width = the ⌈(n+1)(1−α)⌉-th
   smallest residual, +∞ when n is too small (the smoke preset, n = 8 and 2).
-- **Time-head model.** Lambert-W form of Bazzani et al. (2019, model 4),
-  D(N) = ρ*/[−2eλ W₋₁(−(1/(2eλ))(ρ*/6)^(1/κ)(8N/7)^(−λ/κ))]^κ, λ = ½,
-  written from memory: the 2025 EPJ Plus paper could not be downloaded from
-  the container, so **equation 1 and the constants 6 and 8/7 must be checked**
-  (`henonda.timehead.A_CONST`, `B_CONST`).
+- **Time-head models** (checked against PRAB 22, 104003 (2019), supplied by
+  the owner, who asked for Model 2 and Model 4): Model 2, Eq. (20),
+  D(N) = ρ*(κ/2e)^κ / ln^κ(N/N₀) with N₀ = 1 as in the paper's Hénon analysis;
+  Model 4, Eq. (23), D(N) = ρ*/[−2eλ W₋₁(−(1/(2eλ))(ρ*/6)^(1/κ)(8N/7)^(−1/(λκ)))]^κ
+  with λ = ½. Both are fitted for every configuration (`timehead.models`);
+  Model 4 is the primary one for G4 (`timehead.primary`). The first version
+  had the exponent −λ/κ instead of −1/(λκ); fixed after the check.
 - **Time-head priors** (per configuration, non-centred over seeds):
-  μ_logρ ~ N(median log DA + log 10, 1.5), σ_logρ ~ HalfNormal(0.3),
-  μ_logκ ~ N(0, 0.7), σ_logκ ~ HalfNormal(0.3); likelihood Normal on log DA
+  μ_logρ ~ N(median log DA + log 3, 1.5), σ_logρ ~ HalfNormal(0.3),
+  μ_logκ ~ N(log 0.4, 0.8), σ_logκ ~ HalfNormal(0.3) (the paper's Hénon fits
+  give κ ≈ 0.15–1 and ρ* of a few times D); likelihood Normal on log DA
   with σ ~ HalfNormal(0.1); DA ≤ 0 points are dropped. Fitted for every
   configuration with test or OOD pairs (fresh-seed OOD pairs are fitted
   separately from their training seeds), one Snakemake job each.

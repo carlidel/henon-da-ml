@@ -204,22 +204,24 @@ def timehead_metrics(fits: pd.DataFrame, truth: dict[tuple[str, int], float]) ->
     each target turn with a tracked long/gold label."""
     rows = []
     n_t = len([c for c in fits.columns if c.startswith("target_turn_")])
-    for name, grp in groups(fits).items():
-        for method in ("model", "comparator"):
-            g = grp[grp.method == method]
-            for j in range(n_t):
-                errs, cov = [], []
-                for _, r in g.iterrows():
-                    t = truth.get((r.pair_id, int(r[f"target_turn_{j}"])))
-                    if t is None or not t > 0:
-                        continue
-                    errs.append(abs(r[f"da_q50_{j}"] - t) / t)
-                    cov.append(r[f"da_q05_{j}"] <= t <= r[f"da_q95_{j}"])
-                turn = int(g[f"target_turn_{j}"].iloc[0]) if len(g) else None
-                rows.append({"group": name, "method": method, "target_turn": turn,
-                             "n_pairs": len(errs),
-                             "median_rel_error": float(np.median(errs)) if errs else math.nan,
-                             "coverage_90": float(np.mean(cov)) if cov else math.nan})
+    for name, grp0 in groups(fits).items():
+        for da_model in sorted(fits.da_model.unique()):
+            grp = grp0[grp0.da_model == da_model]
+            for method in ("model", "comparator"):
+                g = grp[grp.method == method]
+                for j in range(n_t):
+                    errs, cov = [], []
+                    for _, r in g.iterrows():
+                        t = truth.get((r.pair_id, int(r[f"target_turn_{j}"])))
+                        if t is None or not t > 0:
+                            continue
+                        errs.append(abs(r[f"da_q50_{j}"] - t) / t)
+                        cov.append(r[f"da_q05_{j}"] <= t <= r[f"da_q95_{j}"])
+                    turn = int(g[f"target_turn_{j}"].iloc[0]) if len(g) else None
+                    rows.append({"group": name, "da_model": da_model, "method": method,
+                                 "target_turn": turn, "n_pairs": len(errs),
+                                 "median_rel_error": float(np.median(errs)) if errs else math.nan,
+                                 "coverage_90": float(np.mean(cov)) if cov else math.nan})
     return pd.DataFrame(rows)
 
 
@@ -257,6 +259,8 @@ def go_no_go(cfg, e1: pd.DataFrame, e3: pd.DataFrame, e4: pd.DataFrame, e7: pd.D
                              "(n/a if the calibration set is too small: infinite intervals)",
                 "status": status(ok)})
     t = e7[(e7.group == "test")]
+    if len(t) and "da_model" in t:
+        t = t[t.da_model == cfg.timehead.primary]
     ok, value = None, "n/a"
     if len(t):
         last = t.target_turn.max()
@@ -264,7 +268,8 @@ def go_no_go(cfg, e1: pd.DataFrame, e3: pd.DataFrame, e4: pd.DataFrame, e7: pd.D
         cc = t[(t.method == "comparator") & (t.target_turn == last)].median_rel_error
         if len(mm) and len(cc) and np.isfinite(mm.iloc[0]) and np.isfinite(cc.iloc[0]):
             ok = bool(mm.iloc[0] <= ev.go_timehead_ratio * cc.iloc[0])
-            value = f"{_fmt(mm.iloc[0])} vs comparator {_fmt(cc.iloc[0])} at {_fmt(int(last))}"
+            value = (f"{cfg.timehead.primary}: {_fmt(mm.iloc[0])} vs comparator "
+                     f"{_fmt(cc.iloc[0])} at {_fmt(int(last))}")
     out.append({"criterion": "G4 time-head error at the last target vs tracked-DA comparator (test)",
                 "value": value, "threshold": f"<= {ev.go_timehead_ratio} x comparator",
                 "status": status(ok)})

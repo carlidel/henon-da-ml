@@ -167,6 +167,9 @@ class TrainCfg(_Strict):
 
 
 class TimeHeadCfg(_Strict):
+    # DA models of PRAB 22, 104003 (2019): Model 2 (Eq. 20, N0 = 1) and Model 4 (Eq. 23)
+    models: list[Literal["model2", "model4"]] = ["model2", "model4"]
+    primary: Literal["model2", "model4"] = "model4"  # used by the go/no-go criterion G4
     lam: float = 0.5
     chains: int = 2
     warmup: int = 500

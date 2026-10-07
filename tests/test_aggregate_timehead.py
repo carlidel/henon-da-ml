@@ -82,28 +82,48 @@ def test_lambertw_matches_scipy():
     assert g == pytest.approx(w / (-0.1 * (1 + w)), rel=1e-9)
 
 
-def test_da_model_inverse():
-    from henonda.timehead import da_model, turns_of_da
+def test_da_models_match_paper_and_inverses():
+    """Model 2 (Eq. 20) and Model 4 (Eq. 23) of PRAB 22, 104003 written out by
+    hand, their inverses, and Eq. (23) = Eq. (11) with Eqs. (4a)-(4c)."""
+    from scipy.special import lambertw
+
+    from henonda.timehead import da_model, da_model2, da_model4, turns_of_da
 
     n = np.array([1e3, 1e5, 1e7, 1e9])
-    d = np.asarray(da_model(n, 4.0, 0.9))
-    assert np.all(np.diff(d) < 0)
-    np.testing.assert_allclose(turns_of_da(d, 4.0, 0.9), n, rtol=1e-8)
+    rho, kappa = 2.0, 0.4
+    hand2 = rho * (kappa / (2 * math.e)) ** kappa / np.log(n) ** kappa
+    np.testing.assert_allclose(np.asarray(da_model2(n, rho, kappa)), hand2, rtol=1e-12)
+    lam = 0.5
+    z = -(1 / (2 * math.e * lam)) * (rho / 6) ** (1 / kappa) * (8 * n / 7) ** (-1 / (lam * kappa))
+    hand4 = rho / (-2 * math.e * lam * lambertw(z, k=-1).real) ** kappa
+    np.testing.assert_allclose(np.asarray(da_model4(n, rho, kappa)), hand4, rtol=1e-9)
+    for m in ("model2", "model4"):
+        d = np.asarray(da_model(m, n, rho, kappa))
+        assert np.all(np.diff(d) < 0)
+        np.testing.assert_allclose(turns_of_da(m, d, rho, kappa), n, rtol=1e-8)
+    # Eq. (23) is Eq. (11) with the parameters of Eqs. (4a)-(4c): N0 = 7 sqrt(6)/48 r*^lam
+    r_star = rho * (kappa / (2 * math.e)) ** kappa
+    n0 = 7 * math.sqrt(6) / 48 * r_star**lam
+    big_l = -1 / (lam * kappa)
+    eq11 = r_star * (lambertw(big_l * (n / n0) ** big_l, k=-1).real / big_l) ** (-kappa)
+    np.testing.assert_allclose(hand4, eq11, rtol=1e-9)
 
 
 @pytest.mark.slow
-def test_time_head_recovers_rho_kappa():
+@pytest.mark.parametrize("model", ["model2", "model4"])
+def test_time_head_recovers_rho_kappa(model):
     from henonda.timehead import da_model, fit_configuration
 
     gen = np.random.default_rng(1)
     turns = np.logspace(3, 6, 15)
-    truth = [(4.0, 0.9), (4.4, 0.95)]
-    series = [(turns, np.asarray(da_model(turns, r, k)) * np.exp(0.002 * gen.normal(size=15)))
+    truth = [(1.5, 0.35), (1.65, 0.38)]  # Hénon-like values (PRAB 22, 104003, Fig. 3)
+    series = [(turns, np.asarray(da_model(model, turns, r, k)) * np.exp(0.002 * gen.normal(size=15)))
               for r, k in truth]
-    fit = fit_configuration(series, [1e7, 1e8, 1e9], chains=1, warmup=400, draws=400, seed=0)
+    fit = fit_configuration(series, [1e7, 1e8, 1e9], model=model, chains=1, warmup=400, draws=400,
+                            seed=0)
     for i, (r, k) in enumerate(truth):
         assert fit["rho_median"][i] == pytest.approx(r, rel=0.15)
         assert fit["kappa_median"][i] == pytest.approx(k, rel=0.1)
-        true_far = np.asarray(da_model(np.array([1e9]), r, k))[0]
+        true_far = np.asarray(da_model(model, np.array([1e9]), r, k))[0]
         lo, med, hi = fit["da_quantiles"][i, -1]
         assert med == pytest.approx(true_far, rel=0.05) and lo <= true_far <= hi

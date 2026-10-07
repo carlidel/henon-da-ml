@@ -6,20 +6,15 @@
 # extrapolation in presence of tune modulation", Phys. Rev. E 57, 3432 (1998),
 # Table 1.
 #
-# PROVENANCE OF THE VALUES BELOW (7 October 2026). The table could not be
-# copied from the paper: the session's network proxy blocks the publishers and
-# arXiv. On the owner's instruction ("pick reasonable values following previous
-# literature examples") the session filled in the seven-line spectrum that the
-# later modulated-Henon-map papers reuse from GST 1998, e.g. Bazzani et al.,
-# PRAB 22, 104003 (2019), arXiv:1909.09516, Table 2, and Montanari et al.,
-# arXiv:2304.08340. A web search snippet of arXiv:1909.09516 confirms
-# Omega_1 = 2 pi / 868.12, 10^4 eps_1 = 1.000 and harmonics up to 12 Omega_1;
-# the remaining eps_k and the harmonic numbers (1, 2, 3, 6, 7, 10, 12) are as
-# recalled from that literature and MUST be checked against the paper before
-# production. The overall amplitude eps is explored in [0, 64] (presets), as
-# in that literature.
+# PROVENANCE. Filled in by the cloud session on 7 October 2026 and checked
+# against Table I of the paper (page 3434) supplied by the owner: Omega_1 =
+# 2 pi/868.12 with harmonics 1, 2, 3, 6, 7, 10, 12 and 10^4 eps_k = 1.000,
+# 0.218, 0.708, 0.254, 0.100, 0.078, 0.218 (also Table II of Bazzani et al.,
+# PRAB 22, 104003 (2019)). The paper varies eps between 1 and 64 with
+# omega_x0/2pi = 0.168 and omega_y0/2pi = 0.201; the presets explore eps in
+# [0, 64].
 
-reference: "Giovannozzi, Scandale, Todesco, PRE 57, 3432 (1998), Table 1 (via arXiv:1909.09516 Table 2; unverified, see header)"
+reference: "Giovannozzi, Scandale, Todesco, PRE 57, 3432 (1998), Table I (verified)"
 
 # Units of Omega below. If the paper gives frequencies in Hz, set
 # frequency_unit: hz and revolution_frequency_hz; the study then converts with

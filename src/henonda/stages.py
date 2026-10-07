@@ -415,20 +415,23 @@ def timehead(cfg: StudyConfig, pairs_path, pair_da_path, labels_dir, config_key:
                              np.concatenate([dap[at_sample], pred.to_numpy()[0]])))
         series_comp.append((turns, dap))
     rows = []
-    for method, series in (("model", series_model), ("comparator", series_comp)):
-        fit = fit_configuration(series, th.target_turns, lam=th.lam, chains=th.chains,
-                                warmup=th.warmup, draws=th.draws, seed=cfg.train.seed)
-        for i, pid in enumerate(sel.pair_id):
-            row = {"pair_id": pid, "config_id": config_id, "ood_family": ood,
-                   "split": sel.split.iloc[i], "method": method,
-                   "rho_median": float(fit["rho_median"][i]),
-                   "kappa_median": float(fit["kappa_median"][i]),
-                   "n_divergent": fit["n_divergent"]}
-            for j, t in enumerate(th.target_turns):
-                row[f"target_turn_{j}"] = int(t)
-                lo, med, hi = fit["da_quantiles"][i, j]
-                row[f"da_q05_{j}"], row[f"da_q50_{j}"], row[f"da_q95_{j}"] = lo, med, hi
-            rows.append(row)
+    for da_model in th.models:
+        for method, series in (("model", series_model), ("comparator", series_comp)):
+            log.info("time head %s: %s on %s data (%d seeds)", config_key, da_model, method, len(series))
+            fit = fit_configuration(series, th.target_turns, model=da_model, lam=th.lam,
+                                    chains=th.chains, warmup=th.warmup, draws=th.draws,
+                                    seed=cfg.train.seed)
+            for i, pid in enumerate(sel.pair_id):
+                row = {"pair_id": pid, "config_id": config_id, "ood_family": ood,
+                       "split": sel.split.iloc[i], "da_model": da_model, "method": method,
+                       "rho_median": float(fit["rho_median"][i]),
+                       "kappa_median": float(fit["kappa_median"][i]),
+                       "n_divergent": fit["n_divergent"]}
+                for j, t in enumerate(th.target_turns):
+                    row[f"target_turn_{j}"] = int(t)
+                    lo, med, hi = fit["da_quantiles"][i, j]
+                    row[f"da_q05_{j}"], row[f"da_q50_{j}"], row[f"da_q95_{j}"] = lo, med, hi
+                rows.append(row)
     io.write_table(pd.DataFrame(rows), out, cfg, kind="timehead")
 
 

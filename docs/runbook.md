@@ -4,10 +4,8 @@ Target: 24 cores, RTX 5070 Laptop, 32 GB RAM, 50 GB free disk, `max_days` = 3.
 
 ## 0. Before anything
 
-- [ ] Check `configs/modulation_gst1998.yaml` against Table 1 of Giovannozzi,
-      Scandale, Todesco, PRE 57, 3432 (1998). Only Ω₁ and ε₁ were confirmed.
-- [ ] Check `henonda.timehead.da_model` (constants `A_CONST = 6`,
-      `B_CONST = 8/7`, λ = ½) against equation 1 of the 2025 EPJ Plus paper.
+- [x] `configs/modulation_gst1998.yaml` checked against Table I of GST 1998.
+- [x] Time-head DA models checked against Eqs. (20) and (23) of PRAB 22, 104003.
 - [ ] Review the provisional E1–E7 definitions and go/no-go thresholds
       (`evaluate.*` in the presets, `src/henonda/evaluate.py`).
 
