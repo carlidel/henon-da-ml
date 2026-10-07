@@ -1,0 +1,118 @@
+\section{Tracking, indicators and map features}\label{sec:tracking}
+
+\subsection{Initial-condition grid}\label{sec:grid}
+
+Initial conditions are $(x,p_x,y,p_y) = (r\cos\alpha,0,r\sin\alpha,0)$ on
+$N_\alpha = \cfgNAngles$ angles $\alpha_k = (k+\frac12)\frac{\pi}{2N_\alpha}$.
+\begin{description}
+  \item[Coarse scan.] \cfgCoarseRadii{} radii $r_j = j\,r_{\max}/\cfgCoarseRadii$,
+        $r_{\max}=\cfgCoarseRmax$, tracked \cfgCoarseTurns{} turns. The edge
+        $r_e(\alpha)$ is the smallest radius lost before \cfgCoarseTurns{} turns
+        ($r_{\max}$ if none is lost).
+  \item[Band.] \cfgBandRadii{} radii evenly spaced in $[0.5, 1.05]\,r_e(\alpha)$
+        plus \cfgDeepRadii{} deep radii in $[0.1, 0.45]\,r_e(\alpha)$:
+        \cfgOrbitsPerAngle{} orbits per angle, \cfgOrbitsPerPair{} per pair.
+\end{description}
+Each angle defines a \emph{radial line} of orbits sorted by radius, the unit
+on which the survival network operates.
+
+\subsection{Pipeline stages}
+
+\begin{table}[htbp]\centering\small
+\caption{Data-generation stages; every pair is an independent job.}\label{tab:stages}
+\begin{tabularx}{\linewidth}{@{}clXl@{}}
+\toprule
+& Stage & Computation & Output\\
+\midrule
+1 & Design & pairs table, splits, long/gold selection & \file{pairs.parquet}\\
+2 & Map features & tunes, resonance distances, detuning, RDTs (\cref{sec:mapfeatures}) & \file{map_features.parquet}\\
+3 & Coarse scan & plain tracking, \cfgCoarseTurns{} turns & \file{coarse/<pair>.npz}\\
+4 & Features & indicators to \cfgFeatureTurns{} turns + orbit statistics & \file{orbits/<pair>.parquet}\\
+5 & Labels & plain tracking to \cfgLabelTurns{} turns in chunks of \cfgLabelChunk & \file{labels/<pair>.npz}\\
+6 & Replicas & copies of boundary orbits to \cfgLabelTurns{} turns & \file{replicas/<pair>.npz}\\
+7 & Long labels & survivors of stage 5 to \cfgLongTurns{} turns, chunks of \cfgLongChunk & \file{long/<pair>.npz}\\
+8 & Gold labels & survivors of stage 7 to \cfgGoldTurns{} turns, chunks of \cfgGoldChunk & \file{gold/<pair>.npz}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Chunked tracking.} A modulated map depends on the absolute turn,
+so long runs proceed in chunks, each starting from the particles saved at the
+end of the previous one with their turn counter intact. Only surviving
+particles are tracked. After every chunk the state is written atomically to a
+checkpoint, and an interrupted job resumes from it; a resumed run is
+bit-identical to an uninterrupted one, on CPU (tested) and on GPU (Stage 0).
+
+\subsection{Labels and censoring}\label{sec:labels}
+
+Stage 5 records, for every band orbit, the loss turn $T$ or the fact that it
+survived the label horizon $N_\mathrm{lab}=\cfgLabelTurns$. The survival time is
+right-censored: $(t,\delta) = (T, 1)$ if $T < N_\mathrm{lab}$ and
+$(N_\mathrm{lab}, 0)$ otherwise. The same stage writes the tracked DA$(N)$
+curve, \cref{eq:da-definition,eq:connected-da}, at the indicator sample turns, the
+survival-bin edges and a six-per-decade grid; stages 7 and 8 extend it to
+their horizons. Orbits lost in an earlier stage keep their loss turn.
+
+\subsection{Replicas and tracking noise}\label{sec:replicas}
+
+The loss turn of an orbit near the DA boundary is sensitive to round-off.
+To measure this intrinsic noise, the \cfgReplicaFraction{} of band orbits
+nearest the boundary (smallest $\abs{r - b(\alpha)}/r_e(\alpha)$, where $b(\alpha)$
+is the midpoint between the last connected survivor and the next radius at
+the label horizon) are copied \cfgReplicaCopies{} times with $x_0$ displaced
+by $(c+1)\times10^{-12}$ in relative terms and tracked to the label horizon.
+The resulting spread of the angular DA is the replica noise floor of
+\cref{sec:metrics} \citeslot{sensitivity of loss times near the DA border}.
+
+\subsection{Chaos indicators}\label{sec:indicators}
+
+Stage 4 calls \code{xt.chaos.compute_indicators} on the band orbits with
+\cfgGhosts{} ghosts displaced by $\epsilon = \cfgDisplacement$, renormalisation every
+\cfgRenorm{} turns, samples at \cfgSampleTurns{} turns, REM at \cfgRemTurns{}
+turns and in-line Birkhoff frequency analysis with windows of
+\cfgFmaWindow{} turns \citeslot{xtrack chaos-indicator implementation}.
+The quantities kept per orbit are listed in \cref{tab:features}. An orbit
+whose reference or ghosts are lost gives NaN from that turn on.
+
+\paragraph{Finite-difference floor.} At $\epsilon = 10^{-8}$ the ghost directions
+are resolved to $\sim10^{-16}\abs{z}/\epsilon$, so on chaotic orbits SALI
+stops decreasing near $10^{-7}$--$10^{-6}$ and GALI$_4$ near $10^{-21}$. The
+dataset floors SALI and GALI$_2$ at $10^{-6}$, GALI$_3$ at $10^{-12}$ and GALI$_4$
+at $10^{-18}$ before taking logarithms.
+
+\paragraph{Orbit statistics.} A separate plain-tracking pass records every
+orbit every \cfgMonitorEvery{} turns up to the feature horizon. With
+$J_{x,y} = (x^2+p_x^2)/2$, $(y^2+p_y^2)/2$ and $\rho^2 = 2(J_x+J_y)$, the
+statistics are $\max\rho/\rho_0$, the relative spread (std/mean) and the
+max/min ratio of $J_x$ and $J_y$, over the records before a loss.
+
+\subsection{Map features}\label{sec:mapfeatures}
+
+Each pair is also described by features of its one-turn map, computed on the
+unmodulated map ($\varepsilon$ enters as a feature of its own):
+\begin{itemize}
+  \item the linear tunes of the one-turn matrix (they include the quadrupole
+        term of the beam-beam surrogate);
+  \item for each order $p = 3,\dots,10$, the distance in the tune plane to the
+        nearest resonance $m Q_x + n Q_y = \ell$ with $\abs{m}+\abs{n} = p$,
+        $\min_{m,n,\ell}\abs{mQ_x + nQ_y - \ell}/\sqrt{m^2+n^2}$;
+  \item the amplitude detuning $\partial Q_i/\partial J_j$, from a linear fit
+        of NAFF tunes of nine small-amplitude orbits \citeslot{NAFF};
+  \item the moduli of the first-order resonance driving terms of orders 3 to 5
+        \citeslot{resonance driving terms and their measurement}: with
+        $a = x - \iu p_x$, $b = y - \iu p_y$ and each kick written as a
+        potential $V = \sum v_{jklm}\, a^j\bar a^k b^l \bar b^m$,
+        \begin{equation}
+          f_{jklm} = \frac{\sum_{w} v^{(w)}_{jklm}\,
+          \e^{\iu[(j-k)\phi_{x,w} + (l-m)\phi_{y,w}]}}
+          {1 - \e^{\iu[(j-k)\omega_x + (l-m)\omega_y]}},
+          \label{eq:rdt}
+        \end{equation}
+        summed over all kicks $w$ (H\'enon kicks, error multipoles, beam-beam)
+        at their phase advances $\phi_w$; one modulus per conjugate pair,
+        54 features.
+\end{itemize}
+The RDTs were validated against the spectral lines of tracked orbits (within
+3\,\%) and the detuning fit against the analytic octupole detuning
+$\partial Q_x/\partial J_x = -3\mu/8\pi$, $\partial Q_x/\partial J_y = 3\mu/4\pi$
+(within 3\,\%).

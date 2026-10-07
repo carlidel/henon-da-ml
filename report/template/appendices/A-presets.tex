@@ -1,0 +1,29 @@
+\section{Configuration presets}\label{app:presets}
+
+\begin{table}[htbp]\centering\small
+\caption{Main sizes of the four presets (\file{configs/*.yaml}). \code{stage0}
+has the sizes of \code{smoke} and drives the Stage 0 benchmark on the GPU.}
+\label{tab:presets}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+& smoke & stage0 & reduced & full\\
+\midrule
+Configurations A + B & $2+2$ & $2+2$ & $200+200$ & $200+200$\\
+Seeds per configuration & 2 & 2 & 4 & 4\\
+OOD configurations $\times$ seeds & $4\times(1\times2)$ & $4\times(1\times2)$ & $4\times(13\times4)$ & $4\times(13\times4)$\\
+Angles; coarse radii; band + deep & 4; 8; $8+2$ & 4; 8; $8+2$ & 22; 40; $55+5$ & 22; 40; $55+5$\\
+Coarse / feature / label turns & $10^2$/$10^3$/$10^4$ & $10^2$/$10^3$/$10^4$ & $10^3$/$10^4$/$10^6$ & $10^3$/$10^4$/$10^6$\\
+Survival bins & 6 & 6 & 12 & 12\\
+Replicas & 2 orbits $\times$ 2 & 2 orbits $\times$ 2 & 1\,\% $\times$ 8 & 1\,\% $\times$ 8\\
+Long labels & 2 pairs to $10^5$ & 2 pairs to $10^5$ & 10\,\% A/B, 50\,\% OOD, $10^8$ & 25\,\% A/B, all OOD, $10^8$\\
+Gold labels & 1 pair to $3\times10^5$ & 1 pair to $3\times10^5$ & 10 pairs to $10^9$ & 20 pairs to $10^9$\\
+LightGBM rounds & 20 & 500 & 500 & 500\\
+Network epochs; ensemble & 2; 2 & 40; 5 & 40; 5 & 40; 5\\
+NUTS chains; warm-up + draws & 1; $50+50$ & 2; $500+500$ & 2; $500+500$ & 2; $500+500$\\
+Time-head targets & $10^5$, $3\times10^5$ & $10^5$, $3\times10^5$ & $10^7$, $10^8$, $10^9$ & $10^7$, $10^8$, $10^9$\\
+Context & cpu & cupy & cpu/cupy & cpu/cupy\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

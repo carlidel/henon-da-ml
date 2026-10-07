@@ -1,0 +1,15 @@
+\section{Reproducing an iteration}\label{app:reproduction}
+
+\begin{lstlisting}[language=bash]
+git checkout <study commit>          # see the iteration card
+conda env create -f environment.yml && conda activate henonda
+pip install -e . && pip install -e ../xtrack --no-deps   # branch feature/chaos-indicators
+henonda run --config configs/<preset>.yaml --context cupy --targets all \
+    --cores 24 --gpu-slots <n>       # resumable; rerun after any interruption
+henonda status --config configs/<preset>.yaml   # progress and ETA
+henonda check results/<preset>                  # schema validation
+python report/tools/results_to_tex.py results/<preset> report/iterations/<name>
+make -C report ITER=<name>
+\end{lstlisting}
+The procedure for a run driven by a Claude Code session is in
+\file{docs/claude_session_guide.md}; the manual runbook in \file{docs/runbook.md}.

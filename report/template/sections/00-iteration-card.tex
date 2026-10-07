@@ -1,0 +1,15 @@
+% Iteration card: provenance of the numbers in this document.
+\begin{center}
+\fcolorbox{black!40}{black!3}{\parbox{0.92\linewidth}{\small
+\textbf{Iteration} \IterName \hfill \textbf{Status} \IterStatus\\[3pt]
+\begin{tabular}{@{}ll@{}}
+Preset & \IterPreset{} (config hash \texttt{\IterConfigHash})\\
+Study commit & \texttt{\IterStudyCommit}\\
+xtrack commit & \texttt{\IterXtrackCommit} (branch \texttt{feature/chaos-indicators})\\
+Context & \IterContext\\
+Hardware & \IterHardware\\
+Run & \IterRunDates; wall time \IterWallTime\\
+\end{tabular}
+\ifx\IterNotes\empty\else\\[3pt]\IterNotes\fi
+}}
+\end{center}
