@@ -14,8 +14,9 @@ How it works
   lock. The config, and therefore the config hash of every artifact, is the
   same as in the primary run.
 * Snakemake picks its jobs in no fixed order, so "the opposite order" is
-  implemented as: walk the pairs from the last to the first, pairs with long
-  or gold labels before the others, and each time a worker is free give it the
+  implemented as: walk the pairs from the last to the first, pairs with gold
+  labels first, then those with long labels, then the others, and each time a
+  worker is free give it the
   next pair that the primary run (seen through the synced ``results/`` folder)
   has neither finished nor started tracking to the long or gold horizon.
 * A pair is always computed as a whole chain (coarse, orbits, labels,
@@ -60,7 +61,10 @@ def _detach() -> None:
 
 
 def say(msg: str) -> None:
-    print(f"[mirror {time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
+    try:  # a closed terminal or pipe must never stop the run or its shutdown
+        print(f"[mirror {time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
+    except OSError:
+        pass
 
 
 def targets(pair: str, is_long: bool, is_gold: bool) -> list[str]:
@@ -107,7 +111,9 @@ def main() -> int:
     mirror = MIRROR / cfg.name
     pairs = build_pairs(cfg)
     rows = list(zip(pairs.pair_id, pairs["long"], pairs["gold"]))[::-1]
-    order = [r for r in rows if r[1] or r[2]] + [r for r in rows if not (r[1] or r[2])]
+    # gold pairs first: a gold job is one core for ten times a long run, so it sets the end date
+    order = ([r for r in rows if r[2]] + [r for r in rows if r[1] and not r[2]]
+             + [r for r in rows if not (r[1] or r[2])])
 
     if args.dry_run:
         counts = {"run": 0, "done": 0, "tracking": 0, "mirror has it": 0}
@@ -194,16 +200,16 @@ def main() -> int:
         if stop.is_set():
             return
         stop.set()
-        say("stopping: interrupting the running jobs (their checkpoints stay in place)")
         with lock:
             for proc in running.values():
                 try:
                     os.killpg(proc.pid, signal.SIGINT)
                 except ProcessLookupError:
                     pass
+        say("stopping: the running jobs were interrupted (their checkpoints stay in place)")
 
-    signal.signal(signal.SIGINT, on_signal)
-    signal.signal(signal.SIGTERM, on_signal)
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, on_signal)
     threads = [threading.Thread(target=worker, daemon=True) for _ in range(args.workers)]
     for t in threads:
         t.start()
