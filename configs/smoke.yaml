@@ -1,0 +1,36 @@
+# Smoke preset: every rule and model at toy scale, CPU, about 20 minutes.
+# Its numbers are meaningless; it proves every file is produced and consumed.
+name: smoke
+context: cpu
+families: {n_configs_a: 2, n_configs_b: 2, seeds_per_config: 2}
+ood:
+  n_configs: {tune_box: 1, strong_mod: 1, fresh_seeds: 1, new_element: 1}
+  seeds_per_config: 2
+grid:
+  n_angles: 4
+  coarse_n_radii: 8
+  band_n_radii: 8
+  deep_n_radii: 2
+tracking:
+  coarse_turns: 100
+  feature_turns: 1000
+  label_turns: 10000
+  label_chunks: 10
+  sample_turns: [100, 300, 1000]
+  rem_turns: [100, 1000]
+  fma_window: 499
+replicas: {n_orbits: 2, copies: 2}
+long: {n_pairs: 2, turns: 100000, chunk_turns: 10000}
+gold: {n_pairs: 1, turns: 300000, chunk_turns: 50000}
+dataset: {n_bins: 6}
+train:
+  lgbm_rounds: 20
+  lgbm_early_stopping: 5
+  net_epochs: 2
+  net_ensemble: 2
+  net_batch_lines: 8
+  net_d_model: 32
+  knob_epochs: 20
+timehead: {chains: 1, warmup: 50, draws: 50, target_turns: [100000, 300000]}
+bench: {particles: [100, 1000], processes: [1, 2], turns: 200, indicator_turns: 200}
+compute: {omp_threads: 1, max_days: 3, cores_target: 4}
