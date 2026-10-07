@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "henonda"
+version = "0.1.0"
+description = "Survival models of long-term stability on the modulated 4D Henon map"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+# xtrack is installed separately, editable from carlidel/xtrack branch
+# feature/chaos-indicators with --no-deps (see README and environment.yml).
+dependencies = [
+    "xobjects==0.7.1",
+    "xdeps==0.10.21",
+    "xpart==0.23.22",
+    "nafflib",
+    "numpy",
+    "scipy",
+    "pandas",
+    "pyarrow",
+    "pydantic>=2",
+    "pyyaml",
+    "scikit-learn",
+    "lightgbm",
+    "torch",
+    "jax",
+    "numpyro",
+    "snakemake>=8",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pre-commit", "ruff"]
+gpu = ["cupy-cuda12x"]
+
+[project.scripts]
+henonda = "henonda.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "gpu: needs a CUDA GPU and xo.ContextCupy (Stage 0, target PC only)",
+    "slow: longer CPU tests (tens of seconds)",
+]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E741"]

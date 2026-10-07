@@ -1,0 +1,20 @@
+# Data, checkpoints and model weights never enter version control
+data/
+results/
+runs/
+*.npz
+*.parquet
+*.pt
+*.ckpt
+bench.json
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.snakemake/
+.ipynb_checkpoints/

@@ -1,0 +1,34 @@
+# Conda environment for the target PC. The cloud container uses the uv venv
+# built by cloud/setup.sh with the same pins.
+# After creating it:
+#   pip install cupy-cuda12x                       # GPU only
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128   # CUDA build
+#   pip install -e . && pip install -e ../xtrack --no-deps
+name: henonda
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - xobjects==0.7.1
+      - xdeps==0.10.21
+      - xpart==0.23.22
+      - nafflib
+      - matplotlib
+      - scipy
+      - tqdm
+      - requests
+      - madng-tpsa>=0.3.1
+      - setuptools>=77
+      - torch
+      - jax[cpu]
+      - numpyro
+      - lightgbm
+      - snakemake
+      - pyarrow
+      - pandas
+      - pydantic
+      - pyyaml
+      - scikit-learn
+      - pytest
