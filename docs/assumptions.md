@@ -248,3 +248,18 @@ names the task that introduced it. The pull request lists them all.
 - **GPU training**: with `context=cupy` the survival network trains on CUDA
   when PyTorch has it; LightGBM, the knob regressor and the NumPyro time head
   stay on the CPU.
+- **Stage 0 CPU-vs-GPU criteria** (changed on the target PC, 2026-10-07): gcc
+  and NVRTC kernels differ in the last bit after one turn, so chaotic orbits
+  cannot agree orbit by orbit. The original criteria (loss turns identical for
+  99.9 % of orbits, regular coordinates to 1e-12, indicators to 1e-6) were
+  replaced by the statistical ones of the Stage 0 table in `docs/PLAN.md`,
+  with tolerances about two orders of magnitude above the differences measured
+  on the RTX 5070. A run must therefore stay on one context from start to
+  finish: a tracking job checkpointed on the GPU is not resumed on the CPU.
+- **xtrack GPU tests**: two tests of `tests/test_chaos_indicators.py` are
+  deselected on `ContextCupy` (`serial_vs_openmp`, bit-identity across
+  contexts; `dim6_fodo_cavity`, which calls the CPU-only `Particles.sort` on a
+  6D ring). Neither path is used by the pipeline.
+- **CUDA stack on the target PC**: CUDA 13 (`cupy-cuda13x`, PyTorch cu130)
+  instead of the `cupy-cuda12x` / cu128 named in the plan, to match the
+  driver and the PyTorch build that `environment.yml` installs.

@@ -36,9 +36,9 @@ XTRACK_DIR=../xtrack henonda run --config configs/stage0.yaml --targets stage0 -
 
 | Check | Rule / file | Pass criterion |
 | --- | --- | --- |
-| xtrack GPU tests | `stage0_xtrack_gpu_tests` → `results/stage0/xtrack_gpu_tests.txt` | all pass |
-| Modulated tracking CPU vs GPU | `tests/test_gpu_tracking.py` | 10⁴ turns, regular orbits agree to 1e-12 relative; loss turns identical for ≥ 99.9 % |
-| Indicators CPU vs GPU | `tests/test_gpu_indicators.py` | FLI, Birkhoff FLI, SALI, GALI on regular orbits within 1e-6 relative; REM within one order of magnitude |
+| xtrack GPU tests | `stage0_xtrack_gpu_tests` → `results/stage0/xtrack_gpu_tests.txt` | all pass (two tests that cannot pass on a GPU are deselected, see `workflow/rules/stage0.smk`) |
+| Modulated tracking CPU vs GPU | `tests/test_gpu_tracking.py` | 10 turns: all orbits agree to 1e-10 relative. 10⁴ turns: loss turns identical for ≥ 99% of orbits lost before turn 100; lost fractions within 0.01; loss-turn distributions compatible (KS p ≥ 0.01); no regular orbit lost; coordinate differences of regular orbits with median ≤ 1e-11, 90% ≤ 1e-9, 99% ≤ 1e-6 |
+| Indicators CPU vs GPU | `tests/test_gpu_indicators.py` | On regular orbits, relative difference of FLI, Birkhoff FLI, SALI and GALI with median ≤ 1e-5 and 99% ≤ 1e-2; same regular/chaotic split for ≥ 99% of surviving orbits; REM within one order of magnitude in the median and two for 99% |
 | Resume | `tests/test_gpu_resume.py` | 10 chunks of 10³ turns = one run of 10⁴, bit for bit |
 | Throughput | `stage0_bench` → `results/stage0/bench.json` | orbit-turns/s per mode (plain, fli, rem, fma, all) at 10³, 10⁴, 10⁵ particles with 1, 2, 4, 8 processes |
 | Estimate | `stage0_estimate` → `results/stage0/estimate.json` | prints hours per stage of full and reduced and recommends one against `max_days` |

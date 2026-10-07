@@ -7,6 +7,14 @@ import xtrack as _xt
 
 XTRACK_DIR = os.environ.get("XTRACK_DIR", str(Path(_xt.__file__).resolve().parents[1]))
 
+# xtrack tests that cannot pass on a GPU and do not concern this pipeline: one
+# demands bit-identical indicators across contexts, the other calls
+# Particles.sort, which xtrack implements on CPU only (6D ring, not the Henon map).
+XTRACK_GPU_DESELECT = " ".join(
+    f"--deselect 'tests/test_chaos_indicators.py::{t}[ContextCupy:0]'"
+    for t in ("test_tangent_indicators_serial_vs_openmp", "test_tangent_indicators_dim6_fodo_cavity")
+)
+
 
 rule stage0_xtrack_gpu_tests:
     output:
@@ -14,9 +22,10 @@ rule stage0_xtrack_gpu_tests:
     log:
         f"{RES}/logs/stage0/xtrack_gpu_tests.log",
     shell:
+        "LOG=$(pwd)/{log}; OUT=$(pwd)/{output}; "
         "cd {XTRACK_DIR} && XOBJECTS_TEST_CONTEXTS=ContextCupy pytest -m context_dependent "
-        "tests/test_henonmap.py tests/test_chaos_indicators.py -q > {log} 2>&1 && "
-        "tail -3 {log} > {output}"
+        "tests/test_henonmap.py tests/test_chaos_indicators.py -q {XTRACK_GPU_DESELECT} "
+        "> $LOG 2>&1 && tail -3 $LOG > $OUT"
 
 
 rule stage0_gpu_tests:

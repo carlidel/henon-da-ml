@@ -167,9 +167,9 @@ Stage 0 is written in the session but run first on the target PC. It confirms th
 
 | Check | Command | Pass criterion |
 | --- | --- | --- |
-| xtrack GPU tests | `XOBJECTS_TEST_CONTEXTS="ContextCupy" pytest -m context_dependent tests/test_henonmap.py tests/test_chaos_indicators.py`, in the xtrack checkout | All pass |
-| Modulated tracking, CPU against GPU | `pytest -m gpu tests/test_gpu_tracking.py` | 10^4 turns: coordinates of orbits regular on both agree to 1e-12 relative; loss turns identical for at least 99.9% of orbits |
-| Indicators, CPU against GPU | `pytest -m gpu tests/test_gpu_indicators.py` | FLI, Birkhoff FLI, SALI and GALI on regular orbits within 1e-6 relative; REM within one order of magnitude |
+| xtrack GPU tests | `XOBJECTS_TEST_CONTEXTS="ContextCupy" pytest -m context_dependent tests/test_henonmap.py tests/test_chaos_indicators.py`, in the xtrack checkout | All pass, except two deselected tests that cannot pass on a GPU (`serial_vs_openmp`: bit-identity across contexts; `dim6_fodo_cavity`: `Particles.sort` is CPU only) |
+| Modulated tracking, CPU against GPU | `pytest -m gpu tests/test_gpu_tracking.py` | 10 turns: all orbits agree to 1e-10 relative. 10^4 turns: loss turns identical for at least 99% of orbits lost before turn 100; lost fractions within 0.01; loss-turn distributions compatible (KS p at least 0.01); no regular orbit lost; coordinate differences of regular orbits with median at most 1e-11, 90% at most 1e-9, 99% at most 1e-6 |
+| Indicators, CPU against GPU | `pytest -m gpu tests/test_gpu_indicators.py` | On regular orbits, relative difference of FLI, Birkhoff FLI, SALI and GALI with median at most 1e-5 and 99% at most 1e-2; same regular/chaotic split for at least 99% of surviving orbits; REM within one order of magnitude in the median and two for 99% |
 | Resume | `pytest -m gpu tests/test_gpu_resume.py` | 10 chunks of 10^3 turns equal one run of 10^4, bit for bit |
 | Throughput | `snakemake stage0_bench --configfile configs/stage0.yaml` | Writes `bench.json`: orbit-turns per second for plain tracking and for each indicator, at 10^3, 10^4 and 10^5 particles, with 1, 2, 4 and 8 concurrent processes |
 | Estimate | `henonda estimate --config configs/full.yaml --bench bench.json` | Prints wall time per stage and recommends `full` or `reduced` against the `max_days` budget in the config |

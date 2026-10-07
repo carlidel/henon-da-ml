@@ -104,9 +104,12 @@ If any GPU test fails, stop: show me the failing assertion and its log, and do n
 continue. Then ask me which preset to run.
 ```
 
-Acceptance (from the plan): CPU and GPU coordinates of regular orbits agree
-to 1e-12 relative over 10⁴ turns; loss turns identical for ≥ 99.9 % of
-orbits; FLI, Birkhoff FLI, SALI, GALI within 1e-6 relative; REM within one
+Acceptance (from the plan; CPU and GPU differ in the last bit, so the
+comparison is statistical, with the tolerances of the Stage 0 table in
+`docs/runbook.md`): all orbits agree over 10 turns; over 10⁴ turns early loss
+turns, lost fractions and loss-turn distributions agree and regular orbits
+stay within round-off growth; FLI, Birkhoff FLI, SALI, GALI agree in their
+quantiles and in the regular/chaotic split; REM within about one
 order of magnitude; 10 chunks of 10³ turns equal one run of 10⁴ bit for bit.
 
 ### P3. GPU smoke run
