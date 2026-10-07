@@ -1,21 +1,23 @@
 # Smoke run summary
 
-Preset `smoke` on `ContextCpu`, cloud container (4 vCPU, no GPU), 7 October 2026.
-Data, checkpoints and model weights were discarded; this file is the committed
-summary. **The numbers carry no physics or ML meaning**: 16 pairs, 4 angles,
-10 orbits per angle, labels to 10^4 turns, 2 training epochs. They only prove
-that every file is produced, validated and consumed.
+Preset `smoke` on `ContextCpu`, cloud container (4 vCPU, no GPU), 7 October 2026,
+run with `henonda run --config configs/smoke.yaml --cores 4`. Data, checkpoints
+and model weights were discarded; this file is the committed summary. **The
+numbers carry no physics or ML meaning**: 16 pairs, 4 angles, 10 orbits per
+angle, labels to 10^4 turns, 2 training epochs. They only prove that every
+file is produced, validated and consumed.
 
 ## Acceptance
 
 | Check | Result |
 | --- | --- |
-| `snakemake --configfile configs/smoke.yaml --cores 4` on `ContextCpu` | 93 of 93 jobs, no errors, 2 min 44 s with a warm kernel cache (a cold cache adds ~40 s of compilation per element-class set, ~5 min in total) |
-| Every output passes its schema check | `henonda check results/smoke`: 95 files valid (97 with the CPU bench and estimate) |
-| Report renders every experiment section and the go/no-go table | E1-E7 and go/no-go present (below) |
+| `snakemake --configfile configs/smoke.yaml --cores 4` (through `henonda run`) on `ContextCpu` | 93 of 93 jobs, no errors, 2 min 18 s with a warm kernel cache (a cold cache adds ~40 s of compilation per element-class set, ~5 min in total) |
+| Every output passes its schema check | `henonda check results/smoke`: 95 files valid |
+| Report renders every experiment section and the go/no-go table | E1-E7 and go/no-go present (below); E7 has both DA models |
 | Second invocation | `Nothing to be done` |
-| Deleting `labels/A0001_s0.npz` | reruns `labels` and `replicas` of A0001_s0 only (no other pair's per-pair job), then the global jobs that consume every label: dataset, 5 models, aggregate, 5 time-head configurations, E1-E7, report (25 jobs, 1 min 14 s); the next invocation is a no-op |
-| `pytest -m "not gpu"` | 137 passed (3 GPU tests deselected; their bodies were executed once with `ContextCpu` standing in for `ContextCupy`) |
+| Deleting `labels/A0001_s0.npz` | reruns `labels` and `replicas` of A0001_s0 only (no other pair's per-pair job), then the global jobs that consume every label: dataset, 5 models, aggregate, 5 time-head configurations, E1-E7, report (25 jobs, 1 min 30 s); the next invocation is a no-op |
+| `pytest -m "not gpu"` | 143 passed (3 GPU tests deselected; their bodies were executed once with `ContextCpu` standing in for `ContextCupy`) |
+| Interruption and resume | a copy of the smoke preset with a 3e7-turn gold stage was stopped with SIGTERM at 27.6 % of the gold job: Snakemake and the job stopped within 5 s (the job logged `INTERRUPTED` and wrote its record), the checkpoint was kept, no lock remained; rerunning the same `henonda run` resumed at turn 9e6 ("resuming from checkpoint ... 48s already spent") and completed |
 
 ## CPU throughput and estimate (not representative)
 
@@ -60,7 +62,7 @@ Recommendation: neither fits max_days: reduce long/gold fractions further or ext
 | G1 survival network beats LightGBM (test IBS) | 0.558 vs 0.0402 | lower by > 0.0 | FAIL |
 | G2 angular DA MAE at the label horizon near the noise floor (test) | 7.08 x floor | <= 2.0 x max(replica floor, grid step) | FAIL |
 | G3 conformal coverage, angle and pair (test) | angle 1, pair 1 | 0.9 +- 0.05 (n/a if the calibration set is too small: infinite intervals) | n/a |
-| G4 time-head error at the last target vs tracked-DA comparator (test) | 0.978 vs comparator 0.0729 at 300000 | <= 1.5 x comparator | FAIL |
+| G4 time-head error at the last target vs tracked-DA comparator (test) | model4: 0.967 vs comparator 0.0617 at 300000 | <= 1.5 x comparator | FAIL |
 
 Criteria are provisional (docs/assumptions.md, task 15).
 
@@ -221,25 +223,45 @@ Criteria are provisional (docs/assumptions.md, task 15).
 
 ## E7. Time-head error at the target turns (pair)
 
-| group | method | target_turn | n_pairs | median_rel_error | coverage_90 |
-| --- | --- | --- | --- | --- | --- |
-| test | model | 100000 | 2 | 0.969 | 0 |
-| test | model | 300000 | 1 | 0.978 | 0 |
-| test | comparator | 100000 | 2 | 0.0209 | 0.5 |
-| test | comparator | 300000 | 1 | 0.0729 | 0 |
-| ood:tune_box | model | 100000 | 0 | n/a | n/a |
-| ood:tune_box | model | 300000 | 0 | n/a | n/a |
-| ood:tune_box | comparator | 100000 | 0 | n/a | n/a |
-| ood:tune_box | comparator | 300000 | 0 | n/a | n/a |
-| ood:strong_mod | model | 100000 | 0 | n/a | n/a |
-| ood:strong_mod | model | 300000 | 0 | n/a | n/a |
-| ood:strong_mod | comparator | 100000 | 0 | n/a | n/a |
-| ood:strong_mod | comparator | 300000 | 0 | n/a | n/a |
-| ood:fresh_seeds | model | 100000 | 0 | n/a | n/a |
-| ood:fresh_seeds | model | 300000 | 0 | n/a | n/a |
-| ood:fresh_seeds | comparator | 100000 | 0 | n/a | n/a |
-| ood:fresh_seeds | comparator | 300000 | 0 | n/a | n/a |
-| ood:new_element | model | 100000 | 0 | n/a | n/a |
-| ood:new_element | model | 300000 | 0 | n/a | n/a |
-| ood:new_element | comparator | 100000 | 0 | n/a | n/a |
-| ood:new_element | comparator | 300000 | 0 | n/a | n/a |
+| group | da_model | method | target_turn | n_pairs | median_rel_error | coverage_90 |
+| --- | --- | --- | --- | --- | --- | --- |
+| test | model2 | model | 100000 | 2 | 0.984 | 0 |
+| test | model2 | model | 300000 | 1 | 0.991 | 0 |
+| test | model2 | comparator | 100000 | 2 | 0.0148 | 1 |
+| test | model2 | comparator | 300000 | 1 | 0.0489 | 0 |
+| test | model4 | model | 100000 | 2 | 0.958 | 0 |
+| test | model4 | model | 300000 | 1 | 0.967 | 0 |
+| test | model4 | comparator | 100000 | 2 | 0.0153 | 0.5 |
+| test | model4 | comparator | 300000 | 1 | 0.0617 | 0 |
+| ood:tune_box | model2 | model | 100000 | 0 | n/a | n/a |
+| ood:tune_box | model2 | model | 300000 | 0 | n/a | n/a |
+| ood:tune_box | model2 | comparator | 100000 | 0 | n/a | n/a |
+| ood:tune_box | model2 | comparator | 300000 | 0 | n/a | n/a |
+| ood:tune_box | model4 | model | 100000 | 0 | n/a | n/a |
+| ood:tune_box | model4 | model | 300000 | 0 | n/a | n/a |
+| ood:tune_box | model4 | comparator | 100000 | 0 | n/a | n/a |
+| ood:tune_box | model4 | comparator | 300000 | 0 | n/a | n/a |
+| ood:strong_mod | model2 | model | 100000 | 0 | n/a | n/a |
+| ood:strong_mod | model2 | model | 300000 | 0 | n/a | n/a |
+| ood:strong_mod | model2 | comparator | 100000 | 0 | n/a | n/a |
+| ood:strong_mod | model2 | comparator | 300000 | 0 | n/a | n/a |
+| ood:strong_mod | model4 | model | 100000 | 0 | n/a | n/a |
+| ood:strong_mod | model4 | model | 300000 | 0 | n/a | n/a |
+| ood:strong_mod | model4 | comparator | 100000 | 0 | n/a | n/a |
+| ood:strong_mod | model4 | comparator | 300000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model2 | model | 100000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model2 | model | 300000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model2 | comparator | 100000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model2 | comparator | 300000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model4 | model | 100000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model4 | model | 300000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model4 | comparator | 100000 | 0 | n/a | n/a |
+| ood:fresh_seeds | model4 | comparator | 300000 | 0 | n/a | n/a |
+| ood:new_element | model2 | model | 100000 | 0 | n/a | n/a |
+| ood:new_element | model2 | model | 300000 | 0 | n/a | n/a |
+| ood:new_element | model2 | comparator | 100000 | 0 | n/a | n/a |
+| ood:new_element | model2 | comparator | 300000 | 0 | n/a | n/a |
+| ood:new_element | model4 | model | 100000 | 0 | n/a | n/a |
+| ood:new_element | model4 | model | 300000 | 0 | n/a | n/a |
+| ood:new_element | model4 | comparator | 100000 | 0 | n/a | n/a |
+| ood:new_element | model4 | comparator | 300000 | 0 | n/a | n/a |
