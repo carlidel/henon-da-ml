@@ -1,0 +1,60 @@
+# Hénon exploration workflow.
+#
+#   snakemake --configfile configs/smoke.yaml --cores 4            # everything
+#   snakemake generate --configfile configs/full.yaml --cores 24 --resources gpu_slots=4
+#   snakemake --configfile configs/smoke.yaml --config context=cupy  # GPU smoke
+#
+# The config (preset YAML + --config overrides) is validated by
+# henonda.config.StudyConfig; the resolved config is written to
+# results/<name>/config.resolved.yaml and passed to every job.
+
+import json
+from pathlib import Path
+
+import yaml
+
+from henonda.config import StudyConfig, config_hash
+from henonda.design import build_pairs
+
+if not config:
+    raise ValueError("pass a preset: snakemake --configfile configs/<preset>.yaml")
+
+CFG = StudyConfig.model_validate(config)
+HASH = config_hash(CFG)
+RES = str(CFG.results_dir)
+CFG_FILE = f"{RES}/config.resolved.yaml"
+_text = yaml.safe_dump(CFG.model_dump(mode="json"), sort_keys=True)
+Path(RES).mkdir(parents=True, exist_ok=True)
+if not Path(CFG_FILE).exists() or Path(CFG_FILE).read_text() != _text:
+    Path(CFG_FILE).write_text(_text)
+
+PAIRS_DF = build_pairs(CFG)
+PAIRS = list(PAIRS_DF.pair_id)
+LONG = list(PAIRS_DF[PAIRS_DF["long"]].pair_id)
+GOLD = list(PAIRS_DF[PAIRS_DF["gold"]].pair_id)
+GPU = {"gpu_slots": 1} if CFG.context == "cupy" else {}
+THREADS = CFG.compute.omp_threads
+STAGE = f"OMP_NUM_THREADS={THREADS} henonda stage"
+
+wildcard_constraints:
+    pair=r"[A-Z]\d{4}_s\d+",
+
+
+include: "rules/design.smk"
+include: "rules/maps.smk"
+include: "rules/tracking.smk"
+include: "rules/dataset.smk"
+include: "rules/train.smk"
+include: "rules/evaluate.smk"
+include: "rules/stage0.smk"
+
+
+rule all:
+    default_target: True
+    input:
+        rules.generate.input,
+        f"{RES}/dataset/targets.parquet",
+        expand(f"{RES}/predictions/{{model}}.parquet", model=MODELS),
+        f"{RES}/aggregate/pair_da.parquet",
+        f"{RES}/timehead/fits.parquet",
+        f"{RES}/report/report.md",

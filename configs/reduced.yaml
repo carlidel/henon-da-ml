@@ -1,0 +1,6 @@
+# Reduced campaign: as full, with fewer long and gold labels (about half the cost).
+name: reduced
+context: cpu
+long: {fraction_ab: 0.10, fraction_ood: 0.5, turns: 100000000, chunk_turns: 1000000}
+gold: {n_pairs: 10, turns: 1000000000, chunk_turns: 10000000}
+compute: {omp_threads: 1, max_days: 3, cores_target: 24}

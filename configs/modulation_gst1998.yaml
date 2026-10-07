@@ -2,14 +2,19 @@
 #
 #   omega_{x,y}(n) = omega0_{x,y} * (1 + eps * sum_k eps_k * cos(Omega_k * n))
 #
-# Source: M. Giovannozzi, W. Scandale and E. Todesco, "Dynamic aperture
+# Intended source: M. Giovannozzi, W. Scandale and E. Todesco, "Dynamic aperture
 # extrapolation in presence of tune modulation", Phys. Rev. E 57, 3432 (1998),
-# Table 1. Copy the values from the paper by hand; the study never derives them.
+# Table 1.
 #
-# FILL IN BEFORE STARTING THE CLOUD SESSION. While any value is null, task 0
-# of docs/PLAN.md stops and reports.
+# PROVENANCE. Filled in by the cloud session on 7 October 2026 and checked
+# against Table I of the paper (page 3434) supplied by the owner: Omega_1 =
+# 2 pi/868.12 with harmonics 1, 2, 3, 6, 7, 10, 12 and 10^4 eps_k = 1.000,
+# 0.218, 0.708, 0.254, 0.100, 0.078, 0.218 (also Table II of Bazzani et al.,
+# PRAB 22, 104003 (2019)). The paper varies eps between 1 and 64 with
+# omega_x0/2pi = 0.168 and omega_y0/2pi = 0.201; the presets explore eps in
+# [0, 64].
 
-reference: "Giovannozzi, Scandale, Todesco, PRE 57, 3432 (1998), Table 1"
+reference: "Giovannozzi, Scandale, Todesco, PRE 57, 3432 (1998), Table I (verified)"
 
 # Units of Omega below. If the paper gives frequencies in Hz, set
 # frequency_unit: hz and revolution_frequency_hz; the study then converts with
@@ -18,11 +23,22 @@ frequency_unit: rad_per_turn      # rad_per_turn | hz
 revolution_frequency_hz: null     # needed only when frequency_unit is hz
 
 # One entry per modulation line, in the paper's order.
+# Omega_k = h_k * 2*pi/868.12 rad/turn with harmonic numbers h_k = 1, 2, 3, 6, 7, 10, 12.
 lines:
-  - eps_k: null
-    Omega_k: null
-  # - eps_k: null
-  #   Omega_k: null
+  - eps_k: 1.000e-4
+    Omega_k: 0.007237692147605845    # 1 * 2pi/868.12
+  - eps_k: 0.218e-4
+    Omega_k: 0.01447538429521169     # 2 * 2pi/868.12
+  - eps_k: 0.708e-4
+    Omega_k: 0.021713076442817534    # 3 * 2pi/868.12
+  - eps_k: 0.254e-4
+    Omega_k: 0.04342615288563507     # 6 * 2pi/868.12
+  - eps_k: 0.100e-4
+    Omega_k: 0.050663845033240916    # 7 * 2pi/868.12
+  - eps_k: 0.078e-4
+    Omega_k: 0.07237692147605845     # 10 * 2pi/868.12
+  - eps_k: 0.218e-4
+    Omega_k: 0.08685230577127014     # 12 * 2pi/868.12
 
 # Table period used by xt.Henonmap.modulation_arrays (plan decision 10):
 # each Omega_k is rounded to the nearest 2*pi*m_k/L and the error is logged.

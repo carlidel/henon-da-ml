@@ -1,0 +1,28 @@
+# Full campaign (docs/PLAN.md). The schema defaults in henonda/config.py are
+# this preset; the main sizes are repeated here for readability.
+name: full
+context: cpu
+families: {n_configs_a: 200, n_configs_b: 200, seeds_per_config: 4}
+ood:
+  n_configs: {tune_box: 13, strong_mod: 13, fresh_seeds: 13, new_element: 13}
+  seeds_per_config: 4
+grid:
+  n_angles: 22
+  coarse_n_radii: 40
+  band_n_radii: 55
+  deep_n_radii: 5
+tracking:
+  coarse_turns: 1000
+  feature_turns: 10000
+  label_turns: 1000000
+  label_chunks: 10
+  sample_turns: [1000, 3000, 10000]
+  rem_turns: [1000, 10000]
+  fma_window: 4999
+replicas: {fraction: 0.01, copies: 8}
+long: {fraction_ab: 0.25, fraction_ood: 1.0, turns: 100000000, chunk_turns: 1000000}
+gold: {n_pairs: 20, turns: 1000000000, chunk_turns: 10000000}
+dataset: {n_bins: 12}
+train: {lgbm_rounds: 500, net_epochs: 40, net_ensemble: 5}
+timehead: {chains: 2, warmup: 500, draws: 500, target_turns: [10000000, 100000000, 1000000000]}
+compute: {omp_threads: 1, max_days: 3, cores_target: 24}

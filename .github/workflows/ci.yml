@@ -1,0 +1,30 @@
+name: tests (CPU)
+
+on:
+  push:
+    branches: [main, pipeline-v1]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v3
+      - name: Install the pinned stack (CPU)
+        run: |
+          uv venv /opt/venv --python 3.12
+          PIP="uv pip install --python /opt/venv/bin/python"
+          $PIP "xobjects==0.7.1" "xdeps==0.10.21" "xpart==0.23.22" nafflib matplotlib scipy tqdm requests "madng-tpsa>=0.3.1" "setuptools>=77"
+          $PIP torch --index-url https://download.pytorch.org/whl/cpu
+          $PIP "jax[cpu]" numpyro lightgbm snakemake pyarrow pandas pydantic pyyaml scikit-learn pytest
+          git clone -b feature/chaos-indicators https://github.com/carlidel/xtrack /opt/xtrack
+          $PIP -e /opt/xtrack --no-deps
+          $PIP -e . --no-deps
+          echo /opt/venv/bin >> "$GITHUB_PATH"
+      - name: Unit tests
+        run: /opt/venv/bin/pytest -m "not gpu" -q
