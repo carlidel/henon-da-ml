@@ -1,6 +1,7 @@
 """Smoke generation DAG: completes, validates, is idempotent and reruns only
 the jobs downstream of a deleted per-pair file (slow: about a minute)."""
 
+import os
 import re
 import subprocess
 import sys
@@ -15,7 +16,10 @@ SNAKEMAKE = str(Path(sys.executable).with_name("snakemake"))
 def _smk(root, *args):
     cmd = [SNAKEMAKE, "--configfile", "configs/smoke.yaml", "--config", f"results_root={root}",
            "--cores", "4", *args]
-    return subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=1200)
+    # jobs call `henonda`: make the interpreter's bin directory visible even when
+    # the venv is not activated (as in CI)
+    env = {**os.environ, "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}"}
+    return subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=1200, env=env)
 
 
 @pytest.mark.slow
