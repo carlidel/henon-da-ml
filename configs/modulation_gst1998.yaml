@@ -1,0 +1,29 @@
+# Tune-modulation spectrum for the modulated 4D Henon map.
+#
+#   omega_{x,y}(n) = omega0_{x,y} * (1 + eps * sum_k eps_k * cos(Omega_k * n))
+#
+# Source: M. Giovannozzi, W. Scandale and E. Todesco, "Dynamic aperture
+# extrapolation in presence of tune modulation", Phys. Rev. E 57, 3432 (1998),
+# Table 1. Copy the values from the paper by hand; the study never derives them.
+#
+# FILL IN BEFORE STARTING THE CLOUD SESSION. While any value is null, task 0
+# of docs/PLAN.md stops and reports.
+
+reference: "Giovannozzi, Scandale, Todesco, PRE 57, 3432 (1998), Table 1"
+
+# Units of Omega below. If the paper gives frequencies in Hz, set
+# frequency_unit: hz and revolution_frequency_hz; the study then converts with
+# Omega_k = 2*pi*f_k / f_rev. Otherwise use rad_per_turn.
+frequency_unit: rad_per_turn      # rad_per_turn | hz
+revolution_frequency_hz: null     # needed only when frequency_unit is hz
+
+# One entry per modulation line, in the paper's order.
+lines:
+  - eps_k: null
+    Omega_k: null
+  # - eps_k: null
+  #   Omega_k: null
+
+# Table period used by xt.Henonmap.modulation_arrays (plan decision 10):
+# each Omega_k is rounded to the nearest 2*pi*m_k/L and the error is logged.
+table_length_turns: 1000000

@@ -1,0 +1,8 @@
+Set up the Hénon exploration study described in docs/PLAN.md, following CLAUDE.md.
+Work through tasks 0 to 15 of the plan's task list in order on a new branch pipeline-v1,
+with one commit per task pushed as you go, and check each task's acceptance criterion
+before moving on. Run only the smoke preset; never start a production-scale run.
+Task 0 is a gate: if the xtrack API, the beam-beam backtracking or the modulation file
+differs from the plan, stop and tell me. When task 15 passes, open a pull request to main
+whose description summarizes the smoke report, lists every assumption you made and
+anything left unfinished.
