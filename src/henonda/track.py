@@ -97,21 +97,60 @@ def current_turn(state: dict) -> int | None:
 
 def run_chunked(line, state: dict, target_turn: int, chunk_turns: int, ckpt_dir=None,
                 run_key: str = "", context=None) -> dict:
-    """Track until ``target_turn`` in chunks, checkpointing after each chunk."""
+    """Track until ``target_turn`` in chunks, checkpointing after each chunk.
+
+    Every chunk logs the turn reached, the surviving orbits, the throughput
+    and an ETA. The checkpoint also stores the turn the run started from and
+    the wall time spent so far, so ``henonda status`` can estimate the time
+    left of an interrupted or running job.
+    """
+    import time
+
+    from henonda.progress import Progress, fmt_duration
+
     ckpt = Path(ckpt_dir) / "ckpt.npz" if ckpt_dir is not None else None
+    first_turn = current_turn(state)
+    spent = 0.0
     if ckpt is not None and ckpt.exists():
         data = read_npz(ckpt)
         if str(data.get("run_key", "")) == run_key and int(data["target_turn"]) == target_turn:
             state = {k: data[k] for k in STATE_FIELDS}
-            log.info("resuming %s from turn %s", run_key, current_turn(state))
-    while True:
-        turn = current_turn(state)
-        if turn is None or turn >= target_turn:
-            break
-        n = min(chunk_turns, target_turn - turn)
-        state = track_state(line, state, n, context=context)
-        if ckpt is not None:
-            write_npz(ckpt, {**state, "run_key": np.array(run_key), "target_turn": target_turn})
+            first_turn = int(data.get("first_turn", first_turn or 0))
+            spent = float(data.get("elapsed_s", 0.0))
+            log.info("%s: resuming from checkpoint at turn %s / %s (%s already spent)", run_key,
+                     current_turn(state), target_turn, fmt_duration(spent))
+        else:
+            log.warning("%s: ignoring a checkpoint of another run (%s)", run_key,
+                        str(data.get("run_key", "")))
+    turn0 = current_turn(state)
+    if turn0 is None or turn0 >= target_turn:
+        log.info("%s: nothing to track (turn %s, target %s)", run_key, turn0, target_turn)
+    else:
+        n_total = len(state["state"])
+        prog = Progress(run_key or "tracking", target_turn - (first_turn or 0), unit="turns",
+                        logger=log, every_s=0.0, start=turn0 - (first_turn or 0))
+        t_start = time.time()
+        while True:
+            turn = current_turn(state)
+            if turn is None or turn >= target_turn:
+                break
+            n = min(chunk_turns, target_turn - turn)
+            alive_before = int((state["state"] > 0).sum())
+            t0 = time.time()
+            state = track_state(line, state, n, context=context)
+            dt = time.time() - t0
+            alive = int((state["state"] > 0).sum())
+            if ckpt is not None:
+                write_npz(ckpt, {**state, "run_key": np.array(run_key), "target_turn": target_turn,
+                                 "first_turn": first_turn or 0,
+                                 "elapsed_s": spent + time.time() - t_start})
+            reached = current_turn(state)
+            prog.update((reached if reached is not None else target_turn) - (first_turn or 0),
+                        extra=f"alive {alive}/{n_total}, chunk {fmt_duration(dt)} "
+                              f"({alive_before * n / max(dt, 1e-9):.3g} orbit-turns/s)", force=True)
+            if alive == 0:
+                log.info("%s: every orbit lost at turn %s", run_key, reached)
+                break
     if ckpt is not None and ckpt.exists():
         ckpt.unlink()
     return state

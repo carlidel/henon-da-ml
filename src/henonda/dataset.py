@@ -196,11 +196,18 @@ def assemble(cfg: StudyConfig, pairs: pd.DataFrame, map_features: pd.DataFrame,
              read_orbits, read_labels) -> tuple[pd.DataFrame, dict]:
     """Targets table and transform spec. ``read_orbits(pair_id)`` and
     ``read_labels(pair_id)`` load the per-pair artifacts."""
+    import logging
+
+    from henonda.progress import Progress
+
     edges = survival_edges(cfg)
     frames = []
-    for _, row in pairs.iterrows():
+    prog = Progress("dataset: reading pairs", len(pairs), unit="pairs",
+                    logger=logging.getLogger(__name__))
+    for k, (_, row) in enumerate(pairs.iterrows()):
         frames.append(orbit_frame(row.to_dict(), read_orbits(row.pair_id),
                                   read_labels(row.pair_id), cfg.tracking.feature_turns, edges))
+        prog.update(k + 1)
     full = pd.concat(frames, ignore_index=True)
     full = full.merge(map_features, on="pair_id", how="left", validate="many_to_one")
     orbit_cols = select_columns(full.columns, ORBIT_FEATURE_PATTERNS)

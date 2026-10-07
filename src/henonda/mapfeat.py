@@ -236,9 +236,14 @@ def map_features(specs, eps: float) -> dict:
 
 
 def map_features_for_pairs(cfg, pairs: pd.DataFrame) -> pd.DataFrame:
-    from henonda.lattice import element_specs
+    import logging
 
+    from henonda.lattice import element_specs
+    from henonda.progress import Progress
+
+    prog = Progress("map features", len(pairs), unit="pairs", logger=logging.getLogger(__name__))
     rows = []
-    for _, r in pairs.iterrows():
+    for k, (_, r) in enumerate(pairs.iterrows()):
         rows.append({"pair_id": r.pair_id, **map_features(element_specs(cfg, r), r.eps)})
+        prog.update(k + 1)
     return pd.DataFrame(rows)

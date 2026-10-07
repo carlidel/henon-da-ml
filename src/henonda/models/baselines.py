@@ -13,6 +13,8 @@ monotone in k by a cumulative minimum.
 
 from __future__ import annotations
 
+import logging
+
 import numpy as np
 
 
@@ -56,8 +58,11 @@ def fit_lightgbm(x_train, surv_train, x_val=None, surv_val=None, rounds=500, ear
     """One classifier per horizon; a constant model when a horizon has one class."""
     import lightgbm as lgb
 
+    log = logging.getLogger(__name__)
     models = []
     for k in range(surv_train.shape[1]):
+        log.info("LightGBM horizon %d/%d: %d training rows", k + 1, surv_train.shape[1],
+                 len(surv_train))
         y = surv_train[:, k]
         if y.min() == y.max():
             models.append(float(y[0]))

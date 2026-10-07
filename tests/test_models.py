@@ -128,3 +128,29 @@ def test_knob_regressor_overfits_and_tracked_da():
     y = np.column_stack([x[:, 0] ** 2, np.sin(x[:, 1]), x[:, 2]]).astype(np.float32)
     m = KnobRegressor(hidden=64, epochs=1500, lr=3e-3).fit(x, y)
     assert np.mean((m.predict(x) - y) ** 2) < 0.02 * np.var(y)
+
+
+def test_training_resumes_bit_for_bit(tmp_path):
+    """An interruption after epoch 2 + resume from the epoch checkpoint gives
+    exactly the weights of an uninterrupted run."""
+    lines = _tiny_lines()
+    tc = TrainConfig(epochs=5, lr=3e-3, weight_decay=0.01, batch_lines=4, d_model=16, heads=2,
+                     dropout=0.1, seed=3)
+    ref, _ = train_member(lines, lines, tc)
+
+    class Stop(Exception):
+        pass
+
+    def crash(msg):
+        if "epoch 2/" in msg:
+            raise Stop
+
+    ck = tmp_path / "m.ckpt"
+    with pytest.raises(Stop):
+        train_member(lines, lines, tc, log=crash, ckpt_path=ck)
+    assert ck.exists()
+    msgs = []
+    resumed, hist = train_member(lines, lines, tc, log=msgs.append, ckpt_path=ck)
+    assert any("resuming from epoch 2" in m for m in msgs) and len(hist) == 5
+    for (k, a), b in zip(ref.state_dict().items(), resumed.state_dict().values()):
+        assert torch.equal(a, b), k

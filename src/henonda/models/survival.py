@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -137,8 +138,18 @@ def loss_on(model, batch, lambda_da):
     return ls + lambda_da * ld, ls, ld
 
 
-def train_member(train, val, tc: TrainConfig, log=None, device="cpu"):
-    """Train one network; keeps the weights of the best validation epoch."""
+def train_member(train, val, tc: TrainConfig, log=None, device="cpu", ckpt_path=None,
+                 label: str = "survnet"):
+    """Train one network; keeps the weights of the best validation epoch.
+
+    With ``ckpt_path`` the model, optimiser, scheduler, best weights, history
+    and random state are saved after every epoch and training resumes from
+    them after an interruption (the resumed run continues the same schedule).
+    """
+    import time
+
+    from henonda.progress import fmt_duration
+
     torch.manual_seed(tc.seed)
     gen = np.random.default_rng(tc.seed)
     tr = tensors(train, device)
@@ -149,8 +160,20 @@ def train_member(train, val, tc: TrainConfig, log=None, device="cpu"):
     opt = torch.optim.AdamW(model.parameters(), lr=tc.lr, weight_decay=tc.weight_decay)
     steps_per_epoch = max(1, math.ceil(n / tc.batch_lines))
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=tc.epochs * steps_per_epoch)
-    best, best_state, history = math.inf, None, []
-    for epoch in range(tc.epochs):
+    best, best_state, history, first_epoch = math.inf, None, [], 0
+    if ckpt_path is not None and Path(ckpt_path).exists():
+        ck = torch.load(ckpt_path, map_location=device, weights_only=False)
+        model.load_state_dict(ck["model"])
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        best, best_state, history = ck["best"], ck["best_state"], ck["history"]
+        gen.bit_generator.state = ck["np_rng"]
+        torch.set_rng_state(ck["torch_rng"])
+        first_epoch = ck["epoch"] + 1
+        if log:
+            log(f"{label}: resuming from epoch {first_epoch}/{tc.epochs}")
+    t_start = time.time()
+    for epoch in range(first_epoch, tc.epochs):
         model.train()
         perm = gen.permutation(n)
         for s in range(steps_per_epoch):
@@ -166,11 +189,22 @@ def train_member(train, val, tc: TrainConfig, log=None, device="cpu"):
             tr_loss = loss_on(model, tr, tc.lambda_da)[0].item()
             va_loss = loss_on(model, va, tc.lambda_da)[0].item() if va is not None else tr_loss
         history.append({"epoch": epoch, "train": tr_loss, "val": va_loss})
-        if log:
-            log(f"epoch {epoch}: train {tr_loss:.4f} val {va_loss:.4f}")
         if va_loss < best:
             best = va_loss
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+        if ckpt_path is not None:
+            tmp = Path(str(ckpt_path) + ".tmp")
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
+                        "sched": sched.state_dict(), "best": best, "best_state": best_state,
+                        "history": history, "np_rng": gen.bit_generator.state,
+                        "torch_rng": torch.get_rng_state(), "epoch": epoch}, tmp)
+            tmp.replace(ckpt_path)
+        if log:
+            done = epoch + 1 - first_epoch
+            per = (time.time() - t_start) / done
+            log(f"{label}: epoch {epoch + 1}/{tc.epochs} train {tr_loss:.4f} val {va_loss:.4f} "
+                f"(best {best:.4f}), {fmt_duration(per)}/epoch, "
+                f"ETA {fmt_duration(per * (tc.epochs - epoch - 1))}")
     model.load_state_dict(best_state)
     model.eval()
     return model, history
@@ -186,12 +220,38 @@ def predict_logits(model, lines, batch: int = 4096) -> np.ndarray:
     return np.concatenate(out) if out else np.zeros((0,) + lines.surv.shape[1:])
 
 
-def train_ensemble(train, val, cfg, log=None):
+def train_ensemble(train, val, cfg, log=None, model_dir=None):
+    """Train the ensemble. With ``model_dir`` finished members are saved
+    (``member{i}.pt``) and reloaded on a rerun, and the member in training is
+    checkpointed every epoch (``member{i}.ckpt``)."""
     members, histories = [], []
     device = device_for(cfg.context)
-    for m in range(cfg.train.net_ensemble):
-        model, hist = train_member(train, val, TrainConfig.from_study(cfg, seed=cfg.train.seed + m),
-                                   log=log, device=device)
+    n = cfg.train.net_ensemble
+    if log:
+        log(f"survival network: {n} members on {device}, {len(train)} training lines, "
+            f"{len(val) if val is not None else 0} validation lines")
+    for m in range(n):
+        tc = TrainConfig.from_study(cfg, seed=cfg.train.seed + m)
+        done = Path(model_dir) / f"member{m}.pt" if model_dir else None
+        if done is not None and done.exists():
+            saved = torch.load(done, map_location=device, weights_only=False)
+            tr = tensors(train.subset(slice(0, 1)))
+            model = SurvivalNet(tr["x_orbit"].shape[-1], tr["x_map"].shape[-1],
+                                tr["x_orbit"].shape[1], tr["surv"].shape[-1], tc.d_model, tc.heads,
+                                tc.layers, tc.dropout).to(device)
+            model.load_state_dict(saved["state"])
+            model.eval()
+            hist = saved["history"]
+            if log:
+                log(f"member {m + 1}/{n}: already trained, loaded {done.name}")
+        else:
+            ck = Path(model_dir) / f"member{m}.ckpt" if model_dir else None
+            model, hist = train_member(train, val, tc, log=log, device=device, ckpt_path=ck,
+                                       label=f"member {m + 1}/{n}")
+            if done is not None:
+                torch.save({"state": model.state_dict(), "history": hist}, done)
+                if ck is not None and ck.exists():
+                    ck.unlink()
         members.append(model)
         histories.append(hist)
     return members, histories

@@ -280,9 +280,8 @@ def train(cfg: StudyConfig, model: str, targets_path, transforms_path, out) -> N
         io.write_table(df, out, cfg, kind="da_predictions")
         return
     elif model == "survnet":
-        members, hist = survival.train_ensemble(train_l, val_l, cfg, log=log.info)
-        for i, m in enumerate(members):
-            torch.save(m.state_dict(), model_dir / f"member{i}.pt")
+        members, hist = survival.train_ensemble(train_l, val_l, cfg, log=log.info,
+                                                model_dir=model_dir)
         io.write_json(model_dir / "history.json", {"members": hist})
         logits = survival.ensemble_logits(members, lines)
         s = survival.survival_from_logits(torch.as_tensor(logits)).numpy()
