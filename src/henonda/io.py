@@ -322,6 +322,12 @@ _register(Schema("modulation", "json", "modulation.json", "Omega_k rounding log"
     F("reference", "str", "-", "source of the spectrum"),
     F("_provenance", "any", "-", "provenance stamp"),
 )))
+_register(Schema("generation_summary", "json", "generation_summary.json",
+                 "Every generated artifact validated; counts per kind", (
+    F("validated", "any", "-", "number of validated files per artifact kind"),
+    F("config_hash", "str", "-", "config hash"),
+    F("_provenance", "any", "-", "provenance stamp"),
+)))
 
 
 class SchemaError(ValueError):

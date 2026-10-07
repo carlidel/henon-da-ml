@@ -127,3 +127,17 @@ names the task that introduced it. The pull request lists them all.
   over records before the loss.
 - **Finite-difference floors** applied in the dataset (not stored):
   SALI and GALI₂ ≥ 10⁻⁶, GALI₃ ≥ 10⁻¹², GALI₄ ≥ 10⁻¹⁸.
+
+## Task 11 (generation workflow)
+
+- File names drop the turn count (`labels/{pair}.npz`, `long/{pair}.npz`,
+  `gold/{pair}.npz` instead of `_1e6`, `_1e8`, `_1e9`) because the horizons
+  differ per preset; the horizon is stored in each file.
+- Map features run as one job over all pairs (≈0.3 s per pair); every
+  tracking stage is one job per pair.
+- Replicas run for every pair (1 % of its orbits; smoke: 2 orbits × 2 copies).
+- The resolved config is written to `results/<preset>/config.resolved.yaml`
+  and passed to every job; `--config key=value` overrides (e.g.
+  `context=cupy`) are validated by the same schema.
+- The `generate` and `all` targets request every per-pair file explicitly so
+  that deleting one regenerates it and only its downstream jobs.

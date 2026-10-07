@@ -221,3 +221,13 @@ Omega_k rounding log.
 | `eps_k` | any | 1 | line amplitudes |
 | `reference` | str | - | source of the spectrum |
 | `_provenance` | any | - | provenance stamp |
+
+## `generation_summary.json` (generation_summary, json)
+
+Every generated artifact validated; counts per kind.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `validated` | any | - | number of validated files per artifact kind |
+| `config_hash` | str | - | config hash |
+| `_provenance` | any | - | provenance stamp |
