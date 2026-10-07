@@ -26,7 +26,9 @@ rule stage0_gpu_tests:
         f"{RES}/logs/stage0/gpu_tests.log",
     shell:
         "pytest -m gpu tests/test_gpu_tracking.py tests/test_gpu_indicators.py "
-        "tests/test_gpu_resume.py -q -rs > {log} 2>&1 && tail -5 {log} > {output}"
+        "tests/test_gpu_resume.py -q -rs > {log} 2>&1 && "
+        "if grep -qi skipped {log}; then echo 'GPU tests were skipped: no usable GPU' >&2; exit 1; fi && "
+        "tail -5 {log} > {output}"
 
 
 rule stage0_bench:
