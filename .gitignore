@@ -1,7 +1,6 @@
 # Data, checkpoints and model weights never enter version control
 data/
 results/
-results-mirrored/
 runs/
 *.npz
 *.parquet
