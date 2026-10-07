@@ -1,11 +1,54 @@
 """Command-line entry point: ``henonda <command>``."""
 
 import argparse
+import logging
 import sys
+
+
+def _stage(args):
+    from henonda import stages
+    from henonda.config import load_config
+
+    cfg = load_config(args.config, overrides=_overrides(args.set))
+    name = args.name
+    if name == "design":
+        stages.design(cfg, args.out)
+    elif name == "modulation":
+        stages.modulation(cfg, args.out)
+    elif name == "map_features":
+        stages.map_features(cfg, args.pairs, args.out)
+    elif name == "coarse":
+        stages.coarse(cfg, args.pairs, args.pair, args.out)
+    elif name == "orbits":
+        stages.orbits(cfg, args.pairs, args.pair, args.coarse, args.out)
+    elif name == "labels":
+        stages.labels(cfg, args.pairs, args.pair, args.coarse, args.out)
+    elif name == "replicas":
+        stages.replicas(cfg, args.pairs, args.pair, args.coarse, args.labels, args.out)
+    elif name in ("long", "gold"):
+        stages.continuation(cfg, name, args.pairs, args.pair, args.labels, args.prev, args.out)
+    else:
+        raise SystemExit(f"unknown stage {name}")
+
+
+def _overrides(items):
+    """``--set a.b=1`` pairs -> nested dict (values parsed as YAML)."""
+    import yaml
+
+    out = {}
+    for item in items or []:
+        key, _, val = item.partition("=")
+        node = out
+        parts = key.split(".")
+        for p in parts[:-1]:
+            node = node.setdefault(p, {})
+        node[parts[-1]] = yaml.safe_load(val)
+    return out
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="henonda", description=__doc__)
+    parser.add_argument("-v", "--verbose", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("version", help="print the package version")
     p_hash = sub.add_parser("hash", help="validate a preset and print its config hash")
@@ -13,7 +56,19 @@ def main(argv=None):
     p_design = sub.add_parser("design", help="write pairs.parquet")
     p_design.add_argument("--config", required=True)
     p_design.add_argument("--out", required=True)
+    p_stage = sub.add_parser("stage", help="run one pipeline stage")
+    p_stage.add_argument("name")
+    p_stage.add_argument("--config", required=True)
+    p_stage.add_argument("--set", action="append", help="override, e.g. context=cupy")
+    for opt in ("pairs", "pair", "coarse", "labels", "prev", "out"):
+        p_stage.add_argument(f"--{opt}")
+    p_val = sub.add_parser("validate", help="validate artifacts against their schema")
+    p_val.add_argument("--kind", required=True)
+    p_val.add_argument("paths", nargs="+")
+    sub.add_parser("schema-doc", help="print docs/data_schema.md")
     args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
+                        format="%(levelname)s %(name)s: %(message)s")
     if args.command == "version":
         from henonda import __version__
 
@@ -28,6 +83,18 @@ def main(argv=None):
         from henonda.design import write_pairs
 
         write_pairs(load_config(args.config), args.out)
+    elif args.command == "stage":
+        _stage(args)
+    elif args.command == "validate":
+        from henonda.io import validate
+
+        for p in args.paths:
+            validate(p, args.kind)
+        print(f"{len(args.paths)} {args.kind} file(s) valid")
+    elif args.command == "schema-doc":
+        from henonda.io import schema_markdown
+
+        print(schema_markdown(), end="")
     return 0
 
 
