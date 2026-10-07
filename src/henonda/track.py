@@ -31,7 +31,10 @@ STATE_FIELDS = ("particle_id", "x", "px", "y", "py", "zeta", "delta", "state", "
 
 
 def _to_host(ctx, arr):
-    return ctx.nparray_from_context_array(arr) if ctx is not None else np.asarray(arr)
+    # A multi-frame ParticlesMonitor on a GPU context already returns host arrays
+    if ctx is None or isinstance(arr, np.ndarray):
+        return np.asarray(arr)
+    return ctx.nparray_from_context_array(arr)
 
 
 def particles_state(p) -> dict:
