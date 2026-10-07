@@ -46,3 +46,26 @@ names the task that introduced it. The pull request lists them all.
 - **Random streams.** Knobs from (global seed, family code × 10^6 + index);
   error multipoles from (global seed, configuration code, seed index); per-pair
   randomness from (global seed, pair index).
+
+## Task 5 (lattice)
+
+- **Line layout.** A: `Henonmap, Multipole(errors), [Multipole(beam-beam)],
+  LimitRect`; B: `H_1, E_1, …, H_M, E_M, LimitRect`. One `LimitRect` at the end
+  of the turn (it treats NaN as lost, so an orbit escaping inside a chain is
+  still caught at the end of that turn).
+- **Error multipoles.** Per element, σ = 0.05 |k₂ of that element|
+  (A: 2.0; B: 2 s_i/√M), drawn in the fixed order skew sextupole `ksl[2]`,
+  skew octupole `ksl[3]`, normal decapole `knl[4]`.
+- **Beam-beam surrogate.** Long-range kick of a round beam at horizontal
+  separation d, `dpx − i dpy = K/(d − z)`, expanded in multipoles
+  `knl_n = −n! K / d^(n+1)` for n = 1…8; the dipole (closed-orbit offset) is
+  dropped; `K = 4π d² ΔQ` so the quadrupole term gives ΔQx = −ΔQ, ΔQy = +ΔQ to
+  first order, with ΔQ ∈ [0.002, 0.01] as in the plan. d is drawn uniformly in
+  [1.5, 3.0] normalised units (beyond the coarse-scan radius 1.0). It is not
+  modulated and is placed after the error multipole.
+- **Unmodulated pairs.** ε = 0 pairs use the static `Henonmap` (no 32 MB tables).
+- **Kernel cache.** `henonda.kernel_cache` caches compiled CPU kernels on disk
+  (default `~/.cache/henonda/kernels`, `HENONDA_KERNEL_CACHE=off` disables),
+  keyed by the full generated source, flags and the content of every C header
+  of xobjects/xtrack/xpart. It wraps `xo.ContextCpu.build_kernels`; without it
+  every job spends ~40 s compiling. GPU contexts compile as usual.

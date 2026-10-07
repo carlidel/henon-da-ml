@@ -146,11 +146,12 @@ class Oracle:
             alive = lost < 0
             if not alive.any():
                 break
-            zn, _ = self.one_turn(z[:, alive], t)
+            with np.errstate(over="ignore", invalid="ignore"):
+                zn, _ = self.one_turn(z[:, alive], t)
             z[:, alive] = zn
             out = alive.copy()
-            out[alive] = (np.abs(zn[0]) > self.loss_radius) | (np.abs(zn[2]) > self.loss_radius)
-            out[alive] |= ~np.all(np.isfinite(zn), axis=0)
+            # as xt.LimitRect: alive iff -r <= x <= r and -r <= y <= r (NaN is lost)
+            out[alive] = ~((np.abs(zn[0]) <= self.loss_radius) & (np.abs(zn[2]) <= self.loss_radius))
             lost[out] = t
             z[:, out] = np.nan
         return (z, lost, np.array(rec)) if record_every else (z, lost)
