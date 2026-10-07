@@ -373,6 +373,47 @@ _register(Schema("da_predictions", "parquet", "predictions/{model}.parquet",
     F("angle_index", "int", "1", "angle index"),
     F(r"da_\d+", "float", "norm.", "predicted angular DA(t_k)"),
 )))
+_LINE_ID = (
+    F("pair_id", "str", "-", "pair id"),
+    F("config_id", "str", "-", "configuration id"),
+    F("split", "str", "-", "split"),
+    F("ood_family", "str", "-", "OOD family or ''"),
+    F("seed_index", "int", "1", "error realization"),
+    F("model", "str", "-", "tracked, fli_threshold, lightgbm, knob, knob_seed, survnet_raw, survnet"),
+    F(r"da_\d+", "float", "norm.", "DA at horizon t_k"),
+    F("lo_last", "float", "norm.", "conformal lower bound at the label horizon (survnet only)"),
+    F("hi_last", "float", "norm.", "conformal upper bound at the label horizon (survnet only)"),
+)
+_register(Schema("angular_da", "parquet", "aggregate/angular_da.parquet",
+                 "Connected angular DA(t_k) per (pair, angle) and model", (
+    *_LINE_ID, F("angle_index", "int", "1", "angle index"),
+)))
+_register(Schema("pair_da", "parquet", "aggregate/pair_da.parquet",
+                 "Pair DA(t_k) = mean of angular DA, per pair and model", _LINE_ID))
+_register(Schema("calibration", "json", "aggregate/calibration.json",
+                 "Temperatures and conformal quantiles fitted on the calibration split", (
+    F("temperatures", "any", "1", "hazard temperature per horizon"),
+    F("q_angle", "float", "norm.", "conformal half-width, angular DA at the label horizon"),
+    F("q_pair", "float", "norm.", "conformal half-width, pair DA at the label horizon"),
+    F("alpha", "float", "1", "miscoverage level"),
+    F("horizons", "any", "turn", "horizons t_k"),
+    F("n_cal_lines", "int", "1", "calibration radial lines"),
+    F("n_cal_pairs", "int", "1", "calibration pairs"),
+    F("_provenance", "any", "-", "provenance stamp"),
+)))
+_register(Schema("timehead", "parquet", "timehead/fits.parquet",
+                 "Time-head posteriors per pair (model and comparator)", (
+    F("pair_id", "str", "-", "pair id"),
+    F("config_id", "str", "-", "configuration id"),
+    F("ood_family", "str", "-", "OOD family or ''"),
+    F("split", "str", "-", "test or ood"),
+    F("method", "str", "-", "model (predicted DA) or comparator (tracked DA to the label horizon)"),
+    F("rho_median", "float", "norm.", "posterior median of rho*"),
+    F("kappa_median", "float", "1", "posterior median of kappa"),
+    F("n_divergent", "int", "1", "divergent NUTS transitions of the fit"),
+    F(r"target_turn_\d+", "int", "turn", "target turn j"),
+    F(r"da_q(05|50|95)_\d+", "float", "norm.", "posterior DA quantiles at target turn j"),
+)))
 
 
 class SchemaError(ValueError):

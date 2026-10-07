@@ -291,3 +291,150 @@ def train(cfg: StudyConfig, model: str, targets_path, transforms_path, out) -> N
     else:
         raise ValueError(f"unknown model {model}")
     io.write_table(df, out, cfg, kind="predictions")
+
+
+# ---------------------------------------------------------------- aggregation
+ORBIT_MODELS = ("fli_threshold", "lightgbm", "survnet")
+KNOB_MODELS = ("knob", "knob_seed")
+
+
+def _align(lines, df, cols):
+    """Rows of a per-orbit prediction table as (L, R, len(cols)) in line order."""
+    n_l, n_r = lines.r.shape
+    key = {(p, a): i for i, (p, a) in enumerate(zip(lines.pair_id, lines.angle_index))}
+    out = np.full((n_l, n_r, len(cols)), np.nan)
+    li = np.array([key[(p, a)] for p, a in zip(df.pair_id, df.angle_index)])
+    out[li, df.radius_index.to_numpy()] = df[cols].to_numpy()
+    return out
+
+
+def aggregate(cfg: StudyConfig, targets_path, transforms_path, pred_dir, out_angular, out_pair,
+              out_calibration) -> None:
+    """Temperature-scale the survival network on the calibration split, turn every
+    model's predictions into connected angular and pair DA(t_k), and attach
+    split-conformal intervals (angular and pair DA at the label horizon)."""
+    import pandas as pd
+
+    from henonda.aggregate import (
+        angular_da,
+        conformal_interval,
+        conformal_quantile,
+        fit_temperatures,
+        survival_from_logits,
+    )
+    from henonda.models.knob_regressor import tracked_angular_da
+
+    lines, spec = _lines(cfg, targets_path, transforms_path)
+    k = len(spec["horizons"])
+    s_cols = [f"s_{i}" for i in range(k)]
+    da = {"tracked": tracked_angular_da(lines)}
+    for m in ("fli_threshold", "lightgbm"):
+        pred = io.read_table(Path(pred_dir) / f"{m}.parquet")
+        da[m] = angular_da(lines.r, _align(lines, pred, s_cols), lines.early_lost)
+    sn = io.read_table(Path(pred_dir) / "survnet.parquet")
+    logits = _align(lines, sn, [f"logit_{i}" for i in range(k)])
+    cal = lines.split == "cal"
+    valid = ~lines.early_lost[cal]
+    temps = fit_temperatures(logits[cal][valid], lines.bin_index[cal][valid],
+                             np.ones(valid.sum(), bool))
+    da["survnet_raw"] = angular_da(lines.r, survival_from_logits(logits), lines.early_lost)
+    da["survnet"] = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost)
+    for m in KNOB_MODELS:
+        pred = io.read_table(Path(pred_dir) / f"{m}.parquet")
+        key = {(p, a): i for i, (p, a) in enumerate(zip(pred.pair_id, pred.angle_index))}
+        idx = [key[(p, a)] for p, a in zip(lines.pair_id, lines.angle_index)]
+        da[m] = pred[[f"da_{i}" for i in range(k)]].to_numpy()[idx]
+
+    base = pd.DataFrame({"pair_id": lines.pair_id, "angle_index": lines.angle_index,
+                         "config_id": lines.config_id, "split": lines.split,
+                         "ood_family": lines.ood_family, "seed_index": lines.seed_index})
+    alpha = cfg.evaluate.conformal_alpha
+    q_angle = conformal_quantile(da["survnet"][cal, -1] - da["tracked"][cal, -1], alpha)
+    frames = []
+    for m, arr in da.items():
+        f = base.copy()
+        f["model"] = m
+        for i in range(k):
+            f[f"da_{i}"] = arr[:, i]
+        lo, hi = (conformal_interval(arr[:, -1], q_angle) if m == "survnet"
+                  else (np.full(len(f), np.nan), np.full(len(f), np.nan)))
+        f["lo_last"], f["hi_last"] = lo, hi
+        frames.append(f)
+    ang = pd.concat(frames, ignore_index=True)
+    da_cols = [f"da_{i}" for i in range(k)]
+    pair = (ang.groupby(["pair_id", "model", "config_id", "split", "ood_family", "seed_index"],
+                        as_index=False)[da_cols].mean())
+    sp, tr = pair[pair.model == "survnet"], pair[pair.model == "tracked"]
+    merged = sp.merge(tr[["pair_id"] + da_cols], on="pair_id", suffixes=("", "_tr"))
+    calp = merged.split == "cal"
+    q_pair = conformal_quantile(merged.loc[calp, f"da_{k - 1}"] - merged.loc[calp, f"da_{k - 1}_tr"],
+                                alpha)
+    pair["lo_last"], pair["hi_last"] = np.nan, np.nan
+    is_sn = pair.model == "survnet"
+    lo, hi = conformal_interval(pair.loc[is_sn, f"da_{k - 1}"].to_numpy(), q_pair)
+    pair.loc[is_sn, "lo_last"], pair.loc[is_sn, "hi_last"] = lo, hi
+    io.write_table(ang, out_angular, cfg, kind="angular_da")
+    io.write_table(pair, out_pair, cfg, kind="pair_da")
+    io.write_json(out_calibration, {"temperatures": temps.tolist(), "q_angle": q_angle,
+                                    "q_pair": q_pair, "alpha": alpha,
+                                    "horizons": spec["horizons"],
+                                    "n_cal_lines": int(cal.sum()), "n_cal_pairs": int(calp.sum())},
+                  cfg, kind="calibration")
+
+
+# ---------------------------------------------------------------- time head
+def timehead_configs(pairs) -> list[str]:
+    """Configurations fitted by the time head: those with test or OOD pairs."""
+    sel = pairs[pairs.split.isin(["test", "ood"])]
+    return sorted({c + (f"@{o}" if o else "") for c, o in zip(sel.config_id, sel.ood_family)})
+
+
+def timehead(cfg: StudyConfig, pairs_path, pair_da_path, labels_dir, config_key: str, out) -> None:
+    """Fit the time head for one configuration (``config_id[@ood_family]``) twice:
+    on predicted DA at the horizons + tracked DA at the sample turns (model) and
+    on tracked DA up to the label horizon (comparator)."""
+    import pandas as pd
+
+    from henonda.timehead import fit_configuration
+
+    config_id, _, ood = config_key.partition("@")
+    pairs = io.read_table(pairs_path)
+    sel = pairs[(pairs.config_id == config_id) & (pairs.ood_family == ood)
+                & pairs.split.isin(["test", "ood"])].sort_values("seed_index")
+    pda = io.read_table(pair_da_path)
+    spec_h = io.read_json(cfg.results_dir / "dataset" / "transforms.json")["horizons"]
+    k = len(spec_h)
+    th = cfg.timehead
+    sample = np.asarray(cfg.tracking.sample_turns)
+    series_model, series_comp = [], []
+    for pid in sel.pair_id:
+        lab = io.read_npz(Path(labels_dir) / f"{pid}.npz")
+        turns, dap = lab["da_turns"], lab["da_pair"]
+        at_sample = np.isin(turns, sample)
+        pred = pda[(pda.pair_id == pid) & (pda.model == "survnet")][[f"da_{i}" for i in range(k)]]
+        series_model.append((np.concatenate([turns[at_sample], spec_h]),
+                             np.concatenate([dap[at_sample], pred.to_numpy()[0]])))
+        series_comp.append((turns, dap))
+    rows = []
+    for method, series in (("model", series_model), ("comparator", series_comp)):
+        fit = fit_configuration(series, th.target_turns, lam=th.lam, chains=th.chains,
+                                warmup=th.warmup, draws=th.draws, seed=cfg.train.seed)
+        for i, pid in enumerate(sel.pair_id):
+            row = {"pair_id": pid, "config_id": config_id, "ood_family": ood,
+                   "split": sel.split.iloc[i], "method": method,
+                   "rho_median": float(fit["rho_median"][i]),
+                   "kappa_median": float(fit["kappa_median"][i]),
+                   "n_divergent": fit["n_divergent"]}
+            for j, t in enumerate(th.target_turns):
+                row[f"target_turn_{j}"] = int(t)
+                lo, med, hi = fit["da_quantiles"][i, j]
+                row[f"da_q05_{j}"], row[f"da_q50_{j}"], row[f"da_q95_{j}"] = lo, med, hi
+            rows.append(row)
+    io.write_table(pd.DataFrame(rows), out, cfg, kind="timehead")
+
+
+def merge_tables(cfg: StudyConfig, inputs, out, kind: str) -> None:
+    import pandas as pd
+
+    io.write_table(pd.concat([io.read_table(p) for p in inputs], ignore_index=True), out, cfg,
+                   kind=kind)

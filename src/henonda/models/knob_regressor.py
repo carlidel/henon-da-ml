@@ -47,9 +47,11 @@ class KnobRegressor:
 
     def fit(self, x, y, x_val=None, y_val=None):
         torch.manual_seed(self.seed)
-        self.mu, self.sd = x.mean(0), x.std(0) + 1e-9
+        self.mu, self.sd = x.mean(0), x.std(0)
+        # near-constant knobs in the training split are only centred (as in henonda.dataset)
+        self.sd = np.where(self.sd > 1e-6 * (1 + np.abs(self.mu)), self.sd, 1.0)
         self.ymu, self.ysd = y.mean(0), y.std(0) + 1e-9
-        xt = torch.as_tensor((x - self.mu) / self.sd, dtype=torch.float32)
+        xt = torch.as_tensor(self._scale(x), dtype=torch.float32)
         yt = torch.as_tensor((y - self.ymu) / self.ysd, dtype=torch.float32)
         self.net = nn.Sequential(nn.Linear(x.shape[1], self.hidden), nn.GELU(),
                                  nn.Linear(self.hidden, self.hidden), nn.GELU(),
@@ -70,10 +72,13 @@ class KnobRegressor:
         self.net.eval()
         return self
 
+    def _scale(self, x):
+        return np.clip((x - self.mu) / self.sd, -10.0, 10.0)
+
     def _mse(self, x, y):
         return float(np.mean(((self.predict(x) - y) / self.ysd) ** 2))
 
     def predict(self, x) -> np.ndarray:
         with torch.no_grad():
-            out = self.net(torch.as_tensor((x - self.mu) / self.sd, dtype=torch.float32)).numpy()
+            out = self.net(torch.as_tensor(self._scale(x), dtype=torch.float32)).numpy()
         return out * self.ysd + self.ymu

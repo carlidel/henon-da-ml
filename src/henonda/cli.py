@@ -29,6 +29,11 @@ def _stage(args):
         stages.dataset(cfg, args.pairs, args.map_features, args.out, args.out2)
     elif name == "train":
         stages.train(cfg, args.model, args.targets, args.transforms, args.out)
+    elif name == "aggregate":
+        stages.aggregate(cfg, args.targets, args.transforms, args.pred_dir, args.out, args.out2,
+                         args.out3)
+    elif name == "timehead":
+        stages.timehead(cfg, args.pairs, args.pair_da, args.labels_dir, args.config_key, args.out)
     elif name in ("long", "gold"):
         stages.continuation(cfg, name, args.pairs, args.pair, args.labels, args.prev, args.out)
     else:
@@ -64,9 +69,15 @@ def main(argv=None):
     p_stage.add_argument("name")
     p_stage.add_argument("--config", required=True)
     p_stage.add_argument("--set", action="append", help="override, e.g. context=cupy")
-    for opt in ("pairs", "pair", "coarse", "labels", "prev", "out", "out2", "map-features", "model",
-                "targets", "transforms"):
+    for opt in ("pairs", "pair", "coarse", "labels", "prev", "out", "out2", "out3", "map-features",
+                "model", "targets", "transforms", "pred-dir", "pair-da", "labels-dir",
+                "config-key"):
         p_stage.add_argument(f"--{opt}")
+    p_merge = sub.add_parser("merge", help="concatenate Parquet tables")
+    p_merge.add_argument("--config", required=True)
+    p_merge.add_argument("--kind", required=True)
+    p_merge.add_argument("--out", required=True)
+    p_merge.add_argument("inputs", nargs="+")
     p_val = sub.add_parser("validate", help="validate artifacts against their schema")
     p_val.add_argument("--kind", required=True)
     p_val.add_argument("paths", nargs="+")
@@ -90,6 +101,11 @@ def main(argv=None):
         write_pairs(load_config(args.config), args.out)
     elif args.command == "stage":
         _stage(args)
+    elif args.command == "merge":
+        from henonda import stages
+        from henonda.config import load_config
+
+        stages.merge_tables(load_config(args.config), args.inputs, args.out, args.kind)
     elif args.command == "validate":
         from henonda.io import validate
 

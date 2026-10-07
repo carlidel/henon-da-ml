@@ -53,3 +53,5 @@ rule all:
         rules.generate.input,
         f"{RES}/dataset/targets.parquet",
         expand(f"{RES}/predictions/{{model}}.parquet", model=MODELS),
+        f"{RES}/aggregate/pair_da.parquet",
+        f"{RES}/timehead/fits.parquet",

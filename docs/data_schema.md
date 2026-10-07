@@ -292,3 +292,68 @@ Per-line angular DA predictions of the knob regressors.
 | `pair_id` | str | - | pair id |
 | `angle_index` | int | 1 | angle index |
 | `da_\d+` | float | norm. | predicted angular DA(t_k) |
+
+## `aggregate/angular_da.parquet` (angular_da, parquet)
+
+Connected angular DA(t_k) per (pair, angle) and model.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `pair_id` | str | - | pair id |
+| `config_id` | str | - | configuration id |
+| `split` | str | - | split |
+| `ood_family` | str | - | OOD family or '' |
+| `seed_index` | int | 1 | error realization |
+| `model` | str | - | tracked, fli_threshold, lightgbm, knob, knob_seed, survnet_raw, survnet |
+| `da_\d+` | float | norm. | DA at horizon t_k |
+| `lo_last` | float | norm. | conformal lower bound at the label horizon (survnet only) |
+| `hi_last` | float | norm. | conformal upper bound at the label horizon (survnet only) |
+| `angle_index` | int | 1 | angle index |
+
+## `aggregate/pair_da.parquet` (pair_da, parquet)
+
+Pair DA(t_k) = mean of angular DA, per pair and model.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `pair_id` | str | - | pair id |
+| `config_id` | str | - | configuration id |
+| `split` | str | - | split |
+| `ood_family` | str | - | OOD family or '' |
+| `seed_index` | int | 1 | error realization |
+| `model` | str | - | tracked, fli_threshold, lightgbm, knob, knob_seed, survnet_raw, survnet |
+| `da_\d+` | float | norm. | DA at horizon t_k |
+| `lo_last` | float | norm. | conformal lower bound at the label horizon (survnet only) |
+| `hi_last` | float | norm. | conformal upper bound at the label horizon (survnet only) |
+
+## `aggregate/calibration.json` (calibration, json)
+
+Temperatures and conformal quantiles fitted on the calibration split.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `temperatures` | any | 1 | hazard temperature per horizon |
+| `q_angle` | float | norm. | conformal half-width, angular DA at the label horizon |
+| `q_pair` | float | norm. | conformal half-width, pair DA at the label horizon |
+| `alpha` | float | 1 | miscoverage level |
+| `horizons` | any | turn | horizons t_k |
+| `n_cal_lines` | int | 1 | calibration radial lines |
+| `n_cal_pairs` | int | 1 | calibration pairs |
+| `_provenance` | any | - | provenance stamp |
+
+## `timehead/fits.parquet` (timehead, parquet)
+
+Time-head posteriors per pair (model and comparator).
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `pair_id` | str | - | pair id |
+| `config_id` | str | - | configuration id |
+| `ood_family` | str | - | OOD family or '' |
+| `split` | str | - | test or ood |
+| `method` | str | - | model (predicted DA) or comparator (tracked DA to the label horizon) |
+| `rho_median` | float | norm. | posterior median of rho* |
+| `kappa_median` | float | 1 | posterior median of kappa |
+| `n_divergent` | int | 1 | divergent NUTS transitions of the fit |
+| `target_turn_\d+` | int | turn | target turn j |
+| `da_q(05\|50\|95)_\d+` | float | norm. | posterior DA quantiles at target turn j |

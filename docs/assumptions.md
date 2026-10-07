@@ -185,3 +185,30 @@ names the task that introduced it. The pull request lists them all.
   L_DA is the squared error of the connected angular DA normalised by the
   outermost radius; the best validation epoch of each member is kept; the
   ensemble averages hazard logits.
+
+## Task 14 (aggregation, calibration, time head)
+
+- **Temperature scaling** per horizon k on the calibration split: T_k
+  minimises the Bernoulli NLL of the hazard at bin k over the orbits at risk
+  (bin ≥ k), bounded to [0.05, 20]; a bin with one outcome keeps T = 1. The
+  ensemble's averaged logits are scaled.
+- **Conformal intervals**: split conformal on absolute residuals of the
+  calibrated survival network at the label horizon, angular DA (calibration
+  lines) and pair DA (calibration pairs); half-width = the ⌈(n+1)(1−α)⌉-th
+  smallest residual, +∞ when n is too small (the smoke preset, n = 8 and 2).
+- **Time-head model.** Lambert-W form of Bazzani et al. (2019, model 4),
+  D(N) = ρ*/[−2eλ W₋₁(−(1/(2eλ))(ρ*/6)^(1/κ)(8N/7)^(−λ/κ))]^κ, λ = ½,
+  written from memory: the 2025 EPJ Plus paper could not be downloaded from
+  the container, so **equation 1 and the constants 6 and 8/7 must be checked**
+  (`henonda.timehead.A_CONST`, `B_CONST`).
+- **Time-head priors** (per configuration, non-centred over seeds):
+  μ_logρ ~ N(median log DA + log 10, 1.5), σ_logρ ~ HalfNormal(0.3),
+  μ_logκ ~ N(0, 0.7), σ_logκ ~ HalfNormal(0.3); likelihood Normal on log DA
+  with σ ~ HalfNormal(0.1); DA ≤ 0 points are dropped. Fitted for every
+  configuration with test or OOD pairs (fresh-seed OOD pairs are fitted
+  separately from their training seeds), one Snakemake job each.
+- **Time-head data**: model = tracked pair DA at the indicator sample turns +
+  calibrated survival-network pair DA at the K horizons; comparator = tracked
+  pair DA at every reported turn up to the label horizon.
+- **Knob regressor scaling** got the same near-constant guard and ±10 clip as
+  the dataset (the smoke training split has one configuration).
