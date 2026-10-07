@@ -43,9 +43,11 @@ wildcard_constraints:
 include: "rules/design.smk"
 include: "rules/maps.smk"
 include: "rules/tracking.smk"
+include: "rules/dataset.smk"
 
 
 rule all:
     default_target: True
     input:
         rules.generate.input,
+        f"{RES}/dataset/targets.parquet",

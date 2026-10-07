@@ -328,6 +328,37 @@ _register(Schema("generation_summary", "json", "generation_summary.json",
     F("config_hash", "str", "-", "config hash"),
     F("_provenance", "any", "-", "provenance stamp"),
 )))
+_register(Schema("targets", "parquet", "dataset/targets.parquet",
+                 "Dataset: one row per band orbit with its survival targets", (
+    F("pair_id", "str", "-", "pair id"),
+    F("orbit_index", "int", "1", "band orbit index"),
+    F("angle_index", "int", "1", "angle index"),
+    F("radius_index", "int", "1", "radius index"),
+    F("r", "float", "norm.", "initial radius"),
+    F("config_id", "str", "-", "configuration id"),
+    F("split", "str", "-", "train, val, cal, test or ood"),
+    F("ood_family", "str", "-", "OOD family or ''"),
+    F("family", "str", "-", "A or B"),
+    F("seed_index", "int", "1", "error realization"),
+    F("lost_turn", "int", "turn", "loss turn, -1 if alive at the label horizon"),
+    F("time", "int", "turn", "censored survival time"),
+    F("event", "bool", "1", "lost before the label horizon"),
+    F("early_lost", "bool", "1", "lost before feature_turns: excluded from training"),
+    F("bin_index", "int", "1", "survival bin k (n_bins = censored, -1 = early lost)"),
+    F(r"surv_\d+", "int", "1", "1[time >= t_k] at horizon k"),
+)))
+_register(Schema("transforms", "json", "dataset/transforms.json",
+                 "Feature lists, log floors and training-split statistics", (
+    F("orbit", "any", "-", "orbit feature columns, mean, std, mask columns, log floors"),
+    F("map", "any", "-", "map feature columns, mean, std, mask columns, log floors"),
+    F("edges", "any", "turn", "survival bin edges e_0..e_K"),
+    F("horizons", "any", "turn", "horizons t_k = e_(k+1)"),
+    F("feature_turns", "int", "turn", "indicator horizon"),
+    F("label_turns", "int", "turn", "label horizon"),
+    F("n_train_orbits", "int", "1", "training rows used for the statistics"),
+    F("n_train_pairs", "int", "1", "training pairs"),
+    F("_provenance", "any", "-", "provenance stamp"),
+)))
 
 
 class SchemaError(ValueError):

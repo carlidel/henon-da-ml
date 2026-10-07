@@ -141,3 +141,24 @@ names the task that introduced it. The pull request lists them all.
   `context=cupy`) are validated by the same schema.
 - The `generate` and `all` targets request every per-pair file explicitly so
   that deleting one regenerates it and only its downstream jobs.
+
+## Task 12 (dataset)
+
+- **No materialised feature matrix.** The full preset would need ~2 GB for
+  2.4 M orbits × ~110 standardised features + masks, above the plan's ~1 GB
+  budget; the dataset stage writes `dataset/targets.parquet` and
+  `dataset/transforms.json`, and `henonda.dataset.load_lines` rebuilds the
+  matrices from `orbits/*.parquet` and `map_features.parquet` when training.
+- **log10 columns** (floors): SALI and GALI₂ (10⁻⁶), GALI₃ (10⁻¹²), GALI₄
+  (10⁻¹⁸), REM (10⁻¹⁷), FLI/n, Birkhoff FLI and Lyapunov slope (10⁻⁸; their
+  rare negative values are clipped), resonance distances (10⁻¹²), RDTs
+  (10⁻¹⁶), ρ max ratio and J max/min (1), J relative spread (10⁻¹⁶); ε as
+  log10(1 + ε). FLI, tunes, tune diffusion (already log10) and geometry stay
+  linear.
+- **Mask channels** are fixed by design: every orbit indicator column and the
+  detuning-fit columns get one (geometry, map tunes, RDTs, resonance distances
+  and ε never are NaN); an unexpected NaN raises.
+- **Orbit tunes** (`qx`, `qy` from the in-line FMA) are model inputs; the
+  design tunes of the pair are knobs and are not.
+- `r_over_edge` is excluded from the inputs (geometry is r, α, J_x0, J_y0 as in
+  the plan).

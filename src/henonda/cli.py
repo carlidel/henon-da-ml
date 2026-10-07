@@ -25,6 +25,8 @@ def _stage(args):
         stages.labels(cfg, args.pairs, args.pair, args.coarse, args.out)
     elif name == "replicas":
         stages.replicas(cfg, args.pairs, args.pair, args.coarse, args.labels, args.out)
+    elif name == "dataset":
+        stages.dataset(cfg, args.pairs, args.map_features, args.out, args.out2)
     elif name in ("long", "gold"):
         stages.continuation(cfg, name, args.pairs, args.pair, args.labels, args.prev, args.out)
     else:
@@ -60,7 +62,7 @@ def main(argv=None):
     p_stage.add_argument("name")
     p_stage.add_argument("--config", required=True)
     p_stage.add_argument("--set", action="append", help="override, e.g. context=cupy")
-    for opt in ("pairs", "pair", "coarse", "labels", "prev", "out"):
+    for opt in ("pairs", "pair", "coarse", "labels", "prev", "out", "out2", "map-features"):
         p_stage.add_argument(f"--{opt}")
     p_val = sub.add_parser("validate", help="validate artifacts against their schema")
     p_val.add_argument("--kind", required=True)

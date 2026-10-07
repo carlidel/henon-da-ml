@@ -163,3 +163,18 @@ def run_pair(cfg: StudyConfig, pair_id: str, with_replicas=True) -> dict:
     if row["gold"]:
         continuation(cfg, "gold", pairs, pair_id, paths["labels"], paths["long"], paths["gold"])
     return {k: v for k, v in paths.items() if v.exists()}
+
+
+def dataset(cfg: StudyConfig, pairs_path, map_features_path, out_targets, out_transforms) -> None:
+    """Assemble the survival dataset (targets table + train-only transforms)."""
+    from henonda.dataset import assemble
+
+    root = cfg.results_dir
+    pairs = io.read_table(pairs_path)
+    targets, spec = assemble(
+        cfg, pairs, io.read_table(map_features_path),
+        lambda p: io.read_table(root / "orbits" / f"{p}.parquet"),
+        lambda p: io.read_npz(root / "labels" / f"{p}.npz"),
+    )
+    io.write_table(targets, out_targets, cfg, kind="targets")
+    io.write_json(out_transforms, spec, cfg, kind="transforms")
