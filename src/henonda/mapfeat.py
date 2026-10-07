@@ -195,16 +195,18 @@ def fit_detuning(specs, amplitudes=(0.01, 0.02, 0.03), n_turns: int = 2048):
     z0 = np.array([x0, 0 * x0, y0, 0 * y0])
     _, lost, rec = orc.track(z0, n_turns, record_every=1)
     good = lost < 0
-    x, px, y, py = (rec[:, i, :].T for i in range(4))
+    if good.sum() < 3:
+        return np.full(2, np.nan), np.full((2, 2), np.nan), np.nan
+    x, px, y, py = (rec[:, i, good].T for i in range(4))
     qx, qy = naff_tunes(x, px, y, py)
     q0x, q0y = linear_tunes(specs)
     qx, qy = _fold(qx, q0x), _fold(qy, q0y)
     jx = 0.5 * np.mean(x**2 + px**2, axis=1)
     jy = 0.5 * np.mean(y**2 + py**2, axis=1)
-    design = np.column_stack([np.ones_like(jx), jx, jy])[good]
-    coef_x, *_ = np.linalg.lstsq(design, qx[good], rcond=None)
-    coef_y, *_ = np.linalg.lstsq(design, qy[good], rcond=None)
-    resid = np.concatenate([design @ coef_x - qx[good], design @ coef_y - qy[good]])
+    design = np.column_stack([np.ones_like(jx), jx, jy])
+    coef_x, *_ = np.linalg.lstsq(design, qx, rcond=None)
+    coef_y, *_ = np.linalg.lstsq(design, qy, rcond=None)
+    resid = np.concatenate([design @ coef_x - qx, design @ coef_y - qy])
     q0 = np.array([coef_x[0], coef_y[0]])
     amat = np.array([[coef_x[1], coef_x[2]], [coef_y[1], coef_y[2]]])
     return q0, amat, float(np.sqrt(np.mean(resid**2))) if len(resid) else np.nan

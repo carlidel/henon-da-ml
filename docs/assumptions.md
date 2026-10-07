@@ -85,3 +85,14 @@ names the task that introduced it. The pull request lists them all.
 - **Resonance distances.** Euclidean distance in the tune plane to the nearest
   line m Qx + n Qy = p, per order |m| + |n| = 3…10 (map) and over orders 1…10
   (orbit tunes, with the order of the nearest line).
+
+## Task 7 (grid)
+
+- Band and deep radii are **evenly spaced** in [0.5, 1.05] r_e and
+  [0.1, 0.45] r_e (the plan says "uniform in"; a deterministic grid keeps the
+  radial transformer input regular).
+- If no coarse radius is lost within the coarse turns, r_e = r_max (1.0) and
+  `edge_found = False` is recorded.
+- Loss turn = xtrack `at_turn` of the lost particle (the 0-based turn in which
+  it was lost, i.e. the number of completed turns); an orbit survives N turns
+  iff it is not lost or its loss turn is ≥ N.
