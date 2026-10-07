@@ -8,8 +8,8 @@ from henonda.config import load_config, preset_path
 from henonda.design import build_pairs
 from henonda.lattice import build_oracle, element_specs
 from henonda.mapfeat import (
-    fit_detuning,
     first_order_rdts,
+    fit_detuning,
     map_features,
     nearest_resonance,
     rdt_keys,

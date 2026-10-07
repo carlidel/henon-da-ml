@@ -60,7 +60,7 @@ def lambertw_m1(z):
 
 def da_model(n_turns, rho, kappa, lam=0.5, a=A_CONST, b=B_CONST):
     """D(N) of the Lambert-W Nekhoroshev model (JAX arrays, broadcasting)."""
-    jnp = _jax().numpy
+    _jax()
     c = 2 * math.e * lam
     z = -(1 / c) * (rho / a) ** (1 / kappa) * (b * n_turns) ** (-lam / kappa)
     return rho / (-c * lambertw_m1(z)) ** kappa

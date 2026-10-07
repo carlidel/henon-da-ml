@@ -34,6 +34,10 @@ def _stage(args):
                          args.out3)
     elif name == "timehead":
         stages.timehead(cfg, args.pairs, args.pair_da, args.labels_dir, args.config_key, args.out)
+    elif name == "experiment":
+        stages.experiment(cfg, args.key, args.out, args.out2)
+    elif name == "report":
+        stages.report(cfg, args.exp_dir, args.out, args.out2)
     elif name in ("long", "gold"):
         stages.continuation(cfg, name, args.pairs, args.pair, args.labels, args.prev, args.out)
     else:
@@ -71,17 +75,27 @@ def main(argv=None):
     p_stage.add_argument("--set", action="append", help="override, e.g. context=cupy")
     for opt in ("pairs", "pair", "coarse", "labels", "prev", "out", "out2", "out3", "map-features",
                 "model", "targets", "transforms", "pred-dir", "pair-da", "labels-dir",
-                "config-key"):
+                "config-key", "key", "exp-dir"):
         p_stage.add_argument(f"--{opt}")
     p_merge = sub.add_parser("merge", help="concatenate Parquet tables")
     p_merge.add_argument("--config", required=True)
     p_merge.add_argument("--kind", required=True)
     p_merge.add_argument("--out", required=True)
     p_merge.add_argument("inputs", nargs="+")
+    p_bench = sub.add_parser("bench", help="Stage 0 throughput benchmark -> bench.json")
+    p_bench.add_argument("--config", required=True)
+    p_bench.add_argument("--out", required=True)
+    p_est = sub.add_parser("estimate", help="wall time per stage from bench.json")
+    p_est.add_argument("--config", required=True)
+    p_est.add_argument("--bench", required=True)
+    p_est.add_argument("--reduced", help="reduced preset (default: reduced.yaml next to --config)")
+    p_est.add_argument("--out", help="write the estimate as JSON")
     p_val = sub.add_parser("validate", help="validate artifacts against their schema")
     p_val.add_argument("--kind", required=True)
     p_val.add_argument("paths", nargs="+")
     sub.add_parser("schema-doc", help="print docs/data_schema.md")
+    p_check = sub.add_parser("check", help="validate every artifact of a results directory")
+    p_check.add_argument("results_dir")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
                         format="%(levelname)s %(name)s: %(message)s")
@@ -106,12 +120,45 @@ def main(argv=None):
         from henonda.config import load_config
 
         stages.merge_tables(load_config(args.config), args.inputs, args.out, args.kind)
+    elif args.command == "bench":
+        from henonda.bench import run_bench
+        from henonda.config import load_config
+
+        run_bench(load_config(args.config), args.config, args.out)
+    elif args.command == "estimate":
+        import json
+        from pathlib import Path
+
+        from henonda.bench import estimate, format_estimate, recommend
+        from henonda.config import load_config
+        from henonda.io import read_json, write_json
+
+        bench = read_json(args.bench)
+        full_cfg = load_config(args.config)
+        red_path = args.reduced or str(Path(args.config).with_name("reduced.yaml"))
+        est_f = estimate(full_cfg, bench)
+        est_r = estimate(load_config(red_path), bench)
+        rec = recommend(est_f, est_r)
+        print(format_estimate(est_f))
+        print(format_estimate(est_r))
+        print(f"Recommendation: {rec}  (gpu_slots = {bench.get('gpu_slots_recommended')})")
+        if args.out:
+            write_json(args.out, {"full": est_f, "reduced": est_r, "recommendation": rec},
+                       full_cfg, kind="estimate")
+        del json
     elif args.command == "validate":
         from henonda.io import validate
 
         for p in args.paths:
             validate(p, args.kind)
         print(f"{len(args.paths)} {args.kind} file(s) valid")
+    elif args.command == "check":
+        from henonda.io import validate_tree
+
+        counts = validate_tree(args.results_dir)
+        for k, v in counts.items():
+            print(f"{k:20s} {v:5d} valid")
+        print(f"{sum(counts.values())} files valid")
     elif args.command == "schema-doc":
         from henonda.io import schema_markdown
 

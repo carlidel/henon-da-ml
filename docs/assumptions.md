@@ -212,3 +212,37 @@ names the task that introduced it. The pull request lists them all.
   pair DA at every reported turn up to the label horizon.
 - **Knob regressor scaling** got the same near-constant guard and ±10 clip as
   the dataset (the smoke training split has one configuration).
+
+## Task 15 (evaluation, Stage 0, estimator)
+
+- **E1–E7 and the go/no-go criteria.** The plan refers to "E1 to E7 from the
+  Hénon pilot tab" and "the four go/no-go criteria of the pilot tab"; that tab
+  is not in the repository. The experiments are mapped one to one onto the
+  seven metrics of the plan's validation table (E1 IBS, E2 C-td, E3 angular DA
+  MAE vs replica floor, E4 conformal coverage, E5 worst-seed Spearman, E6
+  false-accept rate, E7 time-head error), each scored on the test split and on
+  every OOD family. The provisional go/no-go criteria (thresholds in
+  `evaluate.go_*`): G1 survival-network test IBS below LightGBM's; G2 test
+  angular DA MAE at the label horizon ≤ 2 × max(replica floor, radial grid
+  step); G3 test conformal coverage within 0.90 ± 0.05 at angle and pair level
+  (n/a when the calibration set is too small); G4 time-head median relative
+  error at the last target ≤ 1.5 × the tracked-DA comparator's. **These must be
+  replaced by the pilot tab's definitions.**
+- **IBS** integrates the Brier score over log t (trapezoid) between the first
+  and last horizon; no IPCW is needed because censoring happens only at the
+  label horizon. **C-td** is Antolini's concordance on up to 10⁶ random pairs.
+- **Replica noise floor** of a line: mean |ΔDA| when one replicated orbit's
+  outcome is replaced by each copy's (0 for lines without replicas).
+- **E6 threshold**: 20th percentile of the tracked test pair DA at the label
+  horizon (decision 8); configurations are judged on their worst seed.
+- **Estimator**: stage cost = orbit-turns / best benchmark throughput of the
+  matching mode (features: `all`, every tracking stage: `plain`); long and gold
+  runs assume 60 % of the band orbits survive (`bench.survival_fraction`);
+  training, time head and evaluation get a fixed 6 h allowance
+  (`bench.train_hours`). `gpu_slots` = process count of the best plain-tracking
+  throughput.
+- **Bench line**: family A, ε = 8, Q = (0.168, 0.201), with an error multipole,
+  initial conditions uniform in the disk r < 0.3.
+- **GPU training**: with `context=cupy` the survival network trains on CUDA
+  when PyTorch has it; LightGBM, the knob regressor and the NumPyro time head
+  stay on the CPU.

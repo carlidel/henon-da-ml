@@ -111,10 +111,15 @@ class TrainConfig:
                    heads=t.net_heads, layers=t.net_layers, dropout=t.net_dropout, seed=seed)
 
 
-def tensors(lines):
+def device_for(context: str = "cpu") -> str:
+    """CUDA when the study runs on the GPU context and PyTorch has CUDA."""
+    return "cuda" if context == "cupy" and torch.cuda.is_available() else "cpu"
+
+
+def tensors(lines, device="cpu"):
     """Torch tensors of a :class:`henonda.dataset.Lines`."""
     valid = ~lines.early_lost
-    return {
+    out = {
         "x_orbit": torch.as_tensor(lines.x_orbit, dtype=torch.float32),
         "x_map": torch.as_tensor(lines.x_map, dtype=torch.float32),
         "valid": torch.as_tensor(valid),
@@ -122,6 +127,7 @@ def tensors(lines):
         "r": torch.as_tensor(lines.r, dtype=torch.float32),
         "surv": torch.as_tensor(lines.surv, dtype=torch.float32),
     }
+    return {k: v.to(device) for k, v in out.items()}
 
 
 def loss_on(model, batch, lambda_da):
@@ -131,15 +137,15 @@ def loss_on(model, batch, lambda_da):
     return ls + lambda_da * ld, ls, ld
 
 
-def train_member(train, val, tc: TrainConfig, log=None):
+def train_member(train, val, tc: TrainConfig, log=None, device="cpu"):
     """Train one network; keeps the weights of the best validation epoch."""
     torch.manual_seed(tc.seed)
     gen = np.random.default_rng(tc.seed)
-    tr = tensors(train)
-    va = tensors(val) if val is not None and len(val) else None
+    tr = tensors(train, device)
+    va = tensors(val, device) if val is not None and len(val) else None
     n, n_r, f = tr["x_orbit"].shape
     model = SurvivalNet(f, tr["x_map"].shape[1], n_r, tr["surv"].shape[-1], tc.d_model, tc.heads,
-                        tc.layers, tc.dropout)
+                        tc.layers, tc.dropout).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=tc.lr, weight_decay=tc.weight_decay)
     steps_per_epoch = max(1, math.ceil(n / tc.batch_lines))
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=tc.epochs * steps_per_epoch)
@@ -148,7 +154,7 @@ def train_member(train, val, tc: TrainConfig, log=None):
         model.train()
         perm = gen.permutation(n)
         for s in range(steps_per_epoch):
-            idx = torch.as_tensor(perm[s * tc.batch_lines:(s + 1) * tc.batch_lines])
+            idx = torch.as_tensor(perm[s * tc.batch_lines:(s + 1) * tc.batch_lines], device=device)
             batch = {k: v[idx] for k, v in tr.items()}
             loss, _, _ = loss_on(model, batch, tc.lambda_da)
             opt.zero_grad()
@@ -170,17 +176,22 @@ def train_member(train, val, tc: TrainConfig, log=None):
     return model, history
 
 
-def predict_logits(model, lines) -> np.ndarray:
-    t = tensors(lines)
-    with torch.no_grad():
-        return model(t["x_orbit"], t["x_map"], t["valid"]).numpy()
+def predict_logits(model, lines, batch: int = 4096) -> np.ndarray:
+    device = next(model.parameters()).device
+    out = []
+    for i in range(0, len(lines), batch):
+        t = tensors(lines.subset(slice(i, i + batch)), device)
+        with torch.no_grad():
+            out.append(model(t["x_orbit"], t["x_map"], t["valid"]).cpu().numpy())
+    return np.concatenate(out) if out else np.zeros((0,) + lines.surv.shape[1:])
 
 
 def train_ensemble(train, val, cfg, log=None):
     members, histories = [], []
+    device = device_for(cfg.context)
     for m in range(cfg.train.net_ensemble):
         model, hist = train_member(train, val, TrainConfig.from_study(cfg, seed=cfg.train.seed + m),
-                                   log=log)
+                                   log=log, device=device)
         members.append(model)
         histories.append(hist)
     return members, histories

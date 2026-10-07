@@ -3,7 +3,7 @@
 MODELS = ["fli_threshold", "lightgbm", "knob", "knob_seed", "survnet"]
 
 
-rule train:
+rule train_model:
     input:
         targets=f"{RES}/dataset/targets.parquet",
         transforms=f"{RES}/dataset/transforms.json",
@@ -77,3 +77,10 @@ rule timehead:
         f"{RES}/logs/timehead.log",
     shell:
         "henonda merge --config {CFG_FILE} --kind timehead --out {output} {input} > {log} 2>&1"
+
+
+rule train:
+    input:
+        expand(f"{RES}/predictions/{{model}}.parquet", model=MODELS),
+        f"{RES}/aggregate/pair_da.parquet",
+        f"{RES}/timehead/fits.parquet",

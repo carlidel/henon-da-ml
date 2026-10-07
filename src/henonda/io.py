@@ -414,6 +414,29 @@ _register(Schema("timehead", "parquet", "timehead/fits.parquet",
     F(r"target_turn_\d+", "int", "turn", "target turn j"),
     F(r"da_q(05|50|95)_\d+", "float", "norm.", "posterior DA quantiles at target turn j"),
 )))
+_register(Schema("experiment", "json", "report/E{i}.json", "One experiment table (records)", (
+    F("experiment", "str", "-", "E1 ... E7"),
+    F("records", "any", "-", "rows of the experiment table"),
+    F("_provenance", "any", "-", "provenance stamp"),
+)))
+_register(Schema("report", "json", "report/metrics.json", "Go/no-go table and every experiment", (
+    F("go_no_go", "any", "-", "criteria with value, threshold and PASS/FAIL/n/a"),
+    F("experiments", "any", "-", "E1-E7 tables"),
+    F("_provenance", "any", "-", "provenance stamp"),
+)))
+_register(Schema("bench", "json", "bench.json", "Stage 0 throughput benchmark", (
+    F("context", "str", "-", "cpu or cupy"),
+    F("rows", "any", "orbit-turns/s", "mode, particles, processes, turns, max elapsed, throughput"),
+    F("best", "any", "orbit-turns/s", "best throughput per mode with its concurrency"),
+    F("gpu_slots_recommended", "int", "1", "processes of the best plain-tracking throughput"),
+    F("_provenance", "any", "-", "provenance stamp"),
+)))
+_register(Schema("estimate", "json", "estimate.json", "Wall-time estimate of full and reduced", (
+    F("full", "any", "h", "per-stage hours of the full preset"),
+    F("reduced", "any", "h", "per-stage hours of the reduced preset"),
+    F("recommendation", "str", "-", "full, reduced or neither"),
+    F("_provenance", "any", "-", "provenance stamp"),
+)))
 
 
 class SchemaError(ValueError):
@@ -519,3 +542,32 @@ def schema_markdown() -> str:
             lines.append(f"| `{name}` | {f.dtype} | {f.unit} | {f.desc.replace('|', '/')} |")
         lines.append("")
     return "\n".join(lines)
+
+
+def validate_tree(results_dir) -> dict[str, int]:
+    """Validate every artifact under ``results_dir`` whose path matches a schema."""
+    root = Path(results_dir)
+    globs = {
+        "pairs": ["pairs.parquet"], "modulation": ["modulation.json"],
+        "map_features": ["map_features.parquet"], "coarse": ["coarse/*.npz"],
+        "orbits": ["orbits/*.parquet"], "labels": ["labels/*.npz"],
+        "replicas": ["replicas/*.npz"], "long": ["long/*.npz"], "gold": ["gold/*.npz"],
+        "generation_summary": ["generation_summary.json"],
+        "targets": ["dataset/targets.parquet"], "transforms": ["dataset/transforms.json"],
+        "predictions": ["predictions/fli_threshold.parquet", "predictions/lightgbm.parquet",
+                        "predictions/survnet.parquet"],
+        "da_predictions": ["predictions/knob.parquet", "predictions/knob_seed.parquet"],
+        "angular_da": ["aggregate/angular_da.parquet"], "pair_da": ["aggregate/pair_da.parquet"],
+        "calibration": ["aggregate/calibration.json"],
+        "timehead": ["timehead/fits.parquet", "timehead/configs/*.parquet"],
+        "experiment": ["report/E*.json"], "report": ["report/metrics.json"],
+        "bench": ["bench.json"], "estimate": ["estimate.json"],
+    }
+    counts = {}
+    for kind, pats in globs.items():
+        files = [p for pat in pats for p in sorted(root.glob(pat))]
+        for f in files:
+            validate(f, kind)
+        if files:
+            counts[kind] = len(files)
+    return counts

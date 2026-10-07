@@ -27,7 +27,6 @@ from henonda.design import error_rng
 from henonda.modulation import ModulationSpectrum
 from henonda.oracle import HenonOp, KickOp, Oracle
 
-
 kernel_cache.enable()
 
 

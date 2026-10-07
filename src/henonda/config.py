@@ -189,6 +189,10 @@ class BenchCfg(_Strict):
     processes: list[int] = [1, 2, 4, 8]
     turns: int = 1_000
     indicator_turns: int = 1_000
+    modes: list[str] = ["plain", "fli", "rem", "fma", "all"]
+    # estimator: fraction of band orbits still alive in long runs (cost model)
+    survival_fraction: float = 0.6
+    train_hours: float = 6.0  # rough allowance for training, time head and evaluation
 
 
 class ComputeCfg(_Strict):

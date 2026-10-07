@@ -6,7 +6,6 @@ from henonda.design import build_pairs
 from henonda.grid import band_grid
 from henonda.indicators import (
     compute,
-    indicator_columns,
     indicator_line,
     lyapunov_slope,
     run_stage,

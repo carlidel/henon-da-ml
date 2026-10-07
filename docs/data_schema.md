@@ -357,3 +357,46 @@ Time-head posteriors per pair (model and comparator).
 | `n_divergent` | int | 1 | divergent NUTS transitions of the fit |
 | `target_turn_\d+` | int | turn | target turn j |
 | `da_q(05\|50\|95)_\d+` | float | norm. | posterior DA quantiles at target turn j |
+
+## `report/E{i}.json` (experiment, json)
+
+One experiment table (records).
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `experiment` | str | - | E1 ... E7 |
+| `records` | any | - | rows of the experiment table |
+| `_provenance` | any | - | provenance stamp |
+
+## `report/metrics.json` (report, json)
+
+Go/no-go table and every experiment.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `go_no_go` | any | - | criteria with value, threshold and PASS/FAIL/n/a |
+| `experiments` | any | - | E1-E7 tables |
+| `_provenance` | any | - | provenance stamp |
+
+## `bench.json` (bench, json)
+
+Stage 0 throughput benchmark.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `context` | str | - | cpu or cupy |
+| `rows` | any | orbit-turns/s | mode, particles, processes, turns, max elapsed, throughput |
+| `best` | any | orbit-turns/s | best throughput per mode with its concurrency |
+| `gpu_slots_recommended` | int | 1 | processes of the best plain-tracking throughput |
+| `_provenance` | any | - | provenance stamp |
+
+## `estimate.json` (estimate, json)
+
+Wall-time estimate of full and reduced.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `full` | any | h | per-stage hours of the full preset |
+| `reduced` | any | h | per-stage hours of the reduced preset |
+| `recommendation` | str | - | full, reduced or neither |
+| `_provenance` | any | - | provenance stamp |

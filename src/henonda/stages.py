@@ -215,13 +215,12 @@ def _orbit_predictions(lines, s, logits=None):
 def train(cfg: StudyConfig, model: str, targets_path, transforms_path, out) -> None:
     """Fit one model on the training split and predict every line of every split."""
     import json
+    import os
 
     import pandas as pd
     import torch
 
     from henonda.models import baselines, knob_regressor, survival
-
-    import os
 
     torch.set_num_threads(max(1, int(os.environ.get("OMP_NUM_THREADS", "1"))))
     lines, spec = _lines(cfg, targets_path, transforms_path)
@@ -438,3 +437,31 @@ def merge_tables(cfg: StudyConfig, inputs, out, kind: str) -> None:
 
     io.write_table(pd.concat([io.read_table(p) for p in inputs], ignore_index=True), out, cfg,
                    kind=kind)
+
+
+# ---------------------------------------------------------------- evaluation
+def experiment(cfg: StudyConfig, key: str, out_json, out_md) -> None:
+    from henonda.evaluate import Experiments, section_markdown
+
+    df = Experiments(cfg, cfg.results_dir).table(key)
+    io.write_json(out_json, {"experiment": key, "records": df.to_dict("records")}, cfg,
+                  kind="experiment")
+    Path(out_md).write_text(section_markdown(key, df))
+
+
+def report(cfg: StudyConfig, exp_dir, out_md, out_json) -> None:
+    import pandas as pd
+
+    from henonda.config import config_hash
+    from henonda.evaluate import SECTIONS, go_no_go, report_markdown
+
+    exp_dir = Path(exp_dir)
+    tables = {k: pd.DataFrame(io.read_json(exp_dir / f"{k}.json")["records"]) for k in SECTIONS}
+    sections = {k: (exp_dir / f"{k}.md").read_text() for k in SECTIONS}
+    gng = go_no_go(cfg, tables["E1"], tables["E3"], tables["E4"], tables["E7"])
+    header = {"config hash": config_hash(cfg), "study commit": io.study_commit(),
+              "xtrack commit": io.xtrack_commit(), "context": cfg.context}
+    Path(out_md).write_text(report_markdown(cfg, sections, gng, header))
+    io.write_json(out_json, {"go_no_go": gng.to_dict("records"),
+                             "experiments": {k: t.to_dict("records") for k, t in tables.items()}},
+                  cfg, kind="report")

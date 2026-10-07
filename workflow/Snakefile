@@ -45,6 +45,8 @@ include: "rules/maps.smk"
 include: "rules/tracking.smk"
 include: "rules/dataset.smk"
 include: "rules/train.smk"
+include: "rules/evaluate.smk"
+include: "rules/stage0.smk"
 
 
 rule all:
@@ -55,3 +57,4 @@ rule all:
         expand(f"{RES}/predictions/{{model}}.parquet", model=MODELS),
         f"{RES}/aggregate/pair_da.parquet",
         f"{RES}/timehead/fits.parquet",
+        f"{RES}/report/report.md",
