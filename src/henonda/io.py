@@ -359,6 +359,20 @@ _register(Schema("transforms", "json", "dataset/transforms.json",
     F("n_train_pairs", "int", "1", "training pairs"),
     F("_provenance", "any", "-", "provenance stamp"),
 )))
+_register(Schema("predictions", "parquet", "predictions/{model}.parquet",
+                 "Per-orbit survival predictions of a model (every split)", (
+    F("pair_id", "str", "-", "pair id"),
+    F("angle_index", "int", "1", "angle index"),
+    F("radius_index", "int", "1", "radius index"),
+    F(r"s_\d+", "float", "1", "predicted P(T >= t_k)"),
+    F(r"logit_\d+", "float", "1", "hazard logit of bin k (survival network only)", required=False),
+)))
+_register(Schema("da_predictions", "parquet", "predictions/{model}.parquet",
+                 "Per-line angular DA predictions of the knob regressors", (
+    F("pair_id", "str", "-", "pair id"),
+    F("angle_index", "int", "1", "angle index"),
+    F(r"da_\d+", "float", "norm.", "predicted angular DA(t_k)"),
+)))
 
 
 class SchemaError(ValueError):

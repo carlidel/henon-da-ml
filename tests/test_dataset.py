@@ -73,6 +73,11 @@ def test_transforms_log_floor_nan_mask_standardise():
     # SALI below the finite-difference floor is clipped: all equal after transform
     low = train.sali_s0.to_numpy() < 1e-6
     assert low.any() and np.ptp(x[low, 0]) == 0
+    # a near-constant training column is only centred, and values are clipped
+    const = fit_transforms(pd.DataFrame({"fli_s0": [0.3, 0.3 + 1e-13]}), ["fli_s0"])
+    assert const["std"] == [1.0]
+    xc, _ = apply_transforms(pd.DataFrame({"fli_s0": [0.3, 1e6]}), const)
+    assert xc[1, 0] == 10.0
     # statistics depend on the training split only
     other = df.copy()
     other.loc[other.split != "train", cols] *= 1000

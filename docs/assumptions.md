@@ -162,3 +162,26 @@ names the task that introduced it. The pull request lists them all.
   design tunes of the pair are knobs and are not.
 - `r_over_edge` is excluded from the inputs (geometry is r, α, J_x0, J_y0 as in
   the plan).
+- **Robust standardisation** (added in task 13): a column whose training
+  standard deviation is below 10⁻⁶ (1 + |mean|) is only centred, and
+  standardised values are clipped to ±10. The smoke training split holds a
+  single configuration, which made map features look constant (σ ≈ 10⁻¹²).
+
+## Task 13 (models)
+
+- **FLI threshold** uses the Birkhoff FLI at the last sample turn; the cut per
+  horizon maximises balanced accuracy on training orbits; NaN (orbit or ghost
+  lost) counts as chaotic. Predictions are 0/1, made monotone in k.
+- **LightGBM**: learning rate 0.05, 31 leaves, min 5 rows per leaf, 0.9
+  feature/bagging fractions, early stopping patience 25 (smoke 5) on the
+  validation split; a horizon with one class in training is a constant.
+- **Knob regressor** inputs: Qx, Qy, log10(1 + ε), M, Σ k₂, Σ μ, beam-beam ΔQ
+  and d, the angle α, and (variant `knob_seed`) the seed index; target the
+  tracked angular DA at the K horizons; 2 hidden layers of 64, full-batch AdamW
+  (lr 3·10⁻³), best validation epoch kept.
+- **Survival network**: d = 64 (smoke 32), 4 heads, feed-forward 2d, GELU,
+  pre-norm transformer, a learned radial position embedding, FiLM as
+  h·(1 + γ) + β; early-lost orbits are masked out of the attention keys;
+  L_DA is the squared error of the connected angular DA normalised by the
+  outermost radius; the best validation epoch of each member is kept; the
+  ensemble averages hazard logits.

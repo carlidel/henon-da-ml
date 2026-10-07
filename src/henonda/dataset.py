@@ -9,7 +9,8 @@
   at the label horizon has ``bin_index = K``. ``surv_k = 1[T >= t_k]``.
 * Features: heavy-tailed columns enter as log10 (with floors, including the
   finite-difference floors of SALI/GALI); NaN becomes 0 with a mask channel;
-  standardisation uses the training split only.
+  standardisation uses the training split only (near-constant columns are
+  only centred) and standardised values are clipped to +-10.
 * Knobs (design tunes, eps knob, seed index, M, family flags, beam-beam
   strength) never enter the survival model; the map encoder sees only
   map-derived quantities and eps.
@@ -49,6 +50,8 @@ LOG_RULES = [
     (r"mf_res_dist_\d+", 1e-12),
     (r"mf_rdt_\d{4}", 1e-16),
 ]
+# standardised values are clipped to +-CLIP (robustness to out-of-distribution inputs)
+CLIP = 10.0
 # log10(1 + x) for nonnegative columns that can be 0
 LOG1P_COLUMNS = ("mf_eps",)
 
@@ -139,7 +142,8 @@ def fit_transforms(train: pd.DataFrame, columns) -> dict:
         mean = np.nanmean(raw, axis=0)
         std = np.nanstd(raw, axis=0)
     mean = np.where(np.isfinite(mean), mean, 0.0)
-    std = np.where(np.isfinite(std) & (std > 1e-12), std, 1.0)
+    # (near-)constant columns in the training split are only centred
+    std = np.where(np.isfinite(std) & (std > 1e-6 * (1 + np.abs(mean))), std, 1.0)
     return {"columns": list(columns), "mean": mean.tolist(), "std": std.tolist(),
             "mask_columns": [c for c in columns if nullable(c)],
             "log_floors": {c: _log_floor(c) for c in columns if _log_floor(c) is not None}}
@@ -149,7 +153,7 @@ def apply_transforms(df: pd.DataFrame, spec: dict) -> tuple[np.ndarray, np.ndarr
     """(X float32 (N, F), M float32 (N, n_masks)): standardised, NaN -> 0, masks = 1 where NaN."""
     raw = raw_transform(df, spec["columns"])
     nan = np.isnan(raw)
-    x = (raw - np.asarray(spec["mean"])) / np.asarray(spec["std"])
+    x = np.clip((raw - np.asarray(spec["mean"])) / np.asarray(spec["std"]), -CLIP, CLIP)
     unmasked = nan & ~np.isin(spec["columns"], spec["mask_columns"])[None, :]
     if unmasked.any():
         bad = sorted({spec["columns"][j] for j in np.flatnonzero(unmasked.any(axis=0))})

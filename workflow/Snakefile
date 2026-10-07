@@ -44,6 +44,7 @@ include: "rules/design.smk"
 include: "rules/maps.smk"
 include: "rules/tracking.smk"
 include: "rules/dataset.smk"
+include: "rules/train.smk"
 
 
 rule all:
@@ -51,3 +52,4 @@ rule all:
     input:
         rules.generate.input,
         f"{RES}/dataset/targets.parquet",
+        expand(f"{RES}/predictions/{{model}}.parquet", model=MODELS),

@@ -270,3 +270,25 @@ Feature lists, log floors and training-split statistics.
 | `n_train_orbits` | int | 1 | training rows used for the statistics |
 | `n_train_pairs` | int | 1 | training pairs |
 | `_provenance` | any | - | provenance stamp |
+
+## `predictions/{model}.parquet` (predictions, parquet)
+
+Per-orbit survival predictions of a model (every split).
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `pair_id` | str | - | pair id |
+| `angle_index` | int | 1 | angle index |
+| `radius_index` | int | 1 | radius index |
+| `s_\d+` | float | 1 | predicted P(T >= t_k) |
+| `logit_\d+` | float | 1 | hazard logit of bin k (survival network only) |
+
+## `predictions/{model}.parquet` (da_predictions, parquet)
+
+Per-line angular DA predictions of the knob regressors.
+
+| Name | Type | Unit | Description |
+| --- | --- | --- | --- |
+| `pair_id` | str | - | pair id |
+| `angle_index` | int | 1 | angle index |
+| `da_\d+` | float | norm. | predicted angular DA(t_k) |

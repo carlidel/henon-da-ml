@@ -11,6 +11,8 @@ import functools
 import logging
 from pathlib import Path
 
+import numpy as np
+
 from henonda import io
 from henonda.config import StudyConfig, config_hash
 
@@ -178,3 +180,114 @@ def dataset(cfg: StudyConfig, pairs_path, map_features_path, out_targets, out_tr
     )
     io.write_table(targets, out_targets, cfg, kind="targets")
     io.write_json(out_transforms, spec, cfg, kind="transforms")
+
+
+# ---------------------------------------------------------------- training
+MODELS = ("fli_threshold", "lightgbm", "knob", "knob_seed", "survnet")
+
+
+def _lines(cfg, targets_path, transforms_path):
+    from henonda.dataset import load_lines
+
+    targets = io.read_table(targets_path)
+    spec = io.read_json(transforms_path)
+    spec.pop("_provenance", None)
+    return load_lines(cfg.results_dir, targets, spec), spec
+
+
+def _orbit_predictions(lines, s, logits=None):
+    import pandas as pd
+
+    n_l, n_r, k = s.shape
+    df = pd.DataFrame({
+        "pair_id": np.repeat(lines.pair_id, n_r),
+        "angle_index": np.repeat(lines.angle_index, n_r).astype(np.int64),
+        "radius_index": np.tile(np.arange(n_r), n_l).astype(np.int64),
+    })
+    for j in range(k):
+        df[f"s_{j}"] = s[..., j].ravel().astype(float)
+    if logits is not None:
+        for j in range(k):
+            df[f"logit_{j}"] = logits[..., j].ravel().astype(float)
+    return df
+
+
+def train(cfg: StudyConfig, model: str, targets_path, transforms_path, out) -> None:
+    """Fit one model on the training split and predict every line of every split."""
+    import json
+
+    import pandas as pd
+    import torch
+
+    from henonda.models import baselines, knob_regressor, survival
+
+    import os
+
+    torch.set_num_threads(max(1, int(os.environ.get("OMP_NUM_THREADS", "1"))))
+    lines, spec = _lines(cfg, targets_path, transforms_path)
+    train_l = lines.subset(lines.split == "train")
+    val_l = lines.subset(lines.split == "val")
+    model_dir = cfg.results_dir / "models" / model
+    model_dir.mkdir(parents=True, exist_ok=True)
+    k = len(spec["horizons"])
+    if model == "fli_threshold":
+        cols = spec["orbit"]["columns"]
+        last = len(cfg.tracking.sample_turns) - 1
+        j = cols.index(f"fli_birkhoff_s{last}")
+        jm = len(cols) + spec["orbit"]["mask_columns"].index(f"fli_birkhoff_s{last}")
+
+        def fli_of(ls):
+            f = ls.x_orbit[..., j].astype(float)
+            return np.where(ls.x_orbit[..., jm] > 0, np.nan, f)
+
+        ok = ~train_l.early_lost
+        cuts = baselines.fit_fli_threshold(fli_of(train_l)[ok], train_l.surv[ok])
+        s = baselines.predict_fli_threshold(fli_of(lines).ravel(), cuts).reshape(lines.surv.shape)
+        (model_dir / "cuts.json").write_text(json.dumps(cuts.tolist()))
+        df = _orbit_predictions(lines, s)
+    elif model == "lightgbm":
+        xt = baselines.flat_features(train_l)
+        ok = ~train_l.early_lost.ravel()
+        xv = baselines.flat_features(val_l)
+        okv = ~val_l.early_lost.ravel()
+        models = baselines.fit_lightgbm(
+            xt[ok], train_l.surv.reshape(-1, k)[ok], xv[okv], val_l.surv.reshape(-1, k)[okv],
+            rounds=cfg.train.lgbm_rounds, early_stopping=cfg.train.lgbm_early_stopping,
+            num_leaves=cfg.train.lgbm_num_leaves, seed=cfg.train.seed)
+        for i, m in enumerate(models):
+            if not isinstance(m, float):
+                m.save_model(str(model_dir / f"horizon{i}.txt"))
+        s = baselines.predict_lightgbm(models, baselines.flat_features(lines))
+        df = _orbit_predictions(lines, s.reshape(lines.surv.shape))
+    elif model in ("knob", "knob_seed"):
+        pairs = io.read_table(cfg.results_dir / "pairs.parquet")
+        with_seed = model == "knob_seed"
+        alpha = (lines.angle_index + 0.5) * (np.pi / 2) / cfg.grid.n_angles
+
+        def xk(ls, a):
+            return knob_regressor.knob_matrix(pairs, ls.pair_id, a, with_seed)
+
+        tr_mask, va_mask = lines.split == "train", lines.split == "val"
+        y = knob_regressor.tracked_angular_da(lines)
+        reg = knob_regressor.KnobRegressor(hidden=cfg.train.knob_hidden,
+                                           epochs=cfg.train.knob_epochs, seed=cfg.train.seed)
+        reg.fit(xk(train_l, alpha[tr_mask]), y[tr_mask], xk(val_l, alpha[va_mask]), y[va_mask])
+        pred = reg.predict(xk(lines, alpha))
+        df = pd.DataFrame({"pair_id": lines.pair_id,
+                           "angle_index": lines.angle_index.astype(np.int64)})
+        for i in range(k):
+            df[f"da_{i}"] = pred[:, i].astype(float)
+        torch.save(reg.net.state_dict(), model_dir / "weights.pt")
+        io.write_table(df, out, cfg, kind="da_predictions")
+        return
+    elif model == "survnet":
+        members, hist = survival.train_ensemble(train_l, val_l, cfg, log=log.info)
+        for i, m in enumerate(members):
+            torch.save(m.state_dict(), model_dir / f"member{i}.pt")
+        io.write_json(model_dir / "history.json", {"members": hist})
+        logits = survival.ensemble_logits(members, lines)
+        s = survival.survival_from_logits(torch.as_tensor(logits)).numpy()
+        df = _orbit_predictions(lines, s, logits)
+    else:
+        raise ValueError(f"unknown model {model}")
+    io.write_table(df, out, cfg, kind="predictions")
