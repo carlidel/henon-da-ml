@@ -10,6 +10,9 @@ def main(argv=None):
     sub.add_parser("version", help="print the package version")
     p_hash = sub.add_parser("hash", help="validate a preset and print its config hash")
     p_hash.add_argument("--config", required=True)
+    p_design = sub.add_parser("design", help="write pairs.parquet")
+    p_design.add_argument("--config", required=True)
+    p_design.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     if args.command == "version":
         from henonda import __version__
@@ -20,6 +23,11 @@ def main(argv=None):
 
         cfg = load_config(args.config)
         print(f"{cfg.name} {config_hash(cfg)}")
+    elif args.command == "design":
+        from henonda.config import load_config
+        from henonda.design import write_pairs
+
+        write_pairs(load_config(args.config), args.out)
     return 0
 
 

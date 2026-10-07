@@ -22,3 +22,27 @@ names the task that introduced it. The pull request lists them all.
 
 - `xsuite` (prebuilt kernels) is not installed; all trackers are built with
   `use_prebuilt_kernels=False`.
+
+## Task 3 (design)
+
+- **Out-of-distribution sizes.** Each OOD family is 13 configurations × 4 seeds
+  = 52 pairs (plan: "about 50"), so the full preset has 1,808 pairs instead of
+  1,800; per-configuration metrics (worst-seed DA) work on every family.
+  Smoke: 1 configuration × 2 seeds per family.
+- **Strong modulation.** ε = 2^u with u uniform in [6, 7] (log-uniform in
+  [64, 128], like the training ε).
+- **Fresh seeds.** Configurations drawn at random from the training split;
+  their new realizations use seed indices 4–7 (smoke 2–3).
+- **Splits.** Configurations are shuffled within each family and interleaved
+  A, B, A, B, … before cutting 70/10/10/10 by largest remainder, with at least
+  one configuration per split (needed by the smoke preset, which has only 4
+  A/B configurations).
+- **Long and gold selection.** Long labels go to A/B pairs ranked test, cal,
+  val, train (random within a split), so held-out pairs get them first
+  (full: all 160 test pairs, all 160 cal pairs and 80 val pairs), plus
+  `fraction_ood` of each OOD family. Gold pairs are long A/B test pairs (or all
+  long A/B pairs if fewer than `gold.n_pairs`), sorted by ε, cut into
+  `n_pairs` equal groups, one pair drawn per group.
+- **Random streams.** Knobs from (global seed, family code × 10^6 + index);
+  error multipoles from (global seed, configuration code, seed index); per-pair
+  randomness from (global seed, pair index).
