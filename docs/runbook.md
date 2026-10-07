@@ -1,5 +1,12 @@
 # Runbook: Stage 0 and the full run on the target PC
 
+For a run driven by Claude Code, follow `docs/claude_session_guide.md`
+(prompts P1–P8). This file is the same procedure by hand. Every long command
+below can be replaced by `henonda run --config <preset> --targets <targets>
+[--context cupy] --cores N [--gpu-slots G]`, which resumes after any
+interruption when rerun, and `henonda status --config <preset>` shows
+progress and the ETA at any time.
+
 Target: 24 cores, RTX 5070 Laptop, 32 GB RAM, 50 GB free disk, `max_days` = 3.
 
 ## 0. Before anything
@@ -24,7 +31,7 @@ pytest -m "not gpu" -q            # must pass before going on
 ## 2. Stage 0: GPU checks and throughput
 
 ```bash
-XTRACK_DIR=../xtrack snakemake stage0 --configfile configs/stage0.yaml --cores 8
+XTRACK_DIR=../xtrack henonda run --config configs/stage0.yaml --targets stage0 --cores 8
 ```
 
 | Check | Rule / file | Pass criterion |
@@ -55,7 +62,7 @@ neither fits, lower `long.fraction_ab`, `long.fraction_ood` or `gold.n_pairs`.
 ## 4. GPU smoke run (optional but cheap)
 
 ```bash
-snakemake --configfile configs/smoke.yaml --config context=cupy --cores 8 --resources gpu_slots=2
+henonda run --config configs/smoke.yaml --context cupy --cores 8 --gpu-slots 2
 ```
 
 It must complete with the same report sections as the CPU smoke run.
@@ -63,8 +70,8 @@ It must complete with the same report sections as the CPU smoke run.
 ## 5. Generation
 
 ```bash
-snakemake generate --configfile configs/full.yaml --config context=cupy \
-    --cores 24 --resources gpu_slots=<gpu_slots_recommended>
+henonda run --config configs/full.yaml --context cupy --targets generate \
+    --cores 24 --gpu-slots <gpu_slots_recommended>
 ```
 
 Resumable: rerun the same command after an interruption; partially tracked
@@ -74,8 +81,8 @@ lists the validated artifacts.
 ## 6. Training, evaluation and report
 
 ```bash
-snakemake train evaluate report --configfile configs/full.yaml --config context=cupy \
-    --cores 24 --resources gpu_slots=1
+henonda run --config configs/full.yaml --context cupy --targets train evaluate report \
+    --cores 24 --gpu-slots 1
 ```
 
 The verdict is the go/no-go table at the top of `results/full/report/report.md`.

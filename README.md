@@ -56,29 +56,36 @@ of a session compiles for ~40 s per element-class set.
 
 ## Runbook for the full run on the target PC
 
-Five commands take a fresh machine from clone to verdict (details and checks in
-`docs/runbook.md`):
+The run on the PC is meant to be driven by a local Claude Code session:
+`docs/claude_session_guide.md` has the preparation, the standing instructions
+(`docs/local_session/CLAUDE.local.md`) and the prompts P1–P8 in order.
+`docs/runbook.md` is the same procedure by hand. In short:
 
 ```bash
 # 1. Environment (adds CuPy and CUDA PyTorch to the pinned stack)
-git clone git@github.com:carlidel/henon-da-ml.git && cd henon-da-ml
-git clone -b feature/chaos-indicators https://github.com/carlidel/xtrack ../xtrack
 conda env create -f environment.yml && conda activate henonda
 pip install cupy-cuda12x && pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -e . && pip install -e ../xtrack --no-deps
 
-# 2. Stage 0: GPU checks and throughput
-snakemake stage0 --configfile configs/stage0.yaml --cores 8
+# 2. Stage 0: GPU checks, throughput, cost estimate
+XTRACK_DIR=../xtrack henonda run --config configs/stage0.yaml --targets stage0 --cores 8
+henonda estimate --config configs/full.yaml --bench results/stage0/bench.json --out results/stage0/estimate.json
 
-# 3. Cost estimate and preset choice
-henonda estimate --config configs/full.yaml --bench results/stage0/bench.json
+# 3. Generation (inside tmux; resumable: rerun the same command after any interruption)
+henonda run --config configs/full.yaml --context cupy --targets generate --cores 24 --gpu-slots 4
 
-# 4. Generation (resumable; gpu_slots = gpu_slots_recommended from bench.json)
-snakemake generate --configfile configs/full.yaml --config context=cupy --cores 24 --resources gpu_slots=4
+# 4. Training, evaluation and report
+henonda run --config configs/full.yaml --context cupy --targets train evaluate report --cores 24 --gpu-slots 1
 
-# 5. Training, evaluation and report
-snakemake train evaluate report --configfile configs/full.yaml --config context=cupy --cores 24 --resources gpu_slots=1
+# Anytime: progress, running jobs and ETA
+henonda status --config configs/full.yaml --estimate results/stage0/estimate.json --watch 300
 ```
+
+`henonda run` wraps Snakemake with `--rerun-incomplete --keep-going --retries 1`,
+recovers a stale lock, logs to `results/<preset>/logs/run_<time>.log`, prints a
+status table every 10 minutes and stops cleanly on Ctrl-C or SIGTERM. Tracking
+jobs checkpoint every chunk and network training every epoch; both resume bit
+for bit.
 
 The modulation spectrum (GST 1998, Table I) and the DA models of the time head
 (Model 2 and Model 4 of PRAB 22, 104003 (2019)) were checked against the
