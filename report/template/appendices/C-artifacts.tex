@@ -1,0 +1,32 @@
+\section{Artifacts and data schema}\label{app:artifacts}
+
+Every artifact lives under \file{results/<preset>/} and is described column by
+column, with types and units, in \file{docs/data_schema.md}, generated from the
+schema registry of \file{henonda.io}.
+
+\begin{table}[htbp]\centering\small
+\caption{Artifacts of one run.}\label{tab:artifacts}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Path & Content\\
+\midrule
+\file{pairs.parquet} & one row per pair: knobs, family, split, long/gold flags\\
+\file{modulation.json} & rounding of $\Omega_k$ (\cref{tab:modulation-rounding})\\
+\file{map_features.parquet} & one row per pair: \cref{sec:mapfeatures}\\
+\file{coarse/<pair>.npz} & coarse loss map and edge $r_e(\alpha)$\\
+\file{orbits/<pair>.parquet} & one row per band orbit: indicators, orbit statistics, geometry\\
+\file{labels/<pair>.npz} & loss turns, censored times, tracked DA$(N)$, final state\\
+\file{replicas/<pair>.npz} & loss turns of the replica copies\\
+\file{long/<pair>.npz}, \file{gold/<pair>.npz} & continuation labels and DA$(N)$\\
+\file{dataset/targets.parquet}, \file{transforms.json} & survival targets; feature lists, floors, training statistics\\
+\file{predictions/<model>.parquet} & per-orbit survival or per-line DA predictions\\
+\file{aggregate/*.parquet}, \file{calibration.json} & angular and pair DA of every model; temperatures, conformal half-widths\\
+\file{timehead/fits.parquet} & posterior summaries per pair, DA model and method\\
+\file{report/E*.json}, \file{metrics.json}, \file{report.md} & experiments, go/no-go, Markdown report\\
+\file{progress/}, \file{logs/}, \file{ckpt/} & job records, logs, checkpoints of running jobs\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Each file carries a provenance stamp (kind, configuration hash, preset, study
+and \xtrack commits, context, \henonda{} version, UTC timestamp);
+\code{henonda check results/<preset>} validates them all.

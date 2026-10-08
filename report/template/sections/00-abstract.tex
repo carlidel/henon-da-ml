@@ -1,0 +1,17 @@
+% Abstract: keep the structure, fill the bracketed parts for each iteration.
+The dynamic aperture (DA) of a circular accelerator must be known for times
+far beyond what element-by-element tracking can afford. We study whether
+chaos indicators computed on short orbits (\cfgFeatureTurns{} turns), together with
+features of the one-turn map, can predict the survival time of individual
+orbits and, through a Nekhoroshev-type time head, the DA at
+\cfgTargetTurns{} turns. The testbed is the four-dimensional H\'enon map with
+tune modulation, explored over \cfgNPairs{} configuration--error pairs in two
+lattice families (single map and map chains), with four out-of-distribution
+families. A discrete-time survival network is compared with an FLI-threshold
+baseline, gradient-boosted classifiers and a regressor on the configuration
+knobs; its predictions are calibrated, wrapped in conformal intervals and
+extrapolated with Models~2 and~4 of the Nekhoroshev DA scaling.
+\fillme{One or two sentences with the headline results of this iteration:
+IBS and concordance against LightGBM, angular DA error against the replica
+noise floor, conformal coverage, time-head error at $10^{8}$--$10^{9}$ turns,
+and the go/no-go verdict.}

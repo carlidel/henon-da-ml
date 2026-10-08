@@ -1,0 +1,44 @@
+% Workflow DAG (TikZ), input by sections/09-implementation.tex.
+\begin{tikzpicture}[
+  node distance=5mm and 7mm,
+  stage/.style={draw, rounded corners=2pt, fill=#1, minimum height=7mm,
+                minimum width=20mm, align=center, font=\scriptsize},
+  stage/.default=black!5,
+  arr/.style={-{Latex[length=1.6mm]}, thick, black!60}]
+  % generation
+  \node[stage=blue!8] (design) {1\,Design\\\file{pairs.parquet}};
+  \node[stage=blue!8, below left=of design] (maps) {2\,Map features};
+  \node[stage=blue!8, below right=of design] (coarse) {3\,Coarse scan\\edge $r_e(\alpha)$};
+  \node[stage=blue!8, below left=of coarse] (orbits) {4\,Indicators\\+ statistics};
+  \node[stage=blue!8, below right=of coarse] (labels) {5\,Labels\\to $N_\mathrm{lab}$};
+  \node[stage=blue!8, below=of labels] (replicas) {6\,Replicas};
+  \node[stage=blue!8, right=of replicas] (long) {7\,Long\\8\,Gold};
+  % learning
+  \node[stage=green!10, below=12mm of orbits] (dataset) {Dataset\\targets, transforms};
+  \node[stage=green!10, below=of dataset] (train) {Models\\FLI, LGBM, knob, net};
+  \node[stage=green!10, below=of train] (aggregate) {Aggregate\\calibration, conformal};
+  \node[stage=green!10, right=of aggregate] (timehead) {Time head\\Models 2 and 4};
+  \node[stage=orange!12, below=of aggregate] (eval) {E1--E7};
+  \node[stage=orange!12, right=of eval] (report) {Report\\go/no-go};
+  \draw[arr] (design) -- (maps);
+  \draw[arr] (design) -- (coarse);
+  \draw[arr] (coarse) -- (orbits);
+  \draw[arr] (coarse) -- (labels);
+  \draw[arr] (labels) -- (replicas);
+  \draw[arr] (labels) -- (long);
+  \draw[arr] (maps) |- (dataset);
+  \draw[arr] (orbits) -- (dataset);
+  \draw[arr] (labels) |- (dataset);
+  \draw[arr] (dataset) -- (train);
+  \draw[arr] (train) -- (aggregate);
+  \draw[arr] (aggregate) -- (timehead);
+  \draw[arr] (aggregate) -- (eval);
+  \draw[arr] (timehead) -- (report);
+  \draw[arr] (eval) -- (report);
+  \draw[arr, dashed] (long.south) -- ++(0,-4mm) -| (timehead.north east);
+  \draw[arr, dashed] (replicas.south) |- ([yshift=2mm]eval.north east);
+  \begin{scope}[on background layer]
+    \node[draw=blue!30, dashed, rounded corners, fit=(design)(maps)(coarse)(orbits)(labels)(replicas)(long),
+          label={[font=\scriptsize\itshape, text=blue!50!black]above right:generation (per pair)}] {};
+  \end{scope}
+\end{tikzpicture}

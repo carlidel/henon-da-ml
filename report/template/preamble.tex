@@ -1,0 +1,41 @@
+% =====================================================================
+% Preamble shared by every iteration of the report.
+% Loaded by iterations/<name>/main.tex after \templatedir and \iterdir
+% have been defined.
+% =====================================================================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,mathtools,bm}
+\usepackage{siunitx}
+\sisetup{group-separator={\,},group-minimum-digits=4,separate-uncertainty=true}
+\usepackage{booktabs,tabularx,multirow,longtable,array}
+\usepackage[export]{adjustbox}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+\setlist[description]{nosep,leftmargin=2em,labelindent=0pt,style=unboxed}
+\usepackage{xspace}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,breaklines=true,frame=single,
+        framerule=0.3pt,rulecolor=\color{black!30},backgroundcolor=\color{black!3}}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+% Folders (defined by iterations/<name>/main.tex; defaults for a direct build)
+\providecommand{\templatedir}{../../template}
+\providecommand{\iterdir}{.}
+
+% Figures: the iteration folder first, then the template folder
+\graphicspath{{\iterdir/figures/}{\templatedir/figures/}}
+
+\numberwithin{equation}{section}
+\setcounter{tocdepth}{2}

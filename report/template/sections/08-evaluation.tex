@@ -1,0 +1,84 @@
+\section{Evaluation protocol}\label{sec:evaluation}
+
+Every metric is computed on the test split and, separately, on each
+out-of-distribution family; neither ever touches training or calibration.
+
+\subsection{Metrics}\label{sec:metrics}
+
+\paragraph{Integrated Brier score (orbit).} With $y_{ik} = \ind[T_i\ge t_k]$
+and predictions $\hat S_{ik}$ on the valid orbits,
+\begin{equation}
+  \mathrm{IBS} = \frac{1}{\ln(t_K/t_1)}\int_{\ln t_1}^{\ln t_K}
+  \frac{1}{n}\sum_i (\hat S_i(t) - y_i(t))^2\,\dd\ln t,
+\end{equation}
+by the trapezoid rule on the horizons. No inverse-probability weights are
+needed, since censoring happens only at the label horizon
+\citeslot{integrated Brier score for survival models}.
+
+\paragraph{Time-dependent concordance (orbit).} Antolini's $C^{td}$: over pairs
+$(i,j)$ with $i$ lost before $T_j$, the fraction with
+$\hat S_i(T_i) < \hat S_j(T_i)$ (ties count one half), estimated on up to
+$10^6$ random pairs \citeslot{time-dependent concordance index}.
+
+\paragraph{Angular DA error (angle).} Mean absolute error of the angular DA at
+the label horizon, compared with the replica noise floor (the mean change of
+the tracked angular DA when one boundary orbit is replaced by one of its
+replicas) and with the radial step of the band grid. The reported ratio is
+$\mathrm{MAE}/\max(\text{floor},\text{grid step})$.
+
+\paragraph{Coverage (angle and pair).} Fraction of tracked DA values at the
+label horizon inside the conformal intervals, and the mean interval width.
+
+\paragraph{Worst-seed ranking (configuration).} Spearman correlation between
+the predicted and tracked worst-seed (minimum over seeds) pair DA of each
+configuration \citeslot{Spearman rank correlation}.
+
+\paragraph{False-accept rate (configuration).} With $\theta$ the
+\cfgFAQuantile{} quantile of the tracked test pair DA at the label horizon, the
+fraction of configurations with tracked worst-seed DA below $\theta$ that a
+model predicts above $\theta$.
+
+\paragraph{Time-head error (pair).} Relative error of the posterior median at
+each target turn with respect to the tracked long or gold DA, and coverage of
+the 90\,\% posterior intervals.
+
+\subsection{Experiments}\label{sec:experiments}
+
+\begin{table}[htbp]\centering\small
+\caption{Experiments; each is one rule of the workflow and one section of the
+generated report.}\label{tab:experiments}
+\begin{tabularx}{\linewidth}{@{}llXl@{}}
+\toprule
+& Metric & Models & Ground truth\\
+\midrule
+E1 & Integrated Brier score & FLI threshold, LightGBM, survival network (raw, calibrated) & labels\\
+E2 & Time-dependent concordance & same as E1 & labels\\
+E3 & Angular DA MAE vs noise floor & FLI threshold, LightGBM, knob regressors, survival network & labels, replicas\\
+E4 & Conformal coverage & survival network & labels\\
+E5 & Worst-seed Spearman & as E3 & labels\\
+E6 & False-accept rate & as E3 & labels\\
+E7 & Time-head error & Model~2 and Model~4, model fit vs comparator & long, gold labels\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\fillblock{The experiments E1--E7 and the criteria below are provisional:
+they map one to one onto the metrics of the study plan. Replace them with the
+definitions of the pilot study if they differ, and record the change in
+\cref{app:iteration-log}.}
+
+\subsection{Go/no-go criteria}\label{sec:gonogo}
+
+The evaluation ends with an automatic verdict:
+\begin{description}
+  \item[G1] The calibrated survival network has a lower test IBS than LightGBM
+        (by more than \cfgGoIBSMargin).
+  \item[G2] Its test angular DA MAE at the label horizon is at most
+        \cfgGoMAEFactor{} times $\max(\text{replica floor},\text{grid step})$.
+  \item[G3] Its test conformal coverage, at angle and pair level, is within
+        $0.9\pm\cfgGoCovTol$ (n/a when the calibration set is too small for
+        finite intervals).
+  \item[G4] The median relative error of the time head (\cfgPrimaryModel) at
+        the last target turn is at most \cfgGoTimeRatio{} times that of the
+        comparator.
+\end{description}

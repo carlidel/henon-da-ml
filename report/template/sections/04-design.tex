@@ -1,0 +1,69 @@
+\section{Exploration design}\label{sec:design}
+
+The design turns a configuration file into a table of pairs, deterministically:
+the same configuration always yields the same table, and every random number
+comes from a stream seeded by the global seed (\cfgGlobalSeed) and the
+identity of the configuration, error realisation or pair.
+
+\subsection{Exploration space}
+
+\begin{table}[htbp]\centering\small
+\caption{Exploration space of the two lattice families.}\label{tab:space}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+Knob & Family A (single map) & Family B (map chain)\\
+\midrule
+Tunes $(Q_x,Q_y)$ & \multicolumn{2}{X}{Scrambled Sobol sequence in $[\cfgTuneLo,\cfgTuneHi]^2$; points in the held-out box $[\cfgBoxLo,\cfgBoxHi]^2$ rejected \citeslot{scrambled Sobol sequences}}\\
+Sextupole & $k_2 = \cfgSextupole$ & $k_{2,i} = 2s_i/\sqrt{M}$, $s_i\sim U[0.5,1.5]$\\
+Octupole & $k_3 = 6\mu$, $\mu\sim U[\cfgOctLo,\cfgOctHi]$ & $\mu_i\sim U[\cfgOctLo,\cfgOctHi]/\sqrt{M}$\\
+Elements $M$ & 1 & $\{\cfgElementsB\}$, equally likely; Dirichlet phase split\\
+Modulation $\varepsilon$ & \multicolumn{2}{X}{0 with probability \cfgEpsPZero, otherwise $2^u$, $u\sim U[\cfgEpsLogLo,\cfgEpsLogHi]$ (same relative modulation for every element)}\\
+Errors & \multicolumn{2}{X}{\cfgSeeds{} realisations per configuration: skew sextupole, skew octupole, normal decapole, $\sigma = \cfgErrorSigma\,k_2$ (one multipole after every element)}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Configurations of families A and B number \cfgNConfigsA{} and \cfgNConfigsB{}
+with \cfgSeeds{} error realisations each.
+
+\subsection{Out-of-distribution families}
+
+Four families of \cfgOODConfigs{} configurations $\times$ \cfgOODSeeds{}
+realisations are never used for training or calibration:
+\begin{description}
+  \item[Tune box.] Family A with tunes inside the held-out box
+        $[\cfgBoxLo,\cfgBoxHi]^2$ (near the third-order resonance).
+  \item[Strong modulation.] Family A with $\varepsilon = 2^u$,
+        $u\sim U[\cfgStrongLogLo,\cfgStrongLogHi]$, beyond the training range.
+  \item[Fresh seeds.] Training configurations of families A and B with new
+        error realisations (seed indices not used in training).
+  \item[New element.] Family A with the beam-beam surrogate of \cref{sec:bb}.
+\end{description}
+
+\subsection{Splits}
+
+Configurations of families A and B are split \cfgSplit{} into training,
+validation, calibration and test sets; all realisations of a configuration
+stay in the same split. Configurations are shuffled within each family and
+interleaved before the cut, so that every split holds both families in
+proportion, and every split receives at least one configuration. A leakage
+check fails the build if a configuration appears in two splits, if a fresh
+seed reuses a training realisation, or if an A/B configuration falls in the
+held-out tune box.
+
+\subsection{Long and gold labels}
+
+Labels are tracked to \cfgLabelTurns{} turns for every pair. A subset of
+pairs continues further: \cfgLongFraction{} of the A/B pairs, taken from the
+test split first, then calibration, validation and training, plus the
+out-of-distribution pairs, continue to \cfgLongTurns{} turns (long labels);
+\cfgNGold{} gold pairs, long test pairs stratified by $\varepsilon$, continue to
+\cfgGoldTurns{} turns. Long and gold labels are never used for training: they
+are the ground truth of the time head.
+
+\itertable{results/pairs}{Pairs per split and family in this iteration.}{tab:pairs}%
+{counts of pairs per split (train, val, cal, test, ood) and family, number of long and gold pairs}
+
+In the \IterPreset{} preset the design has \cfgNPairs{} pairs
+(\cfgNPairsAB{} in families A and B, \cfgNPairsOOD{} out of distribution),
+\cfgNLong{} long and \cfgNGold{} gold pairs.

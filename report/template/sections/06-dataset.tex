@@ -1,0 +1,70 @@
+\section{Dataset}\label{sec:dataset}
+
+\subsection{Samples and targets}
+
+A sample is one band orbit, grouped into radial lines (pair, angle) of
+\cfgOrbitsPerAngle{} orbits. Orbits lost before the feature horizon
+(\cfgFeatureTurns{} turns) are labelled by the short run and excluded from
+training; they still count as lost when DA is aggregated.
+
+\paragraph{Survival bins.} $K = \cfgNBins$ bins with log-spaced edges
+$e_k = N_\mathrm{feat}\,(N_\mathrm{lab}/N_\mathrm{feat})^{k/K}$ (rounded to
+integer turns), from the feature horizon $N_\mathrm{feat}$ to the label horizon
+$N_\mathrm{lab}$; the horizons are $t_k = e_{k+1}$ (\cfgHorizons). An orbit
+lost at $T\in[e_k,e_{k+1})$ has bin $k$; a censored orbit has bin $K$. The
+survival targets are $y_k = \ind[T\ge t_k]$.
+
+\subsection{Features}
+
+\begin{table}[htbp]\centering\small
+\caption{Model inputs. $s$ indexes the indicator sample turns, $h$ the REM horizons.}\label{tab:features}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Group & Features & Transform\\
+\midrule
+FLI & FLI, FLI$/n$, Birkhoff FLI at each $s$ & FLI linear; others $\log_{10}$, floor $10^{-8}$\\
+Alignment & SALI, GALI$_2$, GALI$_3$, GALI$_4$ at each $s$ & $\log_{10}$, floors $10^{-6},10^{-6},10^{-12},10^{-18}$\\
+Lyapunov slope & slope of the largest ghost log-growth across the samples & $\log_{10}$, floor $10^{-8}$\\
+REM & REM at each $h$ & $\log_{10}$, floor $10^{-17}$\\
+Frequency & $Q_x$, $Q_y$, tune diffusion, FMA validity & linear\\
+Resonances & distance of $(Q_x,Q_y)$ to the nearest resonance of order $\le 10$, its order & $\log_{10}$ (distance)\\
+Orbit statistics & $\max\rho/\rho_0$, std/mean and max/min of $J_x$, $J_y$ & $\log_{10}$\\
+Geometry & $r$, $\alpha$, $J_{x0}$, $J_{y0}$ & linear\\
+\midrule
+Map: tunes & one-turn linear tunes & linear\\
+Map: resonances & distance to the nearest resonance of each order 3--10 & $\log_{10}$\\
+Map: detuning & $\partial Q_i/\partial J_j$, $Q_{x,y}(J{=}0)$ & linear\\
+Map: RDTs & $\abs{f_{jklm}}$, orders 3--5 (54) & $\log_{10}$, floor $10^{-16}$\\
+Map: modulation & $\varepsilon$ & $\log_{10}(1+\varepsilon)$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The design knobs themselves (tunes of the design, $\varepsilon$ as a knob, seed
+index, number of elements, element-type flags, beam-beam strength) never enter
+the survival model, so a new element can influence it only through the
+indicators and map-derived quantities. The knob regressor of \cref{sec:knob}
+is the only model that sees them.
+
+\subsection{Transforms and leakage checks}
+
+Heavy-tailed features enter as $\log_{10}$ with the floors of
+\cref{tab:features}; every indicator column has a mask channel, set where the
+value is NaN (orbit or ghost lost), and the value is replaced by 0 after
+standardisation. Means and standard deviations are computed on the training
+split only; columns that are nearly constant in training are only centred,
+and standardised values are clipped to $\pm 10$. The dataset build fails if a
+configuration appears in two splits, if a knob is among the inputs, or if the
+statistics were not computed on the training split.
+
+\subsection{Storage and provenance}
+
+Features are stored per pair in Parquet, arrays in NPZ; the full preset holds
+about \fillme{size} on disk. Every file carries the configuration hash, the
+study and \xtrack commits, the context and a timestamp, and is validated
+against a schema listing every column with its type and unit
+(\cref{app:artifacts}). Feature matrices are rebuilt on the fly from the
+per-pair files when training.
+
+\itertable{results/dataset}{Dataset statistics of this iteration.}{tab:dataset}%
+{orbits per split, fraction lost before the feature horizon, fraction lost before the label horizon, censored fraction, orbits per survival bin}

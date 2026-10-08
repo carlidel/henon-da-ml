@@ -1,0 +1,110 @@
+\section{Models}\label{sec:models}
+
+All models are trained on the training split, with labels up to the label
+horizon only; the validation split drives early stopping, the calibration
+split temperature scaling and conformal intervals.
+
+\subsection{Baselines}\label{sec:baselines}
+
+\paragraph{FLI threshold.} For each horizon $t_k$ one cut on the Birkhoff FLI
+at the feature horizon, tuned on training orbits for balanced accuracy: an
+orbit survives iff its FLI is below the cut; NaN counts as chaotic
+\citeslot{FLI thresholds to separate stable and unstable orbits}.
+
+\paragraph{Gradient-boosted classifiers.} One LightGBM binary classifier of
+$\ind[T\ge t_k]$ per horizon on the standardised orbit and map features, up to
+\cfgLgbmRounds{} rounds with early stopping on the validation split
+\citeslot{LightGBM}. This is the baseline to beat.
+
+Both baselines are made monotone in $k$ by a cumulative minimum,
+$\hat S_k \leftarrow \min_{j\le k}\hat S_j$.
+
+\subsection{Knob regressor}\label{sec:knob}
+
+The current practice of predicting DA from the machine parameters is
+represented by a multilayer perceptron from the knobs (tunes, $\log(1+\varepsilon)$,
+$M$, summed sextupole and octupole strengths, beam-beam parameters) and the
+angle $\alpha$ to the tracked angular DA at the $K$ horizons, with and without
+the seed index as an input \citeslot{surrogate models of DA from machine parameters}.
+
+\subsection{Survival network}\label{sec:survnet}
+
+The network takes a radial line of $R$ orbits with features
+$\bm{u}_i\in\mathbb{R}^{F}$ (indicators, geometry and masks) and the pair's
+map features $\bm{m}\in\mathbb{R}^{G}$, and returns $K$ hazard logits per
+orbit:
+\begin{align}
+  \bm{h}_i &= \mathrm{MLP}_\mathrm{orbit}(\bm{u}_i), &
+  (\bm{\gamma},\bm{\beta}) &= \mathrm{MLP}_\mathrm{map}(\bm{m}),\\
+  \tilde{\bm{h}}_i &= \bm{h}_i\odot(1+\bm{\gamma}) + \bm{\beta} + \bm{p}_i, &
+  (\bm{z}_1,\dots,\bm{z}_R) &= \mathrm{Transformer}_2(\tilde{\bm{h}}_1,\dots,\tilde{\bm{h}}_R),\\
+  \bm{\ell}_i &= W\bm{z}_i + \bm{c}, &
+  h_{ik} &= \sigma(\ell_{ik}),\quad S_{ik} = \prod_{j\le k}(1-h_{ij}).
+\end{align}
+The map encoder conditions the orbit embeddings by feature-wise linear
+modulation (FiLM) \citeslot{FiLM}; $\bm{p}_i$ is a learned radial position
+embedding; the two-layer pre-norm transformer \citeslot{transformer} mixes
+information along the line, with orbits lost before the feature horizon
+masked out of the attention.
+
+\paragraph{Loss.} The loss is the discrete-time negative log-likelihood
+(\cref{sec:bg-survival}) over the valid orbits, plus a term on the angular DA:
+\begin{equation}
+  \mathcal{L} = \mathcal{L}_\mathrm{surv} + \lambda_\DA\,\frac{1}{K}\sum_{k}
+  \Bigl(\frac{\hat r_k - r_k}{r_R}\Bigr)^{2},\qquad \lambda_\DA = \cfgLambdaDA,
+  \label{eq:loss}
+\end{equation}
+where $\hat r_k$ and $r_k$ are the connected radii, \cref{eq:connected-da},
+from the predicted and true survival at $t_k$, and $r_R$ the outermost radius.
+
+\paragraph{Training.} AdamW \citeslot{AdamW} with learning rate \cfgLR{},
+weight decay $10^{-2}$, cosine schedule, \cfgBatchLines{} radial lines per batch,
+model width \cfgDModel{}, 4 heads, up to \cfgEpochs{} epochs, keeping the
+weights of the best validation epoch. An ensemble of \cfgEnsemble{} members
+with different seeds is averaged at the level of the logits
+\citeslot{deep ensembles}. Training checkpoints every epoch and resumes bit
+for bit.
+
+\subsection{Aggregation, calibration and conformal intervals}\label{sec:aggregation}
+
+\paragraph{Temperature scaling.} For each horizon a temperature $T_k$ is fitted
+on the calibration split by minimising the Bernoulli negative log-likelihood of
+$h_k = \sigma(\ell_k/T_k)$ over the orbits at risk in bin $k$.
+
+\paragraph{Angular and pair DA.} With calibrated survival $S_{ik}$ (and $S=0$ for
+orbits lost before the feature horizon), the predicted angular DA at $t_k$ is
+the expected connected radius, \cref{eq:connected-da}; the pair DA is its
+mean over the angles. The same aggregation is applied to every orbit-level
+model.
+
+\paragraph{Conformal intervals.} Split conformal intervals with
+$1-\alpha = \num{0.9}$ are built from the absolute residuals of the angular
+DA and of the pair DA at the label horizon on the calibration split
+\citeslot{split conformal prediction}.
+
+\subsection{Time head}\label{sec:timehead}
+
+For each configuration with test or out-of-distribution pairs, Model~2 and
+Model~4 (\cref{eq:model2,eq:model4}) are fitted to the pair DA$(N)$ of its
+seeds with a hierarchical Bayesian model \citeslot{NumPyro / NUTS}:
+\begin{align}
+  \log\rstar^{(s)} &\sim \mathcal{N}(\mu_\rho, \sigma_\rho), &
+  \log\kappa^{(s)} &\sim \mathcal{N}(\mu_\kappa, \sigma_\kappa),\\
+  \mu_\rho &\sim \mathcal{N}(\overline{\log D} + \log 3,\ 1.5), &
+  \mu_\kappa &\sim \mathcal{N}(\log 0.4,\ 0.8),\\
+  \sigma_\rho,\sigma_\kappa &\sim \mathcal{N}^{+}(0.3), &
+  \log D^{(s)}_n &\sim \mathcal{N}\bigl(\log D(N_n;\rstar^{(s)},\kappa^{(s)}),\ \sigma\bigr),\
+  \sigma\sim\mathcal{N}^{+}(0.1),
+\end{align}
+with non-centred parametrisation, $\lambda = \frac12$, \cfgChains{} chain(s) of
+\cfgWarmup{} warm-up and \cfgDraws{} draws. The priors follow the parameter
+ranges reported for the H\'enon map \citeslot{fitted rho* and kappa for the modulated H\'enon map}.
+\begin{description}
+  \item[Model fit.] Data: tracked pair DA at the indicator sample turns
+        (\cfgSampleTurns) and the calibrated predicted DA at the $K$ horizons.
+  \item[Comparator.] The same fit on tracked pair DA up to the label horizon,
+        i.e.\ what tracking alone would give.
+\end{description}
+Both return posterior medians and 90\,\% intervals of DA at
+\cfgTargetTurns{} turns, compared with the long and gold labels.
+\cfgPrimaryModel{} is the primary model for the go/no-go criterion G4.

@@ -1,0 +1,52 @@
+% =====================================================================
+% Document body shared by every iteration. Do not edit per iteration:
+% override a section by creating iterations/<name>/sections/<file>.tex
+% (same name as in template/sections/), see report/README.md.
+% =====================================================================
+\title{Predicting long-term stability of the modulated 4D H\'enon map\\
+from short-orbit chaos indicators and map features\IterTitleSuffix}
+\author{\IterAuthors}
+\date{\IterDate}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\projinput{sections/00-abstract}
+\end{abstract}
+
+\projinput{sections/00-iteration-card}
+
+\tableofcontents
+
+\projinput{sections/01-introduction}
+\projinput{sections/02-background}
+\projinput{sections/03-system}
+\projinput{sections/04-design}
+\projinput{sections/05-tracking}
+\projinput{sections/06-dataset}
+\projinput{sections/07-models}
+\projinput{sections/08-evaluation}
+\projinput{sections/09-implementation}
+\projinput{sections/10-results}
+\projinput{sections/11-discussion}
+\projinput{sections/12-conclusions}
+
+\appendix
+\projinput{appendices/A-presets}
+\projinput{appendices/B-modulation}
+\projinput{appendices/C-artifacts}
+\projinput{appendices/D-validation}
+\projinput{appendices/E-assumptions}
+\projinput{appendices/F-notation}
+\projinput{appendices/G-reproduction}
+\projinput{appendices/H-iteration-log}
+
+\ifhasbibliography
+  \bibliographystyle{unsrtnat}
+  \bibliography{\templatedir/references,\iterdir/references}
+\fi
+
+\clearpage
+\listofcitationslots
+\end{document}

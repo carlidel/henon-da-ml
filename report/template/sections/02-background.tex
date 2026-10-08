@@ -1,0 +1,153 @@
+\section{Background}\label{sec:background}
+
+\subsection{Dynamic aperture}\label{sec:bg-da}
+
+Initial conditions are taken in the plane $(x, y)$ of normalised
+(Courant--Snyder) coordinates with zero momenta,
+$x = r\cos\alpha$, $y = r\sin\alpha$, $\alpha\in[0,\pi/2]$
+\citeslot{normalised coordinates and polar scan of initial conditions}. For a
+direction $\alpha$ and a number of turns $N$, let $r(\alpha;N)$ be the last
+radius of the region connected to the origin in which every orbit survives
+$N$ turns. The DA used throughout is the angular average
+\begin{equation}
+  D(N) = \frac{2}{\pi}\int_0^{\pi/2} r(\alpha;N)\,\dd\alpha
+       \;\approx\; \frac{1}{N_\alpha}\sum_{j=1}^{N_\alpha} r(\alpha_j;N),
+  \label{eq:da-definition}
+\end{equation}
+evaluated on $N_\alpha$ angles; other weightings exist
+\citeslot{alternative DA definitions, e.g. fourth-power average}. With a
+discrete radial grid $0<r_1<\dots<r_R$ and survival indicators $s_i\in\{0,1\}$,
+\begin{equation}
+  r(\alpha;N) = \sum_{j=1}^{R} (r_j - r_{j-1}) \prod_{i\le j} s_i, \qquad r_0 = 0,
+  \label{eq:connected-da}
+\end{equation}
+which is also the expected connected radius when the $s_i$ are replaced by
+independent survival probabilities, the form used to turn per-orbit
+predictions into DA (\cref{sec:aggregation}).
+
+\subsection{The modulated 4D H\'enon map}\label{sec:bg-henon}
+
+In normalised coordinates the 4D H\'enon map applies a thin nonlinear kick
+followed by a linear rotation in each plane
+\citeslot{4D H\'enon map}. With $z = x + \iu y$ and integrated multipole
+strengths $k_n$ ($n\ge 2$),
+\begin{align}
+  p_x &\leftarrow p_x + \Real \sum_{n\ge 2} \frac{k_n z^n}{n!}, &
+  p_y &\leftarrow p_y - \Imag \sum_{n\ge 2} \frac{k_n z^n}{n!},
+  \label{eq:henon-kick}\\
+  \begin{pmatrix} x\\ p_x\end{pmatrix} &\leftarrow R(\omega_x)
+  \begin{pmatrix} x\\ p_x\end{pmatrix}, &
+  \begin{pmatrix} y\\ p_y\end{pmatrix} &\leftarrow R(\omega_y)
+  \begin{pmatrix} y\\ p_y\end{pmatrix}, \qquad
+  R(\omega)=\begin{pmatrix}\cos\omega & \sin\omega\\ -\sin\omega & \cos\omega\end{pmatrix}.
+  \label{eq:henon-rotation}
+\end{align}
+For $k_2 = 2$ and $k_3 = 6\mu$ the kick is
+$x^2 - y^2 + \mu(x^3 - 3xy^2)$ and $-2xy + \mu(y^3 - 3x^2y)$: a sextupole
+and an octupole of relative strength $\mu$.
+
+Tune modulation, induced in real machines by power-supply ripple or by
+synchro-betatron coupling, makes the linear frequencies depend on the turn
+number $n$ \citeslot{tune modulation in the H\'enon map: model and spectrum}:
+\begin{equation}
+  \omega_{x,y}(n) = \omega_{x,y}^{(0)}\Bigl(1 + \varepsilon \sum_{k=1}^{m}
+  \varepsilon_k \cos(\Omega_k n)\Bigr).
+  \label{eq:modulation}
+\end{equation}
+The spectrum $(\varepsilon_k,\Omega_k)$ is the seven-line spectrum of
+\cref{tab:modulation-spectrum} (\cref{app:modulation})
+\citeslot{source of the modulation spectrum (Table I)}; the overall
+amplitude $\varepsilon$ is the knob explored here.
+
+\subsection{Time evolution of the dynamic aperture}\label{sec:bg-scaling}
+
+The Nekhoroshev theorem bounds the time for which an orbit of amplitude $r$
+stays close to its initial invariant surface
+\citeslot{Nekhoroshev theorem}; for symplectic maps near an elliptic fixed
+point the estimate takes the form
+\citeslot{Nekhoroshev estimate for symplectic maps}
+\begin{equation}
+  \frac{N(r)}{N_0} = \Bigl(\frac{r}{r_*}\Bigr)^{\lambda}
+  \exp\Bigl[\Bigl(\frac{r_*}{r}\Bigr)^{1/\kappa}\Bigr],
+  \label{eq:nekhoroshev}
+\end{equation}
+whose inversion gives scaling laws for DA$(N)$
+\citeslot{DA scaling-law models derived from the Nekhoroshev estimate}.
+Two of them are used by the time head (\cref{sec:timehead}). Model~2,
+\begin{equation}
+  D(N) = \rstar \Bigl(\frac{\kappa}{2\e}\Bigr)^{\kappa}
+  \frac{1}{\ln^{\kappa}(N/N_0)}, \qquad N_0 = 1,
+  \label{eq:model2}
+\end{equation}
+and Model~4, which keeps the power-law prefactor of \cref{eq:nekhoroshev}
+through the lower branch $\Wm$ of the Lambert function
+\citeslot{Lambert W function},
+\begin{equation}
+  D(N) = \frac{\rstar}{\Bigl[-2\e\lambda\,
+  \Wm\Bigl(-\frac{1}{2\e\lambda}\bigl(\tfrac{\rstar}{6}\bigr)^{1/\kappa}
+  \bigl(\tfrac{8}{7}N\bigr)^{-1/(\lambda\kappa)}\Bigr)\Bigr]^{\kappa}},
+  \qquad \lambda = \tfrac12 .
+  \label{eq:model4}
+\end{equation}
+Model~4 tends to Model~2 (with $N_0 = 7/8$) as $\lambda\to 0^{+}$.
+
+\subsection{Chaos indicators}\label{sec:bg-indicators}
+
+Chaos indicators distinguish regular from chaotic orbits from finite-time
+data \citeslot{review of chaos indicators}. All of those used here are
+computed with ghost particles: each reference orbit is tracked together with
+$G$ copies displaced by $\epsilon$ along orthogonal directions, renormalised
+back to distance $\epsilon$ every few turns
+\citeslot{ghost-particle (two-particle) method for tangent dynamics}. With
+$r_{g,k}$ the distance of ghost $g$ before the $k$-th renormalisation:
+\begin{itemize}
+  \item \emph{Fast Lyapunov indicator}
+        \citeslot{FLI}: $\mathrm{FLI}(n) = \sum_k \log(r_{0,k}/\epsilon)$,
+        which grows like $\log n$ on regular orbits and like $\lambda_1 n$ on
+        chaotic ones; $\mathrm{FLI}/n$ estimates the largest Lyapunov exponent.
+  \item \emph{Birkhoff-weighted FLI}
+        \citeslot{weighted Birkhoff averages}: $\sum_k w_k\log(r_{0,k}/\epsilon)$
+        with $w_k\propto\exp[-1/(t_k(1-t_k))]$, $t_k = k/(n+1)$, $\sum_k w_k = 1$,
+        which converges faster than $\mathrm{FLI}/n$.
+  \item \emph{SALI} \citeslot{SALI}: $\min(\norm{u_0+u_1},\norm{u_0-u_1})$ of
+        two unit deviation vectors, constant on regular orbits and
+        exponentially small on chaotic ones.
+  \item \emph{GALI$_k$} \citeslot{GALI}: the volume spanned by $k$ unit
+        deviation vectors; on a 4D map GALI$_2$ stays constant, GALI$_3\propto n^{-2}$
+        and GALI$_4\propto n^{-4}$ for regular orbits, while all decay
+        exponentially for chaotic ones.
+  \item \emph{Reversibility error method}
+        \citeslot{reversibility error method (REM)}: the distance between the
+        initial condition and the point reached after $n$ turns forward and
+        $n$ backward; it stays at round-off on regular orbits and grows
+        exponentially on chaotic ones.
+  \item \emph{Frequency map analysis}
+        \citeslot{frequency map analysis}: the tunes measured in two
+        consecutive windows; their change, $\log_{10}\sqrt{\Delta Q_x^2+\Delta Q_y^2}$,
+        is the tune diffusion. Tunes are obtained with Birkhoff-weighted phase
+        advances \citeslot{Birkhoff averages for frequency estimation}.
+\end{itemize}
+With finite differences the deviation directions are resolved only to about
+$10^{-16}\abs{z}/\epsilon$, which sets a floor on SALI and GALI
+(\cref{sec:indicators}).
+
+\subsection{Discrete-time survival analysis}\label{sec:bg-survival}
+
+Let $T$ be the turn at which an orbit is lost. Survival is studied on bins
+$[e_k, e_{k+1})$, $k = 0,\dots,K-1$, with hazards
+$h_k = \Prob(T < e_{k+1}\mid T\ge e_k)$ and survival
+$S(e_{k+1}) = \prod_{j\le k}(1 - h_j)$
+\citeslot{discrete-time survival models}. Orbits still alive at the label
+horizon $e_K$ are right-censored. The negative log-likelihood of an orbit
+lost in bin $b$ is $-\sum_{j<b}\log(1-h_j) - \log h_b$, and that of a
+censored orbit is $-\sum_{j<K}\log(1-h_j)$
+\citeslot{likelihood of discrete-time survival with censoring}.
+
+\subsection{Calibration and conformal prediction}\label{sec:bg-conformal}
+
+Temperature scaling rescales the logits of a classifier on held-out data to
+make its probabilities calibrated \citeslot{temperature scaling}. Split
+conformal prediction turns any point predictor into intervals with
+finite-sample marginal coverage $1-\alpha$ under exchangeability, using the
+$\lceil (n+1)(1-\alpha)\rceil$-th smallest absolute residual of a calibration
+set of size $n$ \citeslot{split conformal prediction}.
