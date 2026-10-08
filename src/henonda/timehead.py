@@ -132,7 +132,7 @@ def fit_configuration(series: list[tuple[np.ndarray, np.ndarray]], target_turns,
     """
     jax = _jax()
     jnp = jax.numpy
-    from numpyro.infer import MCMC, NUTS
+    from numpyro.infer import MCMC, NUTS, init_to_value
 
     t0 = time.perf_counter()
     m = max(len(t) for t, _ in series)
@@ -148,8 +148,15 @@ def fit_configuration(series: list[tuple[np.ndarray, np.ndarray]], target_turns,
     if not mask.any(axis=1).all():
         raise ValueError("a seed has no positive DA observation")
     log_scale = float(np.median(y[mask]))
-    mcmc = MCMC(NUTS(_model, target_accept_prob=0.9), num_warmup=warmup, num_samples=draws,
-                num_chains=chains, chain_method="sequential", progress_bar=False)
+    # Start every chain at the centre of the priors. The default (uniform in the
+    # unconstrained space) can draw a kappa for which the DA model overflows, and
+    # the sampler then stops at initialisation instead of rejecting the point.
+    init = init_to_value(values={
+        "mu_log_rho": log_scale + math.log(3.0), "sd_log_rho": 0.2,
+        "mu_log_kappa": math.log(0.4), "sd_log_kappa": 0.2, "noise": 0.05,
+        "z_log_rho": np.zeros(len(series)), "z_log_kappa": np.zeros(len(series))})
+    mcmc = MCMC(NUTS(_model, target_accept_prob=0.9, init_strategy=init), num_warmup=warmup,
+                num_samples=draws, num_chains=chains, chain_method="sequential", progress_bar=False)
     mcmc.run(jax.random.PRNGKey(seed), jnp.asarray(n), jnp.asarray(y), jnp.asarray(mask), lam,
              log_scale, model)
     post = mcmc.get_samples()
