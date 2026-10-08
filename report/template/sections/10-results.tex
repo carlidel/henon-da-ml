@@ -1,0 +1,105 @@
+\section{Results}\label{sec:results}
+
+Results of iteration \IterName{} (preset \IterPreset, configuration hash
+\texttt{\IterConfigHash}). Tables are generated from
+\file{results/<preset>/} by \file{report/tools/results_to_tex.py}; figures are
+placed in the iteration folder under the file names given in each placeholder.
+
+\subsection{Run summary}\label{sec:run-summary}
+
+\itertable{results/generation}{Validated artifacts of the generation stages.}{tab:generation}%
+{number of validated files per artifact kind (generation\_summary.json)}
+
+\fillblock{Run conditions: hardware, context, dates and wall time
+(\cref{tab:compute}), interruptions and resumptions, failed jobs and how they
+were resolved, deviations from the preset. Compare the measured wall time
+with the Stage 0 estimate.}
+
+\subsection{The explored maps}\label{sec:res-maps}
+
+\iterfigure{stability-maps}{Loss turn over the $(x,y)$ grid for representative
+pairs at $\varepsilon = 0$, $16$ and $64$.}{fig:stability-maps}%
+{coarse scan or band loss turns of three pairs (families A and B), colour = $\log_{10}$ loss turn}
+\iterfigure{edge-vs-eps}{Distribution of the coarse edge $r_e$ and of the tracked
+DA at the label horizon against $\varepsilon$ and family.}{fig:edge-vs-eps}%
+{scatter or violin of pair DA($N_\mathrm{lab}$) vs $\log_2\varepsilon$, colour by family}
+\iterfigure{da-curves}{Tracked DA$(N)$ of the long and gold pairs.}{fig:da-curves}%
+{pair DA vs $\log_{10}N$ up to the gold horizon, one line per pair}
+
+\fillblock{Describe the explored space: range of DA, effect of $\varepsilon$ and
+of $M$, fraction of orbits lost before the feature horizon, how the
+out-of-distribution families differ from the training distribution.}
+
+\subsection{Indicators and features}\label{sec:res-indicators}
+
+\iterfigure{indicator-separation}{Distribution of each indicator at the feature
+horizon for orbits lost before and after the label horizon (test split).}%
+{fig:indicator-separation}{one panel per indicator (Birkhoff FLI, SALI, GALI$_4$, REM, tune diffusion), two histograms each, with AUC}
+\iterfigure{feature-importance}{Feature importance of the LightGBM baseline and
+permutation importance of the survival network.}{fig:feature-importance}%
+{top 20 features per model}
+
+\fillblock{Which indicators separate surviving from lost orbits? How much do
+map features add? Are the finite-difference floors of SALI/GALI reached?}
+
+\subsection{Calibration}\label{sec:res-calibration}
+
+\itertable{results/calibration}{Temperatures and conformal half-widths fitted on
+the calibration split.}{tab:calibration}{temperature per horizon; conformal
+half-widths of angular and pair DA; calibration set sizes}
+\iterfigure{reliability}{Reliability diagrams of $\hat S(t_k)$ before and after
+temperature scaling.}{fig:reliability}{predicted vs observed survival per horizon (test split)}
+
+\subsection{E1--E2: survival prediction}\label{sec:res-e1e2}
+
+\itertable{results/E1}{E1: integrated Brier score (lower is better).}{tab:e1}%
+{IBS per model (rows) and group: test and the four OOD families (columns)}
+\itertable{results/E2}{E2: time-dependent concordance (higher is better).}{tab:e2}%
+{$C^{td}$ per model and group}
+\fillblock{Does the survival network beat LightGBM and the FLI threshold? On
+which OOD families does performance degrade? Effect of calibration (raw vs
+calibrated rows).}
+
+\subsection{E3: angular DA against the noise floor}\label{sec:res-e3}
+
+\itertable{results/E3}{E3: angular DA MAE at the label horizon, replica noise
+floor and their ratio.}{tab:e3}{MAE, floor, grid step and ratio per model and group}
+\iterfigure{da-parity}{Predicted against tracked angular DA at the label horizon
+(test split).}{fig:da-parity}{parity plot per model, with the replica floor as a band}
+\fillblock{How close is the predicted DA to the tracking noise? Compare with
+the knob regressors (current practice).}
+
+\subsection{E4: conformal coverage}\label{sec:res-e4}
+
+\itertable{results/E4}{E4: coverage and mean width of the 90\,\% conformal
+intervals.}{tab:e4}{coverage and width per level (angle, pair) and group}
+\fillblock{Is coverage close to 0.9 on the test split? Which OOD families
+break exchangeability, and by how much?}
+
+\subsection{E5--E6: configuration ranking and false accepts}\label{sec:res-e5e6}
+
+\itertable{results/E5}{E5: Spearman correlation of worst-seed DA.}{tab:e5}%
+{Spearman per model and group}
+\itertable{results/E6}{E6: false-accept rate at the DA threshold.}{tab:e6}%
+{threshold, number of bad configurations, false accepts and rate per model and group}
+\fillblock{Would the models rank configurations as tracking does? How many bad
+configurations would be accepted? Role of the seed index (knob vs knob\_seed).}
+
+\subsection{E7: extrapolation with the time head}\label{sec:res-e7}
+
+\itertable{results/E7}{E7: median relative error and 90\,\% coverage of the time
+head at the target turns.}{tab:e7}{rows: DA model (2, 4) $\times$ method (model fit, comparator) $\times$ target turn; columns: group}
+\iterfigure{timehead-curves}{Time-head posteriors against tracked long and gold
+DA for representative pairs.}{fig:timehead-curves}%
+{DA vs $\log_{10}N$: tracked points, model-fit and comparator posterior bands for Models 2 and 4}
+\iterfigure{rho-kappa}{Posterior medians of $\rstar$ and $\kappa$ against $\varepsilon$.}%
+{fig:rho-kappa}{two panels, colour by family, both DA models}
+\fillblock{Does extrapolation from predicted DA match the comparator? Compare
+Models~2 and~4 and the dependence of $\rstar$ and $\kappa$ on $\varepsilon$ with
+earlier studies \citeslot{earlier fits of DA models on the modulated H\'enon map}.}
+
+\subsection{Go/no-go}\label{sec:res-gonogo}
+
+\itertable{results/gonogo}{Go/no-go verdict of this iteration.}{tab:gonogo}%
+{criterion, value, threshold, status (PASS/FAIL/n/a)}
+\fillblock{State the verdict and what it implies for the next iteration.}

@@ -1,0 +1,91 @@
+\section{Implementation}\label{sec:implementation}
+
+\subsection{Software}
+
+The pipeline is the Python package \henonda{} and a \snakemake{} workflow
+\citeslot{Snakemake}. Tracking and indicators use \xtrack (branch
+\code{feature/chaos-indicators}, commit \texttt{\IterXtrackCommit}) on
+\code{xobjects} 0.7.1 contexts: OpenMP CPU or CUDA through CuPy
+\citeslot{CuPy}. Models use PyTorch \citeslot{PyTorch}, LightGBM and NumPyro
+on JAX \citeslot{NumPyro / JAX}; tunes use NAFFlib \citeslot{NAFFlib}.
+
+\begin{table}[htbp]\centering\small
+\caption{Modules of \henonda.}\label{tab:modules}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Module & Role\\
+\midrule
+\file{config}, \file{design} & validated configuration and hash; pairs table, splits, OOD families\\
+\file{modulation}, \file{lattice}, \file{oracle} & periodic modulation tables; lattice builders; NumPy reference map and tangent map\\
+\file{mapfeat}, \file{grid}, \file{track}, \file{indicators} & map features; coarse scan and band; chunked tracking, labels, replicas, long runs; chaos indicators and orbit statistics\\
+\file{dataset}, \file{models/*}, \file{aggregate}, \file{timehead} & targets and transforms; baselines, knob regressor, survival network; connected DA, calibration, conformal; Models 2 and 4\\
+\file{evaluate}, \file{bench}, \file{status}, \file{runner} & E1--E7 and report; Stage 0 benchmark and cost estimate; progress and ETA; resumable driver\\
+\file{io}, \file{stages}, \file{kernel_cache}, \file{cli} & schemas and provenance; one entry point per stage; cache of compiled kernels; command line\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]\centering
+\resizebox{\linewidth}{!}{\input{\templatedir/figures/workflow}}
+\caption{Workflow. Generation stages run once per pair; the learning and
+evaluation stages consume every pair. Dashed: inputs used only for evaluation.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Reproducibility}
+
+\begin{itemize}
+  \item \textbf{Configuration.} A preset (\code{smoke}, \code{stage0},
+        \code{reduced}, \code{full}) is validated by a schema that forbids
+        unknown fields; its hash covers every field and the modulation
+        spectrum. The hash of this iteration is \texttt{\IterConfigHash}.
+  \item \textbf{Determinism.} Every random stream is seeded from the global
+        seed and the identity of a configuration, realisation or pair; any
+        pair can be regenerated alone.
+  \item \textbf{Provenance and schemas.} Every artifact carries the
+        configuration hash, the study and \xtrack commits, the context and a
+        timestamp, and is validated against a schema of every column and array
+        (\cref{app:artifacts}).
+  \item \textbf{Resumability.} Tracking jobs checkpoint after every chunk and
+        network training after every epoch; both resume bit for bit. The
+        driver \code{henonda run} reruns \snakemake{} with
+        \code{--rerun-incomplete --keep-going}, recovers stale locks and stops
+        cleanly on signals; \code{henonda status} reports progress and an ETA.
+  \item \textbf{Compilation cache.} Compiled CPU kernels are cached on disk,
+        keyed by their full source, so short jobs do not recompile.
+\end{itemize}
+
+\subsection{Verification}
+
+The CPU test suite checks the physics and the pipeline against independent
+references (\cref{app:validation}): the NumPy oracle to $10^{-13}$, analytic
+kicks, RDTs and detuning, bit-identical chunked tracking, hand-computed
+losses, recovery of known temperatures and of known $\rstar$, $\kappa$. Before
+a production run, Stage 0 checks the GPU path on the target machine:
+
+\begin{table}[htbp]\centering\small
+\caption{Stage 0 checks (CPU against GPU).}\label{tab:stage0}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Check & Pass criterion\\
+\midrule
+Modulated tracking & $10^{4}$ turns: regular orbits agree to $10^{-12}$ relative; loss turns identical for $\ge 99.9$\,\% of orbits\\
+Indicators & FLI, Birkhoff FLI, SALI, GALI within $10^{-6}$ relative on regular orbits; REM within one order of magnitude\\
+Resume & 10 chunks of $10^{3}$ turns equal one run of $10^{4}$, bit for bit\\
+Throughput & orbit-turns per second per mode, particle count and concurrency\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cost model}
+
+The estimator prices each stage as its orbit-turns divided by the best
+measured throughput of the matching mode (plain tracking or all indicators),
+assumes that \fillme{60\,\%} of band orbits survive in the long runs, and adds
+a fixed allowance for training and evaluation; it recommends \code{full} or
+\code{reduced} against a budget of \cfgMaxDays{} days.
+
+\itertable{results/bench}{Stage 0 throughput on the hardware of this iteration.}{tab:bench}%
+{best orbit-turns/s per mode (plain, FLI, REM, FMA, all), particle count, concurrent processes}
+\itertable{results/compute}{Measured wall time per stage in this iteration.}{tab:compute}%
+{jobs, total and mean wall time per stage, from results/<preset>/progress}

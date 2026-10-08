@@ -1,0 +1,22 @@
+\section{Decisions and assumptions}\label{app:assumptions}
+
+Choices not fixed by the study plan, recorded in \file{docs/assumptions.md}:
+\begin{itemize}
+  \item Out-of-distribution families of \cfgOODConfigs{} configurations
+        $\times$ \cfgOODSeeds{} realisations; strong modulation log-uniform in
+        $[2^{\cfgStrongLogLo},2^{\cfgStrongLogHi}]$.
+  \item Splits interleave the families before the cut, with at least one
+        configuration per split; long labels go to the test split first; gold
+        pairs are stratified by $\varepsilon$.
+  \item Band radii are evenly spaced; $r_e = r_{\max}$ when no coarse radius is lost.
+  \item Error strengths are relative to the sextupole of each element.
+  \item Beam-beam: truncated long-range multipolar surrogate (\cref{sec:bb}).
+  \item Map features on the unmodulated map; detuning from nine small orbits.
+  \item Orbit statistics from a separate monitored pass.
+  \item Logarithmic floors, mask channels fixed by design, centring of
+        near-constant columns, clipping at $\pm10$.
+  \item Temperature scaling per bin; conformal intervals at the label horizon.
+  \item Time-head priors and per-configuration fits (\cref{sec:timehead}).
+  \item Experiments E1--E7 and go/no-go criteria provisional (\cref{sec:experiments}).
+  \item \fillme{decisions specific to this iteration}
+\end{itemize}

@@ -1,0 +1,24 @@
+\section{Modulation spectrum}\label{app:modulation}
+
+\begin{table}[htbp]\centering\small
+\caption{Modulation spectrum of \cref{eq:modulation}
+(\file{configs/modulation_gst1998.yaml}) \citeslot{source of the modulation spectrum (Table I)},
+and its rounding to exactly periodic frequencies $\tilde\Omega_k = 2\pi m_k/L$,
+$L = 10^{6}$ turns.}\label{tab:modulation-spectrum}\label{tab:modulation-rounding}
+\begin{tabular}{@{}cccrr@{}}
+\toprule
+$k$ & $\Omega_k$ & $10^4\varepsilon_k$ & $m_k$ & $(\tilde\Omega_k-\Omega_k)/\Omega_k$\\
+\midrule
+1 & $2\pi/868.12$ & 1.000 & 1152 & $+7.42\times10^{-5}$\\
+2 & $2\Omega_1$ & 0.218 & 2304 & $+7.42\times10^{-5}$\\
+3 & $3\Omega_1$ & 0.708 & 3456 & $+7.42\times10^{-5}$\\
+4 & $6\Omega_1$ & 0.254 & 6911 & $-7.04\times10^{-5}$\\
+5 & $7\Omega_1$ & 0.100 & 8063 & $-4.98\times10^{-5}$\\
+6 & $10\Omega_1$ & 0.078 & 11519 & $-1.26\times10^{-5}$\\
+7 & $12\Omega_1$ & 0.218 & 13823 & $+1.90\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+Base tunes used by the original study of this spectrum,
+$\omega_{x0}/2\pi = 0.168$ and $\omega_{y0}/2\pi = 0.201$, serve as the
+reference point of the benchmark and of the GPU checks.

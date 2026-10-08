@@ -1,0 +1,26 @@
+\section{Validation}\label{app:validation}
+
+\begin{table}[htbp]\centering\small
+\caption{Acceptance checks of the pipeline (CPU test suite and smoke run).}\label{tab:validation}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Component & Check\\
+\midrule
+Configuration & presets validate; changing any field or any $\varepsilon_k,\Omega_k$ changes the hash\\
+Design & same configuration gives the same pairs; injected leaks are detected\\
+Modulation, oracle & table entries equal \cref{eq:modulation} by hand at turns up to $10^6+3$; tangent map matches finite differences and is symplectic\\
+Lattice & \xtrack equals the oracle to $10^{-13}$ over $10^3$ turns across the table period, families A and B and beam-beam; loss turns identical; kick sign conventions; chain tunes\\
+Map features & RDT spectral lines within 3\,\% of tracking; octupole detuning recovered within 3\,\%\\
+Grid & edge detection on synthetic loss maps\\
+Tracking & chunked $=$ unchunked bit for bit, also across the table period; resume after an interruption; censoring edge cases\\
+Indicators & equal to direct \xchaos{} calls; REM $<10^{-12}$ on regular modulated orbits; statistics equal the oracle\\
+Artifacts & every artifact validates with a complete provenance stamp\\
+Workflow & smoke DAG completes; second invocation is a no-op; deleting one label file reruns only its dependants\\
+Dataset & bins, censoring, floors, masks, train-only statistics on synthetic data\\
+Models & survival loss equals a hand-computed value; a tiny network overfits; training resumes bit for bit\\
+Aggregation & connected DA equals its Monte-Carlo mean; known temperatures recovered; conformal coverage on exchangeable data\\
+Time head & Models 2 and 4 equal the published formulas; known $\rstar$, $\kappa$ recovered\\
+GPU (Stage 0) & \cref{tab:stage0}: \fillme{result on the target machine}\\
+\bottomrule
+\end{tabularx}
+\end{table}

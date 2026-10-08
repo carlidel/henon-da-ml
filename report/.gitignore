@@ -1,0 +1,14 @@
+# LaTeX build files (compiled PDFs of iterations are not versioned)
+*.aux
+*.bbl
+*.blg
+*.cit
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.pdf
+!figures/*.pdf
+!iterations/*/figures/*.pdf

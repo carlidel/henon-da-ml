@@ -1,0 +1,91 @@
+\section{System under study}\label{sec:system}
+
+All tracking uses the \xtrack element \code{xt.Henonmap} of the branch
+\code{feature/chaos-indicators}, which implements
+\cref{eq:henon-kick,eq:henon-rotation} in normalised coordinates
+(\code{norm=True}) with optional per-turn modulation tables
+\citeslot{xtrack / Xsuite tracking code}. A pair is one machine configuration
+with one realisation of the error multipoles.
+
+\subsection{Lattice families}\label{sec:families}
+
+\paragraph{Family A: single map.} One H\'enon element per turn with linear
+tunes $(Q_x,Q_y)=\omega^{(0)}/2\pi$, sextupole $k_2=\cfgSextupole$ and octupole
+$k_3 = 6\mu$, followed by one thin error multipole and the loss boundary.
+
+\paragraph{Family B: map chain.} $M\in\{\cfgElementsB\}$ H\'enon elements per
+turn, each followed by its own error multipole. Element $i$ rotates by
+$f_{x,i}\,\omega_x^{(0)}$ and $f_{y,i}\,\omega_y^{(0)}$, where the phase
+fractions $(f_{\cdot,1},\dots,f_{\cdot,M})$ are drawn from a flat Dirichlet
+distribution in each plane, so the chain has the same linear tunes as a single
+map. Its strengths are $k_{2,i} = 2 s_i/\sqrt{M}$ with $s_i\sim U[0.5,1.5]$ and
+$\mu_i \sim U[\cfgOctLo,\cfgOctHi]/\sqrt{M}$, which keeps the overall
+nonlinearity comparable across $M$.
+
+\paragraph{Line layout.} The elements of one turn are, in order,
+\begin{align*}
+  \text{family A:}&\quad [\,\text{H\'enon},\ \text{errors},\ (\text{beam-beam}),\ \text{loss}\,],\\
+  \text{family B:}&\quad [\,\text{H}_1, \text{E}_1, \dots, \text{H}_M, \text{E}_M,\ \text{loss}\,],
+\end{align*}
+and all of them see the same turn index.
+
+\subsection{Tune modulation}\label{sec:modulation}
+
+Each modulated element owns sin/cos tables of $\omega_{x,y}(n)$ of length
+$L=\cfgModPeriod$ turns; turn $n$ reads entry $(n - n_0)\bmod L$. To make the
+tables exactly periodic, each $\Omega_k$ is replaced by the nearest
+$2\pi m_k/L$, $m_k\in\mathbb{Z}$, and the cosines are evaluated from the
+integer phase $(m_k n)\bmod L$, so every entry is accurate to round-off for
+any $n$. The rounding changes the frequencies by less than $10^{-4}$ in
+relative terms (\cref{tab:modulation-rounding}). In family B every element is
+modulated with the same relative factor $1+\varepsilon\sum_k\varepsilon_k\cos(\Omega_k n)$.
+Pairs with $\varepsilon = 0$ use the static map. Backtracking turn $n$ reads
+the same entry as tracking turn $n$, so the map remains exactly reversible,
+which the REM requires.
+
+\subsection{Error multipoles}\label{sec:errors}
+
+After every H\'enon element a thin \code{xt.Multipole} adds a skew
+sextupole, a skew octupole and a normal decapole, each Gaussian with standard
+deviation $\cfgErrorSigma\,\abs{k_{2,i}}$ (the sextupole of that element),
+drawn from a random stream seeded by (global seed, configuration, seed index).
+The sign convention of \code{xt.Multipole}
+($\Delta p_x = -\Real[(k_n^{\mathrm N}+\iu k_n^{\mathrm S})z^n/n!]$,
+$\Delta p_y = \Imag[\cdot]$) is opposite to that of the H\'enon kick, which was
+checked numerically.
+
+\subsection{Long-range beam-beam surrogate}\label{sec:bb}
+
+The out-of-distribution family ``new element'' adds a beam-beam kick that
+the models never see during training. No beam-beam element available in the
+Xsuite ecosystem supports backtracking, which the REM requires, so a
+surrogate is used: the field of a round beam at horizontal separation $d$
+(normalised units), far from its core
+\citeslot{long-range beam-beam kick of a round Gaussian beam},
+\begin{equation}
+  \Delta p_x - \iu\,\Delta p_y = \frac{K}{d - z}
+  = \sum_{n\ge 0}\frac{K z^n}{d^{n+1}},
+  \label{eq:bb}
+\end{equation}
+truncated at order $n=\cfgBBOrder$, without the dipole term (a closed-orbit
+offset, assumed corrected), and implemented as one backtrackable thin
+multipole with $k^{\mathrm N}_n = -n!\,K/d^{\,n+1}$. The quadrupole term shifts the
+linear tunes by $\Delta Q_x = -\Delta Q$ and $\Delta Q_y = +\Delta Q$ to first
+order with $K = 4\pi d^2 \Delta Q$; $\Delta Q\sim U[\cfgBBdQLo,\cfgBBdQHi]$ and
+$d\sim U[\cfgBBdLo,\cfgBBdHi]$. Head-on effects are ignored.
+\fillme{state whether a later iteration replaced the surrogate}
+
+\subsection{Loss boundary}
+
+An orbit is lost when $\abs{x}$ or $\abs{y}$ exceeds $r_c=\cfgLossRadius$ at the
+end of a turn (\code{xt.LimitRect}, which also counts non-finite coordinates
+as lost). The loss turn $T$ is the 0-based turn in which the orbit is lost,
+i.e.\ the number of completed turns.
+
+\subsection{Reference implementation}
+
+An independent NumPy implementation of the same lattices (the oracle)
+evaluates the kick polynomials by Horner's rule and propagates the exact
+tangent map. \xtrack agrees with it to $10^{-13}$ over $10^{3}$ turns,
+including runs that cross the modulation period $L$, for both families and
+for the beam-beam family; loss turns are identical (\cref{app:validation}).

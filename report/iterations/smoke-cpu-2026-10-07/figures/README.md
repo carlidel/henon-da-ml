@@ -1,0 +1,14 @@
+Figures of this iteration (PDF or PNG). The template looks for these names;
+a missing figure renders as a placeholder box describing what it must show.
+
+| File | Content |
+| --- | --- |
+| `stability-maps` | loss turn over the (x, y) grid for representative pairs at eps = 0, 16, 64 |
+| `edge-vs-eps` | coarse edge and tracked DA at the label horizon against eps and family |
+| `da-curves` | tracked DA(N) of the long and gold pairs |
+| `indicator-separation` | indicator distributions of orbits lost before/after the label horizon, with AUC |
+| `feature-importance` | LightGBM importance and survival-network permutation importance |
+| `reliability` | reliability diagrams before and after temperature scaling |
+| `da-parity` | predicted vs tracked angular DA at the label horizon |
+| `timehead-curves` | time-head posteriors vs tracked long/gold DA (Models 2 and 4) |
+| `rho-kappa` | posterior medians of rho* and kappa against eps |
