@@ -7,13 +7,15 @@
 #                                           create an iteration (and fill its tables)
 #   make tables ITER=<name> RESULTS=../results/<preset> [BENCH=../results/stage0/bench.json]
 #                                           regenerate the generated inputs of an iteration
+#   make figures ITER=<name> RESULTS=../results/<preset> [BENCH=...]
+#                                           render the figures of an iteration
 #   make clean                              remove LaTeX build files
 
 PYTHON  ?= python3
 LATEXMK ?= latexmk -pdf -interaction=nonstopmode -halt-on-error
 ITERS   := $(filter-out _skeleton,$(notdir $(wildcard iterations/*)))
 
-.PHONY: default all template new tables clean
+.PHONY: default all template new tables figures clean
 
 default:
 ifdef ITER
@@ -39,6 +41,10 @@ new:
 tables:
 	@test -n "$(ITER)" -a -n "$(RESULTS)" || (echo "ITER=<name> RESULTS=<results dir> are required" && exit 1)
 	$(PYTHON) tools/results_to_tex.py $(RESULTS) iterations/$(ITER) $(if $(BENCH),--bench $(BENCH))
+
+figures:
+	@test -n "$(ITER)" -a -n "$(RESULTS)" || (echo "ITER=<name> RESULTS=<results dir> are required" && exit 1)
+	$(PYTHON) tools/make_figures.py $(RESULTS) iterations/$(ITER) $(if $(BENCH),--bench $(BENCH))
 
 clean:
 	@for d in iterations/*; do (cd $$d && latexmk -C main.tex >/dev/null 2>&1; rm -f main.cit); done

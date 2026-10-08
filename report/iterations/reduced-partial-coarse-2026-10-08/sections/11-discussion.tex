@@ -1,0 +1,68 @@
+\section{Discussion}\label{sec:discussion}
+
+This iteration is partial (\cref{sec:run-summary}); the discussion is limited
+to what the short-horizon results support and is to be rewritten for the
+complete iteration.
+
+\subsection{What the indicators capture}
+Every indicator measured at \cfgFeatureTurns{} turns carries information on
+losses up to \cfgLabelTurns{} turns: alone, each separates the test orbits
+lost before the label horizon from the survivors with an AUC of 0.85 to 0.91
+(\cref{fig:indicator-separation}). The models add to this: the concordance on
+the test split rises from 0.816 for a single cut on the Birkhoff FLI to 0.908
+for LightGBM and 0.943 for the survival network (\cref{tab:e2}). In LightGBM
+the growth slope of the tangent vectors dominates the gain, and map features
+account for 17\,\% of it (\cref{fig:feature-importance}).
+\fillblock{Interpretation in terms of the dynamics (local chaoticity,
+reversibility, frequency diffusion, resonance proximity) and relation to known
+results on chaos indicators \citeslot{chaos indicators and long-term
+stability}; whether the finite-difference floors of SALI and GALI are
+reached.}
+
+\subsection{Generalisation}
+The order of the three orbit-level models is the same in the test split and
+in the four out-of-distribution families (\cref{tab:e1,tab:e2}). Performance
+is close to the test split for fresh seeds and the new element, better for the
+tune box, and clearly worse for strong modulation, the family whose
+modulation amplitude lies outside the training range and in which only 32\,\%
+of the band orbits survive the label horizon (\cref{fig:loss-times}).
+\fillblock{What the new-element family says about relying on indicators
+instead of knobs, once E3, E5 and E6 are available for the knob regressors.}
+
+\subsection{Extrapolation of the dynamic aperture}
+\fillblock{Not available in this iteration: the time head failed and the long
+and gold labels are incomplete (\cref{sec:res-e7}). Discuss E7 in the complete
+iteration \citeslot{DA extrapolation with Nekhoroshev-type models}.}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item The H\'enon map is a minimal model of a lattice; transfer to realistic
+        lattices is untested \citeslot{H\'enon map vs realistic lattices}.
+  \item The beam-beam family uses a truncated long-range multipolar surrogate
+        without head-on effects (\cref{sec:bb}).
+  \item Labels end at the label horizon; long and gold labels exist only for a
+        subset of pairs.
+  \item Loss times near the DA boundary are noisy (replica floor), which
+        bounds the achievable DA accuracy.
+  \item The experiments and go/no-go thresholds are provisional
+        (\cref{sec:experiments}).
+  \item This iteration: one training run, no repetition with other seeds; the
+        validation loss of the survival network stops improving well before
+        the last epoch (\cref{fig:training-curves}), and the effect of the
+        checkpoint used on the test metrics was not examined.
+  \item This iteration: the generated data come from two computers and, for a
+        few pairs, from a merge of their results; CPU results of the two were
+        not compared orbit by orbit.
+  \item This iteration: the data were generated with the CPU context and the
+        models trained with the GPU context, so the artifacts carry two
+        configuration hashes.
+\end{itemize}
+
+\subsection{Next iteration}
+\begin{itemize}
+  \item Finish the generation, merge the mirror results, and rerun the
+        dataset, the training and E1--E7 on the final files.
+  \item Find the cause of the time-head initialisation failure before E7.
+  \item Replace the Stage~0 estimate by one measured at the size of a pair job,
+        or batch several pairs per GPU job.
+\end{itemize}

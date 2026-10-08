@@ -30,7 +30,9 @@ report/
 │       ├── figures/          figures with the names listed in figures/README.md
 │       ├── sections/         optional overrides of template sections
 │       └── appendices/       optional overrides of template appendices
-└── tools/results_to_tex.py   results/<preset>/ -> iteration macros and tables
+└── tools/
+    ├── results_to_tex.py     results/<preset>/ -> iteration macros and tables
+    └── make_figures.py       results/<preset>/ -> iteration figures
 ```
 
 ## Starting an iteration
@@ -46,7 +48,11 @@ make -C report ITER=full-2026-11                          # -> iterations/full-2
 ```
 
 `make -C report tables ITER=<name> RESULTS=...` regenerates the tables after a
-rerun. `make -C report template` builds the bare template.
+rerun, and `make -C report figures ITER=<name> RESULTS=...` renders the figures
+with `tools/make_figures.py` (names as in the iteration's `figures/README.md`,
+plus a few status figures; `figures/figures.json` holds the numbers quoted in
+captions and text). Both accept an incomplete results directory: experiments
+and figures whose inputs are missing are skipped and stay placeholders. `make -C report template` builds the bare template.
 
 ## How specialisation works
 
@@ -79,6 +85,10 @@ rerun. `make -C report template` builds the bare template.
 | --- | --- |
 | `_skeleton` | the bare template with defaults and placeholders |
 | `smoke-cpu-2026-10-07` | example: the CPU smoke run of 7 October 2026, tables generated from `results/smoke`; numbers are meaningless (toy scale) |
+| `reduced-partial-coarse-2026-10-08` | partial report of the `reduced` preset while the long and gold labels were still running: complete labels to 10^6 turns, first training, E1 and E2 |
+
+Without a TeX Live, `tectonic -X compile main.tex` in the iteration folder builds
+the same document (`conda create -n tex -c conda-forge tectonic`).
 
 Requirements: a TeX Live with `latexmk`, `siunitx`, `pgf/tikz`, `adjustbox`,
 `booktabs`, `cleveref`; Python 3 with PyYAML (pandas/pyarrow for the Parquet

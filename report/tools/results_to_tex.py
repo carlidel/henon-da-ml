@@ -232,7 +232,8 @@ def config_macros(cfg: dict, res: Path) -> list[str]:
 
 def meta_macros(res: Path) -> list[str]:
     prov = {}
-    for f in ("report/metrics.json", "generation_summary.json", "modulation.json"):
+    for f in ("report/metrics.json", "generation_summary.json", "report/E1.json",
+              "aggregate/calibration.json", "modulation.json"):
         d = read_json(res / f)
         if d and "_provenance" in d:
             prov = d["_provenance"]
@@ -365,31 +366,65 @@ def table_bench(path: Path | None):
 
 def experiment_tables(res: Path) -> dict[str, str]:
     m = read_json(res / "report" / "metrics.json")
-    if not m:
-        return {}
-    ex, out = m["experiments"], {}
-    for key, value in (("E1", "ibs"), ("E2", "c_td"), ("E5", "spearman")):
-        cols, rows = pivot(ex[key], "model", "group", value)
-        out[key] = tabular(["Model"] + [GROUP_NAMES[c] for c in cols], rows)
+    if m:
+        ex = m["experiments"]
+    else:  # partial run: the experiments finished so far, without the go/no-go table
+        ex = {}
+        for key in ("E1", "E2", "E3", "E4", "E5", "E6", "E7"):
+            d = read_json(res / "report" / f"{key}.json")
+            if d:
+                ex[key] = d["records"]
+    out = {}
+    for key, build in (("E1", None), ("E2", None), ("E5", None), ("E3", _table_e3),
+                       ("E4", _table_e4), ("E6", _table_e6), ("E7", _table_e7)):
+        if key not in ex:
+            continue
+        if build is None:
+            value = {"E1": "ibs", "E2": "c_td", "E5": "spearman"}[key]
+            cols, rows = pivot(ex[key], "model", "group", value)
+            out[key] = tabular(["Model"] + [GROUP_NAMES[c] for c in cols], rows)
+        else:
+            out[key] = build(ex)
+    if m:
+        out["gonogo"] = tabular(["Criterion", "Value", "Threshold", "Status"],
+                                [[pretty(g["criterion"]), pretty(g["value"]),
+                                  pretty(g["threshold"]),
+                                  r"\textbf{" + tex_escape(g["status"]) + "}"]
+                                 for g in m["go_no_go"]],
+                                align=r">{\raggedright\arraybackslash}p{5cm}"
+                                      r">{\raggedright\arraybackslash}p{3.6cm}"
+                                      r">{\raggedright\arraybackslash}p{3.6cm}l")
+    return out
+
+
+def _table_e3(ex):
     cols, rows = pivot(ex["E3"], "model", "group", "mae")
     _, ratio = pivot(ex["E3"], "model", "group", "mae_over_floor")
     floor = {r["group"]: (r["replica_floor"], r["grid_step"]) for r in ex["E3"]}
     rows = [[a[0]] + [f"{x} ({y})" for x, y in zip(a[1:], b[1:])] for a, b in zip(rows, ratio)]
     rows.append([r"\textit{replica floor / grid step}"]
                 + [f"{num(floor[c][0])} / {num(floor[c][1])}" for c in cols])
-    out["E3"] = tabular(["Model: MAE (MAE / max(floor, step))"] + [GROUP_NAMES[c] for c in cols],
-                        rows)
+    return tabular(["Model: MAE (MAE / max(floor, step))"] + [GROUP_NAMES[c] for c in cols], rows)
+
+
+def _table_e4(ex):
     cols, rows = pivot(ex["E4"], "level", "group", "coverage", row_names={})
     _, width = pivot(ex["E4"], "level", "group", "mean_width", row_names={})
-    out["E4"] = tabular(["Level: coverage (mean width)"] + [GROUP_NAMES[c] for c in cols],
-                        [[a[0]] + [f"{x} ({y})" for x, y in zip(a[1:], b[1:])]
-                         for a, b in zip(rows, width)])
+    return tabular(["Level: coverage (mean width)"] + [GROUP_NAMES[c] for c in cols],
+                   [[a[0]] + [f"{x} ({y})" for x, y in zip(a[1:], b[1:])]
+                    for a, b in zip(rows, width)])
+
+
+def _table_e6(ex):
     cols, rows = pivot(ex["E6"], "model", "group", "false_accept_rate")
     _, fa = pivot(ex["E6"], "model", "group", "false_accepts")
     _, bad = pivot(ex["E6"], "model", "group", "n_bad")
-    out["E6"] = tabular(["Model: rate (accepted / bad)"] + [GROUP_NAMES[c] for c in cols],
-                        [[a[0]] + [f"{x} ({y}/{z})" for x, y, z in zip(a[1:], b[1:], c_[1:])]
-                         for a, b, c_ in zip(rows, fa, bad)])
+    return tabular(["Model: rate (accepted / bad)"] + [GROUP_NAMES[c] for c in cols],
+                   [[a[0]] + [f"{x} ({y}/{z})" for x, y, z in zip(a[1:], b[1:], c_[1:])]
+                    for a, b, c_ in zip(rows, fa, bad)])
+
+
+def _table_e7(ex):
     method_names = {"model": "model fit", "comparator": "comparator"}
     recs = [{**r, "row": (f"Model {r['da_model'][-1]}, {method_names.get(r['method'], r['method'])}, "
                           + (turns(r["target_turn"]) if r["target_turn"] else "--"))}
@@ -397,16 +432,8 @@ def experiment_tables(res: Path) -> dict[str, str]:
     cols, rows = pivot(recs, "row", "group", "median_rel_error", row_names=None)
     _, cov = pivot(recs, "row", "group", "coverage_90", row_names=None)
     rows = [[a[0]] + [f"{x} ({y})" for x, y in zip(a[1:], b[1:])] for a, b in zip(rows, cov)]
-    out["E7"] = tabular(["DA model, method, turn: error (coverage)"]
-                        + [GROUP_NAMES[c] for c in cols], rows)
-    out["gonogo"] = tabular(["Criterion", "Value", "Threshold", "Status"],
-                            [[pretty(g["criterion"]), pretty(g["value"]),
-                              pretty(g["threshold"]), r"\textbf{" + tex_escape(g["status"]) + "}"]
-                             for g in m["go_no_go"]],
-                            align=r">{\raggedright\arraybackslash}p{5cm}"
-                                  r">{\raggedright\arraybackslash}p{3.6cm}"
-                                  r">{\raggedright\arraybackslash}p{3.6cm}l")
-    return out
+    return tabular(["DA model, method, turn: error (coverage)"]
+                   + [GROUP_NAMES[c] for c in cols], rows)
 
 
 # ---------------------------------------------------------------- main

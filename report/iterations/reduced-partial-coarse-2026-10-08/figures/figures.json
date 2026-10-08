@@ -1,0 +1,194 @@
+{
+ "da-curves": {
+  "n_gold": 4,
+  "n_gold_design": 10,
+  "n_long": 149,
+  "n_long_design": 264,
+  "note": "thick lines reach the gold horizon"
+ },
+ "da-parity": {
+  "mae": {
+   "fli_threshold": 0.0451,
+   "knob": 0.0717,
+   "knob_seed": 0.0705,
+   "lightgbm": 0.0381,
+   "survnet": 0.0172
+  },
+  "n_lines": 3520
+ },
+ "edge-vs-eps": {
+  "n_pairs": 1808
+ },
+ "feature-importance": {
+  "map_share": 0.1706,
+  "n_models": 12,
+  "note": "LightGBM only: the permutation importance of the survival network is not computed",
+  "orbit_share": 0.8294,
+  "top": [
+   "lyap_slope",
+   "fli_birkhoff_s2",
+   "mf_eps",
+   "tune_diffusion",
+   "stat_rho_max_ratio"
+  ]
+ },
+ "generation-progress": {
+  "done": {
+   "coarse": 1808,
+   "gold": 4,
+   "labels": 1808,
+   "long": 149,
+   "orbits": 1808,
+   "replicas": 1164
+  },
+  "total": {
+   "coarse": 1808,
+   "gold": 10,
+   "labels": 1808,
+   "long": 264,
+   "orbits": 1808,
+   "replicas": 1808
+  }
+ },
+ "indicator-separation": {
+  "auc": {
+   "fli_birkhoff_s2": 0.9046,
+   "gali4_s2": 0.8846,
+   "lyap_slope": 0.9127,
+   "rem_h1": 0.8544,
+   "sali_s2": 0.8626,
+   "tune_diffusion": 0.8732
+  },
+  "n_lost": 36571,
+  "n_orbits": 151687,
+  "n_pairs": 160
+ },
+ "loss-times": {
+  "alive_at_label_horizon": {
+   "A": 0.5899,
+   "B": 0.5262,
+   "fresh_seeds": 0.572,
+   "new_element": 0.5714,
+   "strong_mod": 0.3163,
+   "tune_box": 0.6496
+  },
+  "n_orbits": 2386560
+ },
+ "metric-summary": {
+  "E1": {
+   "fli_threshold": {
+    "ood:fresh_seeds": 0.1624,
+    "ood:new_element": 0.1585,
+    "ood:strong_mod": 0.2582,
+    "ood:tune_box": 0.0699,
+    "test": 0.2171
+   },
+   "lightgbm": {
+    "ood:fresh_seeds": 0.0369,
+    "ood:new_element": 0.0544,
+    "ood:strong_mod": 0.1105,
+    "ood:tune_box": 0.0327,
+    "test": 0.0667
+   },
+   "survnet": {
+    "ood:fresh_seeds": 0.0306,
+    "ood:new_element": 0.042,
+    "ood:strong_mod": 0.0846,
+    "ood:tune_box": 0.0234,
+    "test": 0.0449
+   },
+   "survnet_raw": {
+    "ood:fresh_seeds": 0.0306,
+    "ood:new_element": 0.0427,
+    "ood:strong_mod": 0.0838,
+    "ood:tune_box": 0.0236,
+    "test": 0.0444
+   }
+  },
+  "E2": {
+   "fli_threshold": {
+    "ood:fresh_seeds": 0.846,
+    "ood:new_element": 0.8328,
+    "ood:strong_mod": 0.7391,
+    "ood:tune_box": 0.7388,
+    "test": 0.8162
+   },
+   "lightgbm": {
+    "ood:fresh_seeds": 0.9515,
+    "ood:new_element": 0.9226,
+    "ood:strong_mod": 0.8411,
+    "ood:tune_box": 0.9432,
+    "test": 0.908
+   },
+   "survnet": {
+    "ood:fresh_seeds": 0.9641,
+    "ood:new_element": 0.9454,
+    "ood:strong_mod": 0.8868,
+    "ood:tune_box": 0.9668,
+    "test": 0.9431
+   },
+   "survnet_raw": {
+    "ood:fresh_seeds": 0.9641,
+    "ood:new_element": 0.9455,
+    "ood:strong_mod": 0.8869,
+    "ood:tune_box": 0.9668,
+    "test": 0.9431
+   }
+  }
+ },
+ "reliability": {
+  "ece": {
+   "lightgbm": {
+    "1000000": 0.0266,
+    "14678": 0.0094,
+    "146780": 0.0283
+   },
+   "survnet": {
+    "1000000": 0.0218,
+    "14678": 0.0017,
+    "146780": 0.0148
+   },
+   "survnet_raw": {
+    "1000000": 0.0182,
+    "14678": 0.0017,
+    "146780": 0.0104
+   }
+  },
+  "n_orbits": 151687
+ },
+ "stability-maps": {
+  "note": "grey points survive the label horizon",
+  "pairs": [
+   "A0001_s0",
+   "A0125_s0",
+   "A0126_s0"
+  ]
+ },
+ "throughput": {
+  "best_plain": {
+   "n_particles": 100000,
+   "orbit_turns_per_s": 196758572.2752266,
+   "processes": 8
+  }
+ },
+ "training-curves": {
+  "best_epoch": {
+   "1": 27,
+   "2": 21,
+   "3": 13,
+   "4": 17,
+   "5": 24
+  },
+  "best_val": {
+   "1": 0.6324,
+   "2": 0.641,
+   "3": 0.64,
+   "4": 0.6504,
+   "5": 0.6454
+  },
+  "epochs": 40,
+  "final_train": 0.5702,
+  "final_val": 0.6467,
+  "members": 5
+ }
+}

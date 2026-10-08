@@ -1,0 +1,18 @@
+\section{Conclusions}\label{sec:conclusions}
+
+We built a reproducible pipeline that explores the modulated 4D H\'enon map,
+measures chaos indicators on short orbits and map features, and predicts
+orbit survival and dynamic aperture with calibrated uncertainty, extrapolated
+to $10^{7}$--$10^{9}$ turns with Nekhoroshev-type models.
+
+Of the four questions of \cref{sec:introduction}, this partial iteration
+answers the first. (1)~On survival prediction up to \cfgLabelTurns{} turns the
+survival network is ahead of LightGBM and of the FLI threshold on the test
+split (integrated Brier score 0.045, 0.067 and 0.217; concordance 0.943,
+0.908 and 0.816) and on each out-of-distribution family. (2)~The DA accuracy
+against the tracking noise, (3)~the coverage of the conformal intervals and
+(4)~the extrapolation against the tracked comparator are not evaluated yet:
+they wait for the replicas, for the long and gold labels, and for a working
+time head. There is no go/no-go verdict. The next step is to complete the
+generation, expected on 11 or 12~October 2026, and to rerun the training and
+the evaluation on the final data.

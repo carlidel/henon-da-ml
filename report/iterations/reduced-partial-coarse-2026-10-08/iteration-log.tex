@@ -1,0 +1,24 @@
+% Changes of this iteration with respect to the previous one (input by
+% template/appendices/H-iteration-log.tex).
+First iteration at production scale; changes with respect to the pipeline of
+the smoke iteration, with the commit that introduced each of them:
+\begin{itemize}
+  \item Stage~0 CPU-versus-GPU checks compare statistically instead of orbit by
+        orbit: the two contexts differ in the last bit after one turn, so
+        chaotic orbits cannot agree individually (\texttt{0d1cd31}).
+  \item Host transfer of turn-by-turn monitor data on a GPU context fixed
+        (\texttt{17ed4f6}).
+  \item Generation moved from the GPU to CPU cores: per-pair jobs track
+        \num{1320} orbits, where one CPU thread is several times faster than
+        one GPU job (\cref{sec:run-summary}).
+  \item Mirror run and merge scripts, so that a second computer works through
+        the pairs from the other end (\texttt{workflow/mirror\_run.py},
+        \texttt{workflow/mirror\_merge.py}; \texttt{e31ad69}, \texttt{cd88c04},
+        \texttt{5ceb252}).
+  \item FLI-threshold baseline: the cut search is one pass over the sorted
+        values; the previous search rescanned every orbit for every candidate
+        and did not finish at this scale. The cuts are identical
+        (\texttt{96ec78c}).
+  \item Report tools: tables accept partial results, and
+        \texttt{report/tools/make\_figures.py} renders the figures.
+\end{itemize}

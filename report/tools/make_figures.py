@@ -1,0 +1,721 @@
+#!/usr/bin/env python3
+"""Render the figures of a report iteration from a results directory.
+
+    python report/tools/make_figures.py results/<preset> report/iterations/<name> \
+        [--bench results/stage0/bench.json] [--only stability-maps da-curves ...]
+
+Writes ``<iteration>/figures/<name>.pdf`` with the names the template looks
+for (``figures/README.md`` of the iteration) plus a few status figures, and
+``<iteration>/figures/figures.json`` with the numbers quoted in the captions.
+The results directory may be incomplete: a figure whose inputs are missing is
+skipped with a message, and partial inputs (some pairs only) are plotted as
+they are, with the counts in ``figures.json``.
+
+| Figure | Inputs |
+| --- | --- |
+| ``stability-maps`` | ``pairs.parquet``, ``labels/`` |
+| ``edge-vs-eps`` | ``pairs.parquet``, ``coarse/``, ``labels/`` |
+| ``da-curves`` | ``labels/``, ``long/``, ``gold/`` |
+| ``indicator-separation`` | ``dataset/targets.parquet``, ``orbits/`` |
+| ``feature-importance`` | ``models/lightgbm/``, ``dataset/transforms.json`` |
+| ``reliability`` | ``predictions/``, ``aggregate/calibration.json``, targets |
+| ``da-parity`` | ``aggregate/angular_da.parquet`` |
+| ``timehead-curves``, ``rho-kappa`` | ``timehead/fits.parquet``, ``long/``, ``gold/`` |
+| ``generation-progress`` | file counts of every stage |
+| ``loss-times`` | ``dataset/targets.parquet`` |
+| ``training-curves`` | ``models/survnet/history.json`` or ``logs/train/survnet.log`` |
+| ``metric-summary`` | ``report/E1.json``, ``report/E2.json`` |
+| ``throughput`` | ``bench.json`` |
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+
+# ---------------------------------------------------------------- style
+# One palette for every figure. Categorical colours are assigned to entities
+# in a fixed order (a family or a model keeps its colour in every figure);
+# magnitudes use one blue ramp, light to dark.
+SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
+BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN = "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"
+FAMILY_COLOR = {"A": BLUE, "B": ORANGE, "tune_box": AQUA, "strong_mod": YELLOW,
+                "fresh_seeds": MAGENTA, "new_element": GREEN}
+FAMILY_NAME = {"A": "A (single map)", "B": "B (chain)", "tune_box": "OOD: tune box",
+               "strong_mod": "OOD: strong modulation", "fresh_seeds": "OOD: fresh seeds",
+               "new_element": "OOD: new element"}
+MODEL_COLOR = {"survnet": BLUE, "lightgbm": ORANGE, "fli_threshold": AQUA, "knob": YELLOW,
+               "knob_seed": MAGENTA, "survnet_raw": GREEN}
+MODEL_NAME = {"survnet": "Survival net", "survnet_raw": "Survival net (raw)", "lightgbm": "LightGBM",
+              "fli_threshold": "FLI threshold", "knob": "Knob regressor",
+              "knob_seed": "Knob regressor + seed"}
+GROUPS = ["test", "ood:tune_box", "ood:strong_mod", "ood:fresh_seeds", "ood:new_element"]
+GROUP_NAME = {"test": "Test", "ood:tune_box": "Tune box", "ood:strong_mod": "Strong mod.",
+              "ood:fresh_seeds": "Fresh seeds", "ood:new_element": "New element"}
+SEQ = LinearSegmentedColormap.from_list(
+    "seq_blue", ["#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"])
+WIDTH = 6.3  # inches: the text width of the report
+
+plt.rcParams.update({
+    "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+    "font.size": 8.5, "axes.titlesize": 9, "axes.labelsize": 8.5, "legend.fontsize": 8,
+    "xtick.labelsize": 8, "ytick.labelsize": 8, "text.color": INK, "axes.labelcolor": INK2,
+    "axes.titlecolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
+    "xtick.labelcolor": INK2, "ytick.labelcolor": INK2,
+    "axes.edgecolor": AXIS, "axes.linewidth": 0.8, "axes.grid": True, "grid.color": GRID,
+    "grid.linewidth": 0.6, "axes.axisbelow": True, "axes.spines.top": False,
+    "axes.spines.right": False, "lines.linewidth": 1.5, "lines.solid_capstyle": "round",
+    "legend.frameon": False, "figure.dpi": 150, "savefig.dpi": 300, "pdf.fonttype": 42,
+    "axes.titlelocation": "left",
+})
+
+
+class Skip(Exception):
+    """A figure cannot be drawn from what the results directory holds."""
+
+
+def need(path: Path) -> Path:
+    if not path.exists() or (path.is_dir() and not any(path.iterdir())):
+        raise Skip(f"missing {path.name}")
+    return path
+
+
+def family_key(row) -> str:
+    return row["ood_family"] if row["ood_family"] else row["family"]
+
+
+def legend_handles(mapping: dict, names: dict, keys, marker="o"):
+    from matplotlib.lines import Line2D
+
+    return [Line2D([], [], marker=marker, ls="" if marker else "-", color=mapping[k], markersize=5,
+                   markeredgecolor=SURFACE, markeredgewidth=0.6, label=names.get(k, k)) for k in keys]
+
+
+def bottom_legend(fig, handles, labels=None, ncol=3, space=0.2):
+    """Legend in its own band under the axes (never over the data or the axis titles)."""
+    fig.tight_layout()
+    fig.subplots_adjust(bottom=fig.subplotpars.bottom + space)
+    kw = dict(loc="lower center", ncol=ncol, bbox_to_anchor=(0.5, 0.0))
+    if labels is None:
+        fig.legend(handles=handles, **kw)
+    else:
+        fig.legend(handles, labels, **kw)
+
+
+def log_turn_ticks(ax, axis="x", lo=3, hi=9):
+    ticks = list(range(lo, hi + 1))
+    getattr(ax, f"set_{axis}ticks")(ticks)
+    getattr(ax, f"set_{axis}ticklabels")([rf"$10^{{{t}}}$" for t in ticks])
+
+
+# ---------------------------------------------------------------- readers
+class Results:
+    def __init__(self, root: Path):
+        self.root = root
+        self._cache = {}
+
+    def pairs(self) -> pd.DataFrame:
+        if "pairs" not in self._cache:
+            p = pd.read_parquet(need(self.root / "pairs.parquet"))
+            p["fam"] = [family_key(r) for _, r in p[["family", "ood_family"]].iterrows()]
+            self._cache["pairs"] = p
+        return self._cache["pairs"]
+
+    def npz(self, stage: str, pair: str):
+        f = self.root / stage / f"{pair}.npz"
+        return np.load(f, allow_pickle=False) if f.exists() else None
+
+    def have(self, stage: str, ext="npz") -> set[str]:
+        d = self.root / stage
+        return {f.name[: -len(ext) - 1] for f in d.glob(f"*.{ext}")} if d.is_dir() else set()
+
+    def targets(self) -> pd.DataFrame:
+        if "targets" not in self._cache:
+            self._cache["targets"] = pd.read_parquet(need(self.root / "dataset" / "targets.parquet"))
+        return self._cache["targets"]
+
+    def transforms(self) -> dict:
+        return json.loads(need(self.root / "dataset" / "transforms.json").read_text())
+
+    def da_curve(self, pair: str):
+        """Tracked pair DA(N) joined over labels, long and gold: (turns, da, last stage)."""
+        turns, da, last = [], [], None
+        for stage in ("labels", "long", "gold"):
+            d = self.npz(stage, pair)
+            if d is None:
+                continue
+            t, v = np.asarray(d["da_turns"], float), np.asarray(d["da_pair"], float)
+            keep = t > (turns[-1] if turns else 0)
+            turns += list(t[keep])
+            da += list(v[keep])
+            last = stage
+        return np.array(turns), np.array(da), last
+
+
+# ---------------------------------------------------------------- figures
+def fig_stability_maps(res: Results, out: dict):
+    """Loss turn over the (x, y) grid of the band, three pairs at increasing epsilon."""
+    p = res.pairs()
+    have = res.have("labels")
+    base = p[(p.fam == "A") & p.pair_id.isin(have)]
+    if base.empty:
+        raise Skip("no labels of family A")
+    chosen = [base.iloc[(base.eps - e).abs().argmin()] for e in (0.0, 16.0, 64.0)]
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.45), sharex=True, sharey=True)
+    horizon = None
+    for ax, row in zip(axes, chosen):
+        d = res.npz("labels", row.pair_id)
+        horizon = int(d["horizon"])
+        lost = np.asarray(d["lost_turn"], float)
+        alive = lost < 0
+        x, y = np.asarray(d["grid_x0"]), np.asarray(d["grid_y0"])
+        sc = ax.scatter(x[~alive], y[~alive], c=np.log10(np.maximum(lost[~alive], 1)), s=3.2,
+                        cmap=SEQ, vmin=1, vmax=np.log10(horizon), linewidths=0, rasterized=True)
+        ax.scatter(x[alive], y[alive], c=GRID, s=3.2, linewidths=0, rasterized=True)
+        ax.set_title(rf"{row.pair_id}, $\varepsilon$ = {row.eps:.1f}")
+        ax.set_aspect("equal")
+        ax.set_xlabel("$x_0$")
+        ax.grid(False)
+    axes[0].set_ylabel("$y_0$")
+    cb = fig.colorbar(sc, ax=axes, fraction=0.025, pad=0.02)
+    cb.set_label("loss turn")
+    cb.set_ticks(range(1, int(np.log10(horizon)) + 1))
+    cb.set_ticklabels([rf"$10^{{{t}}}$" for t in range(1, int(np.log10(horizon)) + 1)])
+    cb.outline.set_visible(False)
+    out["pairs"] = [r.pair_id for r in chosen]
+    out["note"] = "grey points survive the label horizon"
+    return fig
+
+
+def fig_edge_vs_eps(res: Results, out: dict):
+    """Coarse edge and tracked DA at the label horizon against the modulation amplitude."""
+    p = res.pairs()
+    rows = []
+    for r in p.itertuples():
+        c, lab = res.npz("coarse", r.pair_id), res.npz("labels", r.pair_id)
+        if c is None or lab is None:
+            continue
+        rows.append((r.fam, r.eps, float(np.nanmean(c["r_edge"])), float(lab["da_pair"][-1])))
+    if not rows:
+        raise Skip("no pair with coarse and labels")
+    d = pd.DataFrame(rows, columns=["fam", "eps", "edge", "da"])
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.7), sharex=True, sharey=True)
+    fams = [f for f in FAMILY_COLOR if (d.fam == f).any()]
+    for ax, col, title in zip(axes, ("edge", "da"), ("Coarse edge $r_e$ (mean over angles)",
+                                                    "Tracked pair DA at the label horizon")):
+        for f in fams:
+            s = d[d.fam == f]
+            ax.scatter(s.eps, s[col], s=7, color=FAMILY_COLOR[f], edgecolors=SURFACE, linewidths=0.25,
+                       alpha=0.85, rasterized=True)
+        ax.set_xscale("symlog", linthresh=1.0)
+        ax.set_xticks([0, 1, 10, 100])
+        ax.set_xticklabels(["0", "1", "10", "100"])
+        ax.set_xlabel(r"modulation amplitude $\varepsilon$")
+        ax.set_title(title)
+    axes[0].set_ylabel("radius (normalised)")
+    bottom_legend(fig, legend_handles(FAMILY_COLOR, FAMILY_NAME, fams))
+    out["n_pairs"] = len(d)
+    return fig
+
+
+def fig_da_curves(res: Results, out: dict):
+    """Tracked pair DA(N) of the pairs with long labels, relative to DA at 10^4 turns."""
+    p = res.pairs()
+    long_pairs = p[p["long"] & p.pair_id.isin(res.have("long"))]
+    if long_pairs.empty:
+        raise Skip("no long labels yet")
+    gold = res.have("gold")
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.8), sharex=True)
+    n_gold = 0
+    fams = [f for f in FAMILY_COLOR if (long_pairs.fam == f).any()]
+    for r in long_pairs.itertuples():
+        t, da, _ = res.da_curve(r.pair_id)
+        ok = da > 0
+        if ok.sum() < 3:
+            continue
+        ref = np.interp(4.0, np.log10(t[ok]), da[ok])
+        is_gold = r.pair_id in gold
+        n_gold += is_gold
+        kw = dict(color=FAMILY_COLOR[r.fam], lw=1.6 if is_gold else 0.6, alpha=1.0 if is_gold else 0.35,
+                  zorder=3 if is_gold else 2)
+        axes[0].plot(np.log10(t[ok]), da[ok], **kw)
+        axes[1].plot(np.log10(t[ok]), da[ok] / ref, **kw)
+    axes[0].set_title("Pair DA")
+    axes[0].set_ylabel("DA (normalised)")
+    axes[1].set_title(r"Pair DA relative to DA($10^4$)")
+    for ax in axes:
+        ax.set_xlabel("turns $N$")
+        log_turn_ticks(ax, lo=3, hi=9)
+        ax.set_xlim(3, 9.05)
+    bottom_legend(fig, legend_handles(FAMILY_COLOR, FAMILY_NAME, fams, marker=None))
+    out.update(n_long=int(len(long_pairs)), n_long_design=int(p["long"].sum()), n_gold=int(n_gold),
+               n_gold_design=int(p["gold"].sum()), note="thick lines reach the gold horizon")
+    return fig
+
+
+INDICATORS = [("fli_birkhoff_s{last}", "Birkhoff FLI", True), ("sali_s{last}", "SALI", True),
+              ("gali4_s{last}", r"GALI$_4$", True), ("rem_h{lastrem}", "REM", True),
+              ("tune_diffusion", "log$_{10}$ tune diffusion", False),
+              ("lyap_slope", "Lyapunov slope", True)]
+
+
+def _auc(score: np.ndarray, positive: np.ndarray) -> float:
+    """Area under the ROC curve of ``score`` for the class ``positive`` (ties averaged)."""
+    from scipy.stats import rankdata
+
+    ok = np.isfinite(score)
+    score, positive = score[ok], positive[ok]
+    n1, n0 = int(positive.sum()), int((~positive).sum())
+    if n1 == 0 or n0 == 0:
+        return float("nan")
+    r = rankdata(score)
+    return float((r[positive].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
+
+
+def fig_indicator_separation(res: Results, out: dict, max_pairs=160):
+    """Indicators at the feature horizon for test orbits lost before / alive at the label horizon."""
+    t = res.targets()
+    t = t[(t.split == "test") & ~t.early_lost]
+    pairs = sorted(set(t.pair_id) & res.have("orbits", "parquet"))[:max_pairs]
+    if not pairs:
+        raise Skip("no orbits of the test split")
+    first = pd.read_parquet(res.root / "orbits" / f"{pairs[0]}.parquet")
+    last = max(int(m.group(1)) for c in first.columns if (m := re.fullmatch(r"fli_s(\d+)", c)))
+    lastrem = max(int(m.group(1)) for c in first.columns if (m := re.fullmatch(r"rem_h(\d+)", c)))
+    specs = [(c.format(last=last, lastrem=lastrem), name, lg) for c, name, lg in INDICATORS]
+    cols = ["pair_id", "orbit_index"] + [c for c, _, _ in specs if c in first.columns]
+    orb = pd.concat([pd.read_parquet(res.root / "orbits" / f"{pid}.parquet", columns=cols)
+                     for pid in pairs])
+    d = orb.merge(t[["pair_id", "orbit_index", "event"]], on=["pair_id", "orbit_index"])
+    lost = d.event.to_numpy(bool)
+    fig, axes = plt.subplots(2, 3, figsize=(WIDTH, 3.9))
+    out["auc"] = {}
+    for ax, (col, name, use_log) in zip(axes.ravel(), specs):
+        if col not in d:
+            ax.set_visible(False)
+            continue
+        v = d[col].to_numpy(float)
+        if use_log:
+            v = np.log10(np.where(v > 0, v, np.nan))
+        ok = np.isfinite(v)
+        lo, hi = np.nanquantile(v[ok], [0.002, 0.998])
+        bins = np.linspace(lo, hi, 60)
+        for mask, color, label in ((~lost, BLUE, "alive"), (lost, ORANGE, "lost")):
+            ax.hist(v[ok & mask], bins=bins, density=True, histtype="stepfilled", color=color, alpha=0.12)
+            ax.hist(v[ok & mask], bins=bins, density=True, histtype="step", color=color, lw=1.3,
+                    label=label)
+        auc = _auc(v, lost)
+        auc = max(auc, 1 - auc)
+        out["auc"][col] = round(auc, 4)
+        ax.set_title(name)
+        ax.set_title(f"AUC {auc:.3f}", loc="right", color=INK2, fontsize=8)
+        ax.set_xlabel("log$_{10}$ value" if use_log else "value")
+        ax.set_yticks([])
+        ax.grid(False)
+    h, lab = axes[0, 0].get_legend_handles_labels()
+    bottom_legend(fig, h, [f"{x} at the label horizon" for x in lab], ncol=2, space=0.09)
+    out.update(n_orbits=int(len(d)), n_pairs=len(pairs), n_lost=int(lost.sum()))
+    return fig
+
+
+def fig_feature_importance(res: Results, out: dict, top=20):
+    """Gain importance of the LightGBM baseline, summed over the horizons."""
+    import lightgbm as lgb
+
+    files = sorted(need(res.root / "models" / "lightgbm").glob("horizon*.txt"))
+    if not files:
+        raise Skip("no LightGBM model files")
+    spec = res.transforms()
+    gain = None
+    for f in files:
+        g = lgb.Booster(model_file=str(f)).feature_importance("gain").astype(float)
+        gain = g if gain is None else gain + g
+    names = (list(spec["orbit"]["columns"]) + [f"{c} (missing)" for c in spec["orbit"]["mask_columns"]]
+             + list(spec["map"]["columns"]) + [f"{c} (missing)" for c in spec["map"]["mask_columns"]])
+    if len(names) != len(gain):
+        names = [f"feature {i}" for i in range(len(gain))]
+    n_orbit = len(spec["orbit"]["columns"]) + len(spec["orbit"]["mask_columns"])
+    share = gain / gain.sum()
+    order = np.argsort(share)[::-1][:top][::-1]
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.8, 3.9))
+    colors = [BLUE if i < n_orbit else ORANGE for i in order]
+    ax.barh(range(len(order)), share[order], height=0.62, color=colors)
+    ax.set_yticks(range(len(order)))
+    ax.set_yticklabels([names[i] for i in order])
+    ax.set_xlabel("share of total gain (all horizons)")
+    ax.grid(axis="y", visible=False)
+    from matplotlib.patches import Patch
+
+    ax.legend(handles=[Patch(color=BLUE, label="orbit feature"), Patch(color=ORANGE, label="map feature")],
+              loc="lower right")
+    out.update(n_models=len(files), orbit_share=round(float(share[:n_orbit].sum()), 4),
+               map_share=round(float(share[n_orbit:].sum()), 4),
+               top=[names[i] for i in order[::-1][:5]],
+               note="LightGBM only: the permutation importance of the survival network is not computed")
+    fig.tight_layout()
+    return fig
+
+
+def _test_predictions(res: Results, model: str) -> pd.DataFrame:
+    pred = pd.read_parquet(need(res.root / "predictions" / f"{model}.parquet"))
+    t = res.targets()
+    t = t[(t.split == "test") & ~t.early_lost]
+    surv = [c for c in t.columns if re.fullmatch(r"surv_\d+", c)]
+    return pred.merge(t[["pair_id", "angle_index", "radius_index"] + surv],
+                      on=["pair_id", "angle_index", "radius_index"])
+
+
+def fig_reliability(res: Results, out: dict, n_bins=15):
+    """Predicted against observed survival on the test split at three horizons."""
+    spec = res.transforms()
+    horizons = spec["horizons"]
+    ks = [0, len(horizons) // 2, len(horizons) - 1]
+    series = {}
+    raw = _test_predictions(res, "survnet")
+    series["survnet_raw"] = raw
+    cal_file = res.root / "aggregate" / "calibration.json"
+    if cal_file.exists():
+        try:
+            from henonda.evaluate import calibrated_orbit_predictions
+
+            temps = json.loads(cal_file.read_text())["temperatures"]
+            cal = calibrated_orbit_predictions(raw, temps)
+            for k in range(len(horizons)):
+                cal[f"surv_{k}"] = raw[f"surv_{k}"].to_numpy()
+            series["survnet"] = cal
+        except Exception as exc:  # the calibrated curve is optional
+            out["calibration_error"] = str(exc)
+    if (res.root / "predictions" / "lightgbm.parquet").exists():
+        series["lightgbm"] = _test_predictions(res, "lightgbm")
+    fig, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.6), sharex=True, sharey=True)
+    out["ece"] = {}
+    edges = np.linspace(0, 1, n_bins + 1)
+    for ax, k in zip(axes, ks):
+        ax.plot([0, 1], [0, 1], color=AXIS, lw=0.8, zorder=1)
+        for name, d in series.items():
+            s, y = d[f"s_{k}"].to_numpy(float), d[f"surv_{k}"].to_numpy(float)
+            idx = np.clip(np.digitize(s, edges) - 1, 0, n_bins - 1)
+            cnt = np.bincount(idx, minlength=n_bins)
+            ok = cnt > 0
+            mp = np.bincount(idx, weights=s, minlength=n_bins)[ok] / cnt[ok]
+            mo = np.bincount(idx, weights=y, minlength=n_bins)[ok] / cnt[ok]
+            ax.plot(mp, mo, color=MODEL_COLOR[name], marker="o", ms=3.2, markeredgecolor=SURFACE,
+                    markeredgewidth=0.5, lw=1.3, label=MODEL_NAME[name])
+            out["ece"].setdefault(name, {})[str(horizons[k])] = round(
+                float(np.sum(cnt[ok] * np.abs(mp - mo)) / cnt.sum()), 4)
+        ax.set_title(f"$t_k$ = {horizons[k]:,} turns".replace(",", "\u2009"))
+        ax.set_xlabel("predicted survival")
+        ax.set_aspect("equal")
+    axes[0].set_ylabel("observed survival")
+    h, lab = axes[0].get_legend_handles_labels()
+    bottom_legend(fig, h[1:] if len(h) > len(series) else h, lab[1:] if len(lab) > len(series) else lab,
+                  space=0.14)
+    out["n_orbits"] = int(len(raw))
+    return fig
+
+
+def fig_da_parity(res: Results, out: dict):
+    """Predicted against tracked angular DA at the label horizon (test split)."""
+    a = pd.read_parquet(need(res.root / "aggregate" / "angular_da.parquet"))
+    a = a[a.split == "test"]
+    last = max(int(m.group(1)) for c in a.columns if (m := re.fullmatch(r"da_(\d+)", c)))
+    col = f"da_{last}"
+    tr = a[a.model == "tracked"].set_index(["pair_id", "angle_index"])[col]
+    models = [m for m in ("survnet", "lightgbm", "fli_threshold", "knob", "knob_seed")
+              if (a.model == m).any()]
+    if tr.empty or not models:
+        raise Skip("no test predictions")
+    fig, axes = plt.subplots(1, len(models), figsize=(WIDTH, 1.75), sharex=True, sharey=True)
+    lo, hi = float(tr.min()), float(tr.max())
+    pad = 0.05 * (hi - lo)
+    out["mae"] = {}
+    for ax, m in zip(np.atleast_1d(axes), models):
+        pr = a[a.model == m].set_index(["pair_id", "angle_index"])[col].reindex(tr.index)
+        ok = np.isfinite(pr.to_numpy()) & np.isfinite(tr.to_numpy())
+        ax.plot([lo - pad, hi + pad], [lo - pad, hi + pad], color=AXIS, lw=0.8, zorder=1)
+        ax.scatter(tr.to_numpy()[ok], pr.to_numpy()[ok], s=1.6, color=MODEL_COLOR[m], alpha=0.35,
+                   linewidths=0, rasterized=True)
+        mae = float(np.mean(np.abs(pr.to_numpy()[ok] - tr.to_numpy()[ok])))
+        out["mae"][m] = round(mae, 4)
+        ax.set_title(MODEL_NAME[m], fontsize=8)
+        ax.text(0.04, 0.96, f"MAE {mae:.3f}", transform=ax.transAxes, va="top", color=INK2, fontsize=7.5)
+        ax.set_xlim(lo - pad, hi + pad)
+        ax.set_ylim(lo - pad, hi + pad)
+        ax.set_aspect("equal")
+        ax.set_xlabel("tracked DA")
+    np.atleast_1d(axes)[0].set_ylabel("predicted DA")
+    out["n_lines"] = int(len(tr))
+    fig.tight_layout(w_pad=0.4)
+    return fig
+
+
+def _fits(res: Results) -> pd.DataFrame:
+    return pd.read_parquet(need(res.root / "timehead" / "fits.parquet"))
+
+
+def fig_timehead_curves(res: Results, out: dict, n_show=4):
+    """Time-head posterior bands against the tracked DA of pairs with long labels."""
+    fits = _fits(res)
+    cand = [pid for pid in fits.pair_id.unique() if pid in res.have("long")]
+    if not cand:
+        raise Skip("no fitted pair with long labels")
+    cand = sorted(cand, key=lambda x: (x not in res.have("gold"), x))[:n_show]
+    tcols = sorted((c for c in fits.columns if c.startswith("target_turn_")),
+                   key=lambda c: int(c.rsplit("_", 1)[1]))
+    fig, axes = plt.subplots(1, len(cand), figsize=(WIDTH, 2.4), sharey=False)
+    styles = {("model2", "model"): (BLUE, "Model 2, predicted DA"),
+              ("model4", "model"): (ORANGE, "Model 4, predicted DA"),
+              ("model2", "comparator"): (AQUA, "Model 2, tracked DA"),
+              ("model4", "comparator"): (YELLOW, "Model 4, tracked DA")}
+    for ax, pid in zip(np.atleast_1d(axes), cand):
+        t, da, _ = res.da_curve(pid)
+        ax.plot(np.log10(t), da, color=INK, lw=1.2, label="tracked", zorder=4)
+        for (dm, meth), (color, label) in styles.items():
+            row = fits[(fits.pair_id == pid) & (fits.da_model == dm) & (fits.method == meth)]
+            if row.empty:
+                continue
+            row = row.iloc[0]
+            tt = np.log10([row[c] for c in tcols])
+            j = [int(c.rsplit("_", 1)[1]) for c in tcols]
+            ax.fill_between(tt, [row[f"da_q05_{i}"] for i in j], [row[f"da_q95_{i}"] for i in j],
+                            color=color, alpha=0.12, lw=0)
+            ax.plot(tt, [row[f"da_q50_{i}"] for i in j], color=color, marker="o", ms=3, lw=1.2,
+                    markeredgecolor=SURFACE, markeredgewidth=0.5, label=label)
+        ax.set_title(pid)
+        ax.set_xlabel("turns $N$")
+        log_turn_ticks(ax, lo=4, hi=9)
+    np.atleast_1d(axes)[0].set_ylabel("pair DA")
+    h, lab = np.atleast_1d(axes)[0].get_legend_handles_labels()
+    bottom_legend(fig, h, lab)
+    out["pairs"] = cand
+    return fig
+
+
+def fig_rho_kappa(res: Results, out: dict):
+    """Posterior medians of rho* and kappa against the modulation amplitude."""
+    fits = _fits(res)
+    fits = fits[fits.method == "model"].merge(res.pairs()[["pair_id", "eps", "fam"]], on="pair_id")
+    if fits.empty:
+        raise Skip("no model fits")
+    fig, axes = plt.subplots(2, 2, figsize=(WIDTH, 4.2), sharex=True)
+    fams = [f for f in FAMILY_COLOR if (fits.fam == f).any()]
+    for j, dm in enumerate(("model2", "model4")):
+        d = fits[fits.da_model == dm]
+        for i, (col, name) in enumerate((("rho_median", r"$\rho_*$"), ("kappa_median", r"$\kappa$"))):
+            ax = axes[i, j]
+            for f in fams:
+                s = d[d.fam == f]
+                ax.scatter(s.eps, s[col], s=8, color=FAMILY_COLOR[f], edgecolors=SURFACE, linewidths=0.3)
+            ax.set_xscale("symlog", linthresh=1.0)
+            ax.set_xticks([0, 1, 10, 100])
+            ax.set_xticklabels(["0", "1", "10", "100"])
+            ax.set_title(f"{name}, Model {dm[-1]}")
+            if i == 1:
+                ax.set_xlabel(r"modulation amplitude $\varepsilon$")
+    bottom_legend(fig, legend_handles(FAMILY_COLOR, FAMILY_NAME, fams), space=0.1)
+    out["n_fits"] = int(len(fits))
+    return fig
+
+
+def fig_generation_progress(res: Results, out: dict):
+    """Files present per generation stage against the number the design asks for."""
+    p = res.pairs()
+    n = len(p)
+    stages = [("coarse", "npz", n), ("orbits", "parquet", n), ("labels", "npz", n),
+              ("replicas", "npz", n), ("long", "npz", int(p["long"].sum())),
+              ("gold", "npz", int(p["gold"].sum()))]
+    done = [len(res.have(s, ext)) for s, ext, _ in stages]
+    total = [t for _, _, t in stages]
+    frac = [d / t if t else 0 for d, t in zip(done, total)]
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.72, 2.3))
+    y = np.arange(len(stages))[::-1]
+    ax.barh(y, [1] * len(stages), height=0.5, color=GRID)
+    ax.barh(y, frac, height=0.5, color=BLUE)
+    for yi, d, t, f in zip(y, done, total, frac):
+        ax.text(1.02, yi, f"{d:,} / {t:,}".replace(",", " "), va="center", color=INK2)
+    ax.set_yticks(y)
+    ax.set_yticklabels([s for s, _, _ in stages])
+    ax.set_xlim(0, 1.0)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0])
+    ax.set_xticklabels(["0", "25 %", "50 %", "75 %", "100 %"])
+    ax.set_xlabel("pairs done")
+    ax.grid(axis="y", visible=False)
+    ax.spines["left"].set_visible(False)
+    out["done"] = {s: d for (s, _, _), d in zip(stages, done)}
+    out["total"] = {s: t for (s, _, t) in stages}
+    fig.tight_layout()
+    return fig
+
+
+def fig_loss_times(res: Results, out: dict):
+    """Fraction of band orbits still alive against turns, per family (all splits)."""
+    t = res.targets()
+    p = res.pairs()[["pair_id", "fam"]]
+    d = t[["pair_id", "lost_turn"]].merge(p, on="pair_id")
+    grid = np.logspace(2, 6, 81)
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.72, 2.8))
+    fams = [f for f in FAMILY_COLOR if (d.fam == f).any()]
+    out["alive_at_label_horizon"] = {}
+    for f in fams:
+        lt = d.lost_turn[d.fam == f].to_numpy(float)
+        lt = np.where(lt < 0, np.inf, lt)
+        alive = [(lt >= g).mean() for g in grid]
+        ax.plot(np.log10(grid), alive, color=FAMILY_COLOR[f], label=FAMILY_NAME[f])
+        out["alive_at_label_horizon"][f] = round(float(np.isinf(lt).mean()), 4)
+    feature_turns = res.transforms()["feature_turns"]
+    ax.axvline(np.log10(feature_turns), color=AXIS, lw=0.8)
+    ax.text(np.log10(feature_turns) + 0.04, 0.03, "feature horizon", color=MUTED, fontsize=7.5,
+            transform=ax.get_xaxis_transform())
+    ax.set_xlabel("turns $N$")
+    ax.set_ylabel("fraction of band orbits alive")
+    log_turn_ticks(ax, lo=2, hi=6)
+    ax.set_ylim(0, 1)
+    ax.legend(loc="upper right", bbox_to_anchor=(1.62, 1.0))
+    out["n_orbits"] = int(len(d))
+    return fig
+
+
+def fig_training_curves(res: Results, out: dict):
+    """Training and validation loss of every member of the survival-network ensemble."""
+    log = need(res.root / "logs" / "train" / "survnet.log")
+    pat = re.compile(r"member (\d+)/\d+: epoch (\d+)/\d+ train ([\d.]+) val ([\d.]+)")
+    rows = [(int(m[1]), int(m[2]), float(m[3]), float(m[4])) for line in log.read_text().splitlines()
+            if (m := pat.search(line))]
+    if not rows:
+        raise Skip("no epoch lines in the survival-network log")
+    d = pd.DataFrame(rows, columns=["member", "epoch", "train", "val"])
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.72, 2.7))
+    for k, g in d.groupby("member"):
+        ax.plot(g.epoch, g.train, color=BLUE, lw=1.0, alpha=0.8, label="training" if k == 1 else None)
+        ax.plot(g.epoch, g.val, color=ORANGE, lw=1.0, alpha=0.8, label="validation" if k == 1 else None)
+    ax.set_xlabel("epoch")
+    ax.set_ylabel("loss (negative log-likelihood)")
+    ax.legend(loc="upper right")
+    best = d.loc[d.groupby("member").val.idxmin()]
+    out.update(members=int(d.member.nunique()), epochs=int(d.epoch.max()),
+               best_val={int(r.member): round(float(r.val), 4) for r in best.itertuples()},
+               best_epoch={int(r.member): int(r.epoch) for r in best.itertuples()},
+               final_train=round(float(d[d.epoch == d.epoch.max()].train.mean()), 4),
+               final_val=round(float(d[d.epoch == d.epoch.max()].val.mean()), 4))
+    fig.tight_layout()
+    return fig
+
+
+def fig_metric_summary(res: Results, out: dict):
+    """E1 (integrated Brier score) and E2 (concordance) per model and group."""
+    tables = {}
+    for key, col in (("E1", "ibs"), ("E2", "c_td")):
+        f = res.root / "report" / f"{key}.json"
+        if f.exists():
+            tables[key] = (pd.DataFrame(json.loads(f.read_text())["records"]), col)
+    if not tables:
+        raise Skip("no E1/E2 experiment files")
+    fig, axes = plt.subplots(1, len(tables), figsize=(WIDTH, 2.6))
+    titles = {"E1": "E1: integrated Brier score (lower is better)",
+              "E2": "E2: time-dependent concordance (higher is better)"}
+    models = ["fli_threshold", "lightgbm", "survnet"]
+    for ax, (key, (d, col)) in zip(np.atleast_1d(axes), tables.items()):
+        groups = [g for g in GROUPS if (d.group == g).any()]
+        for m in models:
+            s = d[d.model == m].set_index("group").reindex(groups)
+            ax.plot(range(len(groups)), s[col], color=MODEL_COLOR[m], marker="o", ms=6,
+                    markeredgecolor=SURFACE, markeredgewidth=0.9, ls="", label=MODEL_NAME[m])
+        ax.set_xticks(range(len(groups)))
+        ax.set_xticklabels([GROUP_NAME[g] for g in groups], rotation=25, ha="right")
+        ax.set_title(titles[key], fontsize=8.5)
+        ax.grid(axis="x", visible=False)
+        out[key] = {m: {g: round(float(v), 4) for g, v in
+                        d[d.model == m].set_index("group")[col].items()} for m in d.model.unique()}
+    h, lab = np.atleast_1d(axes)[0].get_legend_handles_labels()
+    bottom_legend(fig, h, lab, space=0.1)
+    return fig
+
+
+def fig_throughput(res: Results, out: dict, bench: Path | None = None):
+    """Stage 0 throughput of plain tracking against the particles per process."""
+    f = bench if bench and bench.exists() else res.root / "bench.json"
+    b = json.loads(need(f).read_text())
+    d = pd.DataFrame(b["rows"])
+    d = d[d["mode"] == "plain"]
+    fig, ax = plt.subplots(figsize=(WIDTH * 0.72, 2.7))
+    procs = sorted(d.processes.unique())
+    shades = [SEQ(x) for x in np.linspace(0.25, 1.0, len(procs))]
+    for pr, color in zip(procs, shades):
+        s = d[d.processes == pr].sort_values("n_particles")
+        ax.plot(s.n_particles, s.orbit_turns_per_s, color=color, marker="o", ms=4.5,
+                markeredgecolor=SURFACE, markeredgewidth=0.6, label=f"{pr} process" + ("es" if pr > 1 else ""))
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("particles per process")
+    ax.set_ylabel("orbit-turns per second (all processes)")
+    ax.legend(title=f"context: {b.get('context', '?')}", loc="lower right")
+    out["best_plain"] = b["best"]["plain"]
+    fig.tight_layout()
+    return fig
+
+
+FIGURES = {
+    "generation-progress": fig_generation_progress,
+    "stability-maps": fig_stability_maps,
+    "edge-vs-eps": fig_edge_vs_eps,
+    "da-curves": fig_da_curves,
+    "loss-times": fig_loss_times,
+    "indicator-separation": fig_indicator_separation,
+    "feature-importance": fig_feature_importance,
+    "training-curves": fig_training_curves,
+    "reliability": fig_reliability,
+    "da-parity": fig_da_parity,
+    "metric-summary": fig_metric_summary,
+    "timehead-curves": fig_timehead_curves,
+    "rho-kappa": fig_rho_kappa,
+    "throughput": fig_throughput,
+}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("results", type=Path, help="results/<preset> directory (may be incomplete)")
+    ap.add_argument("iteration", type=Path, help="report/iterations/<name> directory")
+    ap.add_argument("--bench", type=Path, help="bench.json of Stage 0")
+    ap.add_argument("--only", nargs="+", choices=sorted(FIGURES), help="draw these figures only")
+    ap.add_argument("--png", action="store_true", help="also write PNG copies (for a quick look)")
+    args = ap.parse_args(argv)
+    if not args.results.is_dir():
+        sys.exit(f"no results directory {args.results}")
+    out_dir = args.iteration / "figures"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meta_file = out_dir / "figures.json"
+    meta = json.loads(meta_file.read_text()) if meta_file.exists() else {}
+    res = Results(args.results)
+    for name in args.only or FIGURES:
+        info = {}
+        try:
+            fig = (FIGURES[name](res, info, args.bench) if name == "throughput"
+                   else FIGURES[name](res, info))
+        except Skip as exc:
+            print(f"skipped {name}: {exc}")
+            meta.pop(name, None)
+            continue
+        fig.savefig(out_dir / f"{name}.pdf", bbox_inches="tight")
+        if args.png:
+            fig.savefig(out_dir / f"{name}.png", bbox_inches="tight", dpi=130)
+        plt.close(fig)
+        meta[name] = info
+        print(f"wrote {name}")
+    meta_file.write_text(json.dumps(meta, indent=1, sort_keys=True, default=str) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
