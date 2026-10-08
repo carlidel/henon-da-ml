@@ -59,6 +59,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--config", required=True, help="preset YAML, e.g. configs/reduced.yaml")
     ap.add_argument("--dry-run", action="store_true", help="list what would be merged")
+    ap.add_argument("--mirror-root", default=str(MIRROR),
+                    help="folder holding <preset>/ of the mirror run (default: results-mirrored); "
+                         "use a copy made with rsync when the folder synchronisation lags")
     args = ap.parse_args()
 
     from henonda.config import load_config
@@ -67,7 +70,7 @@ def main() -> int:
 
     cfg = load_config(Path(args.config).resolve())
     primary = REPO / cfg.results_dir
-    mirror = MIRROR / cfg.name
+    mirror = Path(args.mirror_root).resolve() / cfg.name
     if not args.dry_run and primary_snakemake_running():
         print("a primary Snakemake is running on this computer: stop it before merging")
         return 1
