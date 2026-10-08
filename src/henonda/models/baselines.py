@@ -37,13 +37,24 @@ def fit_fli_threshold(fli: np.ndarray, surv: np.ndarray) -> np.ndarray:
     fli (N,), surv (N, K) 0/1 -> thresholds (K,).
     """
     f = np.where(np.isfinite(fli), fli, np.inf)
-    cands = np.unique(f[np.isfinite(f)])
+    finite = np.isfinite(f)
+    cands, inverse = np.unique(f[finite], return_inverse=True)
     mids = np.concatenate([[-np.inf], 0.5 * (cands[1:] + cands[:-1]), [np.inf]])
+    if len(cands) == 0:  # no finite FLI: every cut predicts "lost"
+        return np.full(surv.shape[1], mids[0])
     out = []
     for k in range(surv.shape[1]):
         y = surv[:, k]
-        scores = [_balanced_accuracy((f < c).astype(int), y) for c in mids]
-        out.append(mids[int(np.argmax(scores))])
+        n_pos, n_neg = int((y == 1).sum()), int((y == 0).sum())
+        # cut i keeps the orbits with one of the i smallest FLI values: cumulative
+        # counts over the sorted values give every cut in one pass
+        pos = np.concatenate([[0], np.cumsum(np.bincount(inverse, weights=y[finite] == 1,
+                                                         minlength=len(cands)))])
+        neg = np.concatenate([[0], np.cumsum(np.bincount(inverse, weights=y[finite] == 0,
+                                                         minlength=len(cands)))])
+        tpr = pos / n_pos if n_pos else np.ones_like(pos)
+        tnr = (n_neg - neg) / n_neg if n_neg else np.ones_like(neg)
+        out.append(mids[int(np.argmax(0.5 * (tpr + tnr)))])
     return np.array(out)
 
 
