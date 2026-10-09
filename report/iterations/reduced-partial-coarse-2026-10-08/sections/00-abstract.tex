@@ -15,6 +15,9 @@ the long and gold labels are not. On the test split the survival network
 reaches an integrated Brier score of 0.045 against 0.067 for LightGBM and
 0.217 for the FLI threshold, and a time-dependent concordance of 0.943
 against 0.908 and 0.816; it is also ahead on each of the four
-out-of-distribution families. The angular DA error against the replica noise
-floor, the conformal coverage, the time-head extrapolation and the go/no-go
-verdict are not yet evaluated.
+out-of-distribution families. Its angular DA error at the label horizon is
+0.017 on the test split (LightGBM 0.038, knob regressors 0.07), which is 4.7
+times the larger of the replica noise floor and the grid step, and the
+90\,\% conformal intervals cover 0.89 of the test lines and pairs; coverage
+falls to 0.77 for the strong-modulation family. The time-head extrapolation
+and the go/no-go verdict are not yet evaluated.

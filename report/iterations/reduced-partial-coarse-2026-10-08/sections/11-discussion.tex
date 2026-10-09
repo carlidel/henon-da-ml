@@ -26,13 +26,24 @@ is close to the test split for fresh seeds and the new element, better for the
 tune box, and clearly worse for strong modulation, the family whose
 modulation amplitude lies outside the training range and in which only 32\,\%
 of the band orbits survive the label horizon (\cref{fig:loss-times}).
-\fillblock{What the new-element family says about relying on indicators
-instead of knobs, once E3, E5 and E6 are available for the knob regressors.}
+The same holds at the level of the dynamic aperture (\cref{tab:e3,tab:e5}),
+with one exception: on strong modulation LightGBM ranks the configurations
+slightly better than the network (0.85 against 0.83, 13 configurations). The
+knob regressors, which see the configuration but no orbit, are the weakest
+models in every group and degrade most on the new-element family, whose
+element they have never seen (angular DA error 0.10 and 0.14 against 0.07 on
+the test split), while the indicator-based models stay close to their
+test-split accuracy there (0.022 against 0.017 for the network). The conformal intervals, calibrated on in-distribution pairs,
+under-cover on the two families that leave the training distribution most
+(\cref{tab:e4}).
+\fillblock{Interpretation and consequences for the use of the intervals out of
+distribution.}
 
 \subsection{Extrapolation of the dynamic aperture}
-\fillblock{Not available in this iteration: the time head failed and the long
-and gold labels are incomplete (\cref{sec:res-e7}). Discuss E7 in the complete
-iteration \citeslot{DA extrapolation with Nekhoroshev-type models}.}
+\fillblock{E7 is not available in this iteration (\cref{sec:res-e7}). The fits
+exist but part of them shows divergent transitions and runaway $\rstar$ and
+$\kappa$; this has to be understood before E7 is interpreted. Discuss E7 in the
+complete iteration \citeslot{DA extrapolation with Nekhoroshev-type models}.}
 
 \subsection{Limitations}
 \begin{itemize}
@@ -50,9 +61,12 @@ iteration \citeslot{DA extrapolation with Nekhoroshev-type models}.}
         validation loss of the survival network stops improving well before
         the last epoch (\cref{fig:training-curves}), and the effect of the
         checkpoint used on the test metrics was not examined.
-  \item This iteration: the generated data come from two computers and, for a
-        few pairs, from a merge of their results; CPU results of the two were
-        not compared orbit by orbit.
+  \item This iteration: the generated data come from two computers and, for
+        78 pairs so far, from a merge of their results. The labels of the 102
+        pairs computed on both are identical; indicators, replicas and long
+        labels were not compared.
+  \item This iteration: the time-head fits have divergent transitions and, for
+        about 4\,\% of them, implausibly large $\rstar$ and $\kappa$.
   \item This iteration: the data were generated with the CPU context and the
         models trained with the GPU context, so the artifacts carry two
         configuration hashes.
@@ -62,7 +76,8 @@ iteration \citeslot{DA extrapolation with Nekhoroshev-type models}.}
 \begin{itemize}
   \item Finish the generation, merge the mirror results, and rerun the
         dataset, the training and E1--E7 on the final files.
-  \item Find the cause of the time-head initialisation failure before E7.
+  \item Examine the divergent and runaway time-head fits (priors,
+        parametrisation, number of points per seed) before E7.
   \item Replace the Stage~0 estimate by one measured at the size of a pair job,
         or batch several pairs per GPU job.
 \end{itemize}

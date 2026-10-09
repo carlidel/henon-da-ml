@@ -6,13 +6,18 @@ orbit survival and dynamic aperture with calibrated uncertainty, extrapolated
 to $10^{7}$--$10^{9}$ turns with Nekhoroshev-type models.
 
 Of the four questions of \cref{sec:introduction}, this partial iteration
-answers the first. (1)~On survival prediction up to \cfgLabelTurns{} turns the
+answers three. (1)~On survival prediction up to \cfgLabelTurns{} turns the
 survival network is ahead of LightGBM and of the FLI threshold on the test
 split (integrated Brier score 0.045, 0.067 and 0.217; concordance 0.943,
-0.908 and 0.816) and on each out-of-distribution family. (2)~The DA accuracy
-against the tracking noise, (3)~the coverage of the conformal intervals and
-(4)~the extrapolation against the tracked comparator are not evaluated yet:
-they wait for the replicas, for the long and gold labels, and for a working
-time head. There is no go/no-go verdict. The next step is to complete the
-generation, expected on 11 or 12~October 2026, and to rerun the training and
-the evaluation on the final data.
+0.908 and 0.816) and on each out-of-distribution family. (2)~Its angular DA
+error at the label horizon is 0.017 on the test split, less than half that of
+LightGBM and a quarter of that of the knob regressors, but 4.7 times the
+radial grid step, above the provisional criterion of 2; the replica noise
+floor is smaller than the grid step. (3)~The 90\,\% conformal intervals cover
+0.89 of the test lines and pairs, within the provisional tolerance, and
+under-cover on the strong-modulation (0.77) and new-element (0.83 to 0.85)
+families. (4)~The extrapolation against the tracked comparator is not
+evaluated: it waits for the long and gold labels, and part of the time-head
+fits needs attention first. There is no go/no-go verdict. The next step is to
+complete the generation, expected on 11~October 2026, and to rerun the
+dataset, the training and the evaluation on the final data.

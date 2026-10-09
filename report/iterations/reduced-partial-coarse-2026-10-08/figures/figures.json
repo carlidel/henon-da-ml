@@ -1,8 +1,8 @@
 {
  "da-curves": {
-  "n_gold": 4,
+  "n_gold": 5,
   "n_gold_design": 10,
-  "n_long": 149,
+  "n_long": 215,
   "n_long_design": 264,
   "note": "thick lines reach the gold horizon"
  },
@@ -35,11 +35,11 @@
  "generation-progress": {
   "done": {
    "coarse": 1808,
-   "gold": 4,
+   "gold": 5,
    "labels": 1808,
-   "long": 149,
+   "long": 215,
    "orbits": 1808,
-   "replicas": 1164
+   "replicas": 1808
   },
   "total": {
    "coarse": 1808,
@@ -156,6 +156,9 @@
   },
   "n_orbits": 151687
  },
+ "rho-kappa": {
+  "n_fits": 736
+ },
  "stability-maps": {
   "note": "grey points survive the label horizon",
   "pairs": [
@@ -170,6 +173,14 @@
    "orbit_turns_per_s": 196758572.2752266,
    "processes": 8
   }
+ },
+ "timehead-curves": {
+  "pairs": [
+   "A0001_s0",
+   "A0034_s3",
+   "A0066_s0",
+   "A0079_s3"
+  ]
  },
  "training-curves": {
   "best_epoch": {

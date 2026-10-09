@@ -473,12 +473,16 @@ def fig_timehead_curves(res: Results, out: dict, n_show=4):
     cand = sorted(cand, key=lambda x: (x not in res.have("gold"), x))[:n_show]
     tcols = sorted((c for c in fits.columns if c.startswith("target_turn_")),
                    key=lambda c: int(c.rsplit("_", 1)[1]))
-    fig, axes = plt.subplots(1, len(cand), figsize=(WIDTH, 2.4), sharey=False)
+    ncol = 2 if len(cand) > 2 else len(cand)
+    nrow = -(-len(cand) // ncol)
+    fig, axes = plt.subplots(nrow, ncol, figsize=(WIDTH, 2.3 * nrow), sharex=True, squeeze=False)
+    for ax in axes.ravel()[len(cand):]:
+        ax.set_visible(False)
     styles = {("model2", "model"): (BLUE, "Model 2, predicted DA"),
               ("model4", "model"): (ORANGE, "Model 4, predicted DA"),
               ("model2", "comparator"): (AQUA, "Model 2, tracked DA"),
               ("model4", "comparator"): (YELLOW, "Model 4, tracked DA")}
-    for ax, pid in zip(np.atleast_1d(axes), cand):
+    for n_ax, (ax, pid) in enumerate(zip(axes.ravel(), cand)):
         t, da, _ = res.da_curve(pid)
         ax.plot(np.log10(t), da, color=INK, lw=1.2, label="tracked", zorder=4)
         for (dm, meth), (color, label) in styles.items():
@@ -493,11 +497,13 @@ def fig_timehead_curves(res: Results, out: dict, n_show=4):
             ax.plot(tt, [row[f"da_q50_{i}"] for i in j], color=color, marker="o", ms=3, lw=1.2,
                     markeredgecolor=SURFACE, markeredgewidth=0.5, label=label)
         ax.set_title(pid)
-        ax.set_xlabel("turns $N$")
-        log_turn_ticks(ax, lo=4, hi=9)
-    np.atleast_1d(axes)[0].set_ylabel("pair DA")
-    h, lab = np.atleast_1d(axes)[0].get_legend_handles_labels()
-    bottom_legend(fig, h, lab)
+        if n_ax // ncol == nrow - 1:
+            ax.set_xlabel("turns $N$")
+        if n_ax % ncol == 0:
+            ax.set_ylabel("pair DA")
+        log_turn_ticks(ax, lo=3, hi=9)
+    h, lab = axes[0, 0].get_legend_handles_labels()
+    bottom_legend(fig, h, lab, space=0.12)
     out["pairs"] = cand
     return fig
 
@@ -521,6 +527,8 @@ def fig_rho_kappa(res: Results, out: dict):
             ax.set_xticks([0, 1, 10, 100])
             ax.set_xticklabels(["0", "1", "10", "100"])
             ax.set_title(f"{name}, Model {dm[-1]}")
+            if i == 0:  # rho* spans orders of magnitude when a fit runs away
+                ax.set_yscale("log")
             if i == 1:
                 ax.set_xlabel(r"modulation amplitude $\varepsilon$")
     bottom_legend(fig, legend_handles(FAMILY_COLOR, FAMILY_NAME, fams), space=0.1)
