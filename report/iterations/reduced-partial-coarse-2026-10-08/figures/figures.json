@@ -16,6 +16,48 @@
   },
   "n_lines": 3520
  },
+ "da-tune-maps": {
+  "note": "circles: test configurations, diamonds: out-of-distribution; rings: configurations on the wrong side of the DA target; the other parameters of the configurations (modulation amplitude, octupole, errors) vary from point to point",
+  "rows": {
+   "Chains (family B)": {
+    "model": {
+     "accepted_bad": 2,
+     "mae": 0.0062,
+     "rejected_good": 1,
+     "spearman": 0.987,
+     "wrong_side": 3
+    },
+    "n_below_target": 9,
+    "n_configs": 26,
+    "short": {
+     "accepted_bad": 7,
+     "mae": 0.0345,
+     "rejected_good": 0,
+     "spearman": 0.834,
+     "wrong_side": 7
+    }
+   },
+   "Single maps (family A and A-like OOD)": {
+    "model": {
+     "accepted_bad": 2,
+     "mae": 0.0131,
+     "rejected_good": 0,
+     "spearman": 0.976,
+     "wrong_side": 2
+    },
+    "n_below_target": 15,
+    "n_configs": 66,
+    "short": {
+     "accepted_bad": 4,
+     "mae": 0.0509,
+     "rejected_good": 0,
+     "spearman": 0.933,
+     "wrong_side": 4
+    }
+   }
+  },
+  "target": 0.1535
+ },
  "edge-vs-eps": {
   "n_pairs": 1808
  },

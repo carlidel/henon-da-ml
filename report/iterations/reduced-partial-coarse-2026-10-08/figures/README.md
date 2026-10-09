@@ -12,3 +12,4 @@ a missing figure renders as a placeholder box describing what it must show.
 | `da-parity` | predicted vs tracked angular DA at the label horizon |
 | `timehead-curves` | time-head posteriors vs tracked long/gold DA (Models 2 and 4) |
 | `rho-kappa` | posterior medians of rho* and kappa against eps |
+| `da-tune-maps` | worst-seed pair DA of the held-out configurations over the tune plane: tracked to the feature horizon, tracked to the label horizon, predicted at the label horizon |

@@ -20,6 +20,7 @@ they are, with the counts in ``figures.json``.
 | ``feature-importance`` | ``models/lightgbm/``, ``dataset/transforms.json`` |
 | ``reliability`` | ``predictions/``, ``aggregate/calibration.json``, targets |
 | ``da-parity`` | ``aggregate/angular_da.parquet`` |
+| ``da-tune-maps`` | ``pairs.parquet``, ``labels/``, ``aggregate/pair_da.parquet``, ``report/E6.json`` |
 | ``timehead-curves``, ``rho-kappa`` | ``timehead/fits.parquet``, ``long/``, ``gold/`` |
 | ``generation-progress`` | file counts of every stage |
 | ``loss-times`` | ``dataset/targets.parquet`` |
@@ -65,6 +66,9 @@ GROUP_NAME = {"test": "Test", "ood:tune_box": "Tune box", "ood:strong_mod": "Str
               "ood:fresh_seeds": "Fresh seeds", "ood:new_element": "New element"}
 SEQ = LinearSegmentedColormap.from_list(
     "seq_blue", ["#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"])
+# polarity around a reference value: red below, blue above, neutral grey at the reference
+DIV = LinearSegmentedColormap.from_list(
+    "div_red_blue", ["#8f1f1f", "#e34948", "#f0efec", "#3987e5", "#104281"])
 WIDTH = 6.3  # inches: the text width of the report
 
 plt.rcParams.update({
@@ -460,6 +464,90 @@ def fig_da_parity(res: Results, out: dict):
     return fig
 
 
+def fig_da_tune_maps(res: Results, out: dict):
+    """Worst-seed DA of the held-out configurations over the tune plane: short tracking,
+    tracking to the label horizon, and the survival network's prediction of the latter."""
+    from matplotlib.colors import TwoSlopeNorm
+    from scipy.stats import spearmanr
+
+    p = res.pairs()
+    pda = pd.read_parquet(need(res.root / "aggregate" / "pair_da.parquet"))
+    last = max(int(m.group(1)) for c in pda.columns if (m := re.fullmatch(r"da_(\d+)", c)))
+    held = p[p.split.isin(["test", "ood"])]
+    feature_turns = res.transforms()["feature_turns"]
+    short = {}
+    for pid in held.pair_id:
+        lab = res.npz("labels", pid)
+        if lab is None:
+            continue
+        t = np.asarray(lab["da_turns"])
+        short[pid] = float(np.asarray(lab["da_pair"])[np.argmin(np.abs(t - feature_turns))])
+    if not short:
+        raise Skip("no labels of held-out pairs")
+    col = f"da_{last}"
+    by_model = {m: pda[pda.model == m].set_index("pair_id")[col] for m in ("tracked", "survnet")}
+    d = held[held.pair_id.isin(short)][["pair_id", "config_id", "family", "ood_family", "split", "qx", "qy"]]
+    d = d.assign(short=d.pair_id.map(short), tracked=d.pair_id.map(by_model["tracked"]),
+                 model=d.pair_id.map(by_model["survnet"])).dropna()
+    # one point per configuration: the worst seed, as in E5 and E6
+    cfg = d.groupby(["config_id", "ood_family"]).agg(
+        family=("family", "first"), split=("split", "first"), qx=("qx", "first"), qy=("qy", "first"),
+        short=("short", "min"), tracked=("tracked", "min"), model=("model", "min")).reset_index()
+    e6 = res.root / "report" / "E6.json"
+    target = (float(json.loads(e6.read_text())["records"][0]["threshold"]) if e6.exists()
+              else float(cfg.tracked.quantile(0.25)))
+    rows = [("Single maps (family A and A-like OOD)", cfg[cfg.family == "A"]),
+            ("Chains (family B)", cfg[cfg.family == "B"])]
+    rows = [(name, g) for name, g in rows if len(g)]
+    panels = [("short", f"tracked to $10^{{{int(np.log10(feature_turns))}}}$ turns"),
+              ("tracked", "tracked to the label horizon"),
+              ("model", "predicted at the label horizon")]
+    vmax = float(max(cfg[["short", "tracked", "model"]].max().max(), target * 1.5))
+    norm = TwoSlopeNorm(vmin=0.0, vcenter=target, vmax=vmax)
+    fig, axes = plt.subplots(len(rows), 3, figsize=(WIDTH, 2.25 * len(rows) + 0.5), sharex=True,
+                             sharey=True, squeeze=False)
+    out["target"] = round(target, 4)
+    out["rows"] = {}
+    for i, (name, g) in enumerate(rows):
+        bad = g.tracked < target
+        info = {"n_configs": int(len(g)), "n_below_target": int(bad.sum())}
+        for j, (key, title) in enumerate(panels):
+            ax = axes[i, j]
+            for marker, sel in (("o", g.split == "test"), ("D", g.split == "ood")):
+                sc = ax.scatter(g.qx[sel], g.qy[sel], c=g[key][sel], cmap=DIV, norm=norm, s=30,
+                                marker=marker, edgecolors=SURFACE, linewidths=0.7, zorder=3)
+            if key != "tracked":  # configurations on the wrong side of the target
+                wrong = (g[key] < target) != bad
+                ax.scatter(g.qx[wrong], g.qy[wrong], s=95, facecolors="none", edgecolors=INK,
+                           linewidths=0.9, zorder=4)
+                rho = float(spearmanr(g[key], g.tracked)[0])
+                mae = float(np.mean(np.abs(g[key] - g.tracked)))
+                ax.text(0.03, 0.04, f"rank corr. {rho:.2f}\nMAE {mae:.3f}", transform=ax.transAxes,
+                        color=INK2, fontsize=7.5, va="bottom", zorder=6,
+                        bbox=dict(facecolor=SURFACE, edgecolor="none", alpha=0.85, pad=1.5))
+                info[key] = {"spearman": round(rho, 3), "mae": round(mae, 4),
+                             "wrong_side": int(wrong.sum()),
+                             "accepted_bad": int(((g[key] >= target) & bad).sum()),
+                             "rejected_good": int(((g[key] < target) & ~bad).sum())}
+            if i == 0:
+                ax.set_title(title, fontsize=8.5)
+            if i == len(rows) - 1:
+                ax.set_xlabel("$Q_x$")
+            if j == 0:
+                ax.set_ylabel(f"{name}\n$Q_y$", fontsize=8)
+            ax.set_aspect("equal")
+        out["rows"][name] = info
+    fig.tight_layout()
+    cb = fig.colorbar(sc, ax=axes, fraction=0.03, pad=0.02)
+    cb.set_label("worst-seed pair DA")
+    cb.ax.axhline(target, color=INK, lw=0.9)
+    cb.outline.set_visible(False)
+    out["note"] = ("circles: test configurations, diamonds: out-of-distribution; rings: configurations "
+                   "on the wrong side of the DA target; the other parameters of the configurations "
+                   "(modulation amplitude, octupole, errors) vary from point to point")
+    return fig
+
+
 def _fits(res: Results) -> pd.DataFrame:
     return pd.read_parquet(need(res.root / "timehead" / "fits.parquet"))
 
@@ -685,6 +773,7 @@ FIGURES = {
     "reliability": fig_reliability,
     "da-parity": fig_da_parity,
     "metric-summary": fig_metric_summary,
+    "da-tune-maps": fig_da_tune_maps,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,

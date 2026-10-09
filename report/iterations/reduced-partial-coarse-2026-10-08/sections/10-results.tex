@@ -231,6 +231,37 @@ bad: the network accepts 2 of them, LightGBM and the FLI threshold 1, the
 knob regressors 6 and 5 (\cref{tab:e6}). The counts in the
 out-of-distribution families are small (1 to 6 bad configurations).
 
+\subsection{The DA over the tune plane}\label{sec:res-maps-da}
+
+\iterfigure[\linewidth]{da-tune-maps}{Worst-seed pair DA of the held-out
+configurations over the tune plane $(Q_x, Q_y)$: tracked for
+\cfgFeatureTurns{} turns only (left), tracked to the label horizon (centre) and
+predicted by the survival network at the label horizon (right). Colours are
+centred on the DA threshold of E6 (0.154, line on the colour bar): red below,
+blue above. Circles are test configurations, diamonds out-of-distribution
+ones; rings mark configurations that the left or right panel puts on the wrong
+side of the threshold.}{fig:da-tune-maps}{three panels per family: short
+tracking, tracking to the label horizon, prediction}
+
+\Cref{fig:da-tune-maps} shows what a parameter scan would display: which
+configurations have a large or a small DA. The points are the 92 held-out
+configurations, not a regular grid, and their other parameters (modulation
+amplitude, octupole strength, errors) vary from point to point, so
+neighbouring points need not have similar DA. The left panels are what
+tracking alone gives after the \cfgFeatureTurns{} turns the model uses as
+input; the right panels are the model's prediction of the centre panels.
+
+For the 66 single-map configurations, 15 of which are below the threshold at
+the label horizon, the prediction has a rank correlation of 0.98 with the
+tracked DA and a mean absolute error of 0.013, and puts 2 configurations on
+the wrong side of the threshold (both accepted although bad). The DA after
+\cfgFeatureTurns{} turns has a rank correlation of 0.93 and an error of 0.051,
+and accepts 4 bad configurations. For the 26 chain configurations, 9 of which
+are below the threshold, the prediction has a rank correlation of 0.99 and an
+error of 0.006, with 3 configurations on the wrong side (2 accepted although
+bad, 1 rejected although good); the short tracking has 0.83 and 0.035, and
+accepts 7 of the 9 bad configurations.
+
 \subsection{E7: extrapolation with the time head}\label{sec:res-e7}
 
 \itertable{results/E7}{E7: median relative error and 90\,\% coverage of the time

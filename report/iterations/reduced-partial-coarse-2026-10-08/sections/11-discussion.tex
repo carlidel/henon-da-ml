@@ -16,7 +16,11 @@ half the error of the best baseline and a quarter of that of the knob
 regressors, and the configurations are ranked by worst-seed DA almost as by
 tracking (Spearman correlation 0.983 on 40 test configurations,
 \cref{tab:e5}). The intervals attached to the prediction have close to their
-nominal coverage in distribution (\cref{tab:e4}).
+nominal coverage in distribution (\cref{tab:e4}). Seen as a map over the tune
+plane (\cref{fig:da-tune-maps}), the prediction reproduces the regions of
+large and small DA found by tracking to the label horizon, where the DA
+measured after the same \cfgFeatureTurns{} turns is too optimistic and misses
+most of the chain configurations that end below the threshold.
 \fillblock{What this accuracy is worth in practice: tracking cost saved per
 configuration against the error, and for which uses (screening, ranking,
 acceptance) it is sufficient.}
