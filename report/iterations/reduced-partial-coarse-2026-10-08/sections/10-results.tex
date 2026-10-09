@@ -240,7 +240,10 @@ DA for representative pairs.}{fig:timehead-curves}%
 {DA vs $\log_{10}N$: tracked points, model-fit and comparator posterior bands for Models 2 and 4}
 \iterfigure{rho-kappa}{Posterior medians of $\rstar$ and $\kappa$ against $\varepsilon$.}%
 {fig:rho-kappa}{two panels, colour by family, both DA models}
-E7 is not evaluated: it needs all long and gold labels. The time head itself
+The extrapolation beyond the label horizon is the exploratory part of the
+study: it rests on two-parameter Nekhoroshev-type DA models, which are not
+expected to describe every configuration. E7 is not evaluated: it needs all
+long and gold labels. The time head itself
 was fitted for the 368 test and out-of-distribution pairs, with both DA
 models, from the predicted DA and from the tracked DA up to the label horizon
 (the comparator). \Cref{fig:timehead-curves} shows the posteriors of four
@@ -252,14 +255,19 @@ posteriors in two pairs and below them in one. The posterior medians of
 $\kappa$ have a median of 0.27 to 0.38 over the pairs, depending on the DA
 model and the data used; 63 of the \num{1472} fits have $\kappa > 1.5$ and 59
 have $\rstar > 50$ (\cref{fig:rho-kappa}). Together with the divergent transitions (\cref{sec:run-summary})
-this means that part of the fits is not reliable as it stands.
+this means that part of the fits is not reliable as it stands; whether that
+reflects the limits of the DA models or the fitting procedure is not
+established.
 
 \subsection{Go/no-go}\label{sec:res-gonogo}
 
 \itertable{results/gonogo}{Go/no-go verdict of this iteration.}{tab:gonogo}%
 {criterion, value, threshold, status (PASS/FAIL/n/a)}
-No verdict: the table is produced together with E7. Read against the
-provisional thresholds of the preset, the values available so far are: G1,
+No verdict: the table is produced together with E7, and its criteria and
+thresholds are provisional (\cref{sec:experiments}); in particular they give
+the exploratory time-head criterion the same weight as the three criteria at
+the label horizon. Read against the provisional thresholds of the preset, the
+values available so far are: G1,
 test Brier score of the survival network below that of LightGBM (0.045 against
 0.067); G2, angular DA error within 2 times the larger of replica floor and
 grid step, not met (4.7 times); G3, conformal coverage within 0.05 of 0.90 on

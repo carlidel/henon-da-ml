@@ -1,8 +1,25 @@
 \section{Discussion}\label{sec:discussion}
 
-This iteration is partial (\cref{sec:run-summary}); the discussion is limited
-to what the short-horizon results support and is to be rewritten for the
-complete iteration.
+This iteration is partial (\cref{sec:run-summary}). Its main result is at the
+label horizon: orbit survival and dynamic aperture at \cfgLabelTurns{} turns
+are predicted from measurements made on the first \cfgFeatureTurns{} turns,
+a factor of 100 earlier. The discussion is limited to what these results
+support and is to be completed for the full iteration.
+
+\subsection{Prediction at the label horizon}
+The survival network orders the loss times of the test orbits with a
+concordance of 0.943 and predicts the angular DA at \cfgLabelTurns{} turns
+with a mean absolute error of 0.017, for DA values between 0.003 and 0.62
+(\cref{tab:e2,tab:e3}). The error is 4.7 radial grid steps, so the prediction
+does not reach the resolution of the tracking it replaces, but it is less than
+half the error of the best baseline and a quarter of that of the knob
+regressors, and the configurations are ranked by worst-seed DA almost as by
+tracking (Spearman correlation 0.983 on 40 test configurations,
+\cref{tab:e5}). The intervals attached to the prediction have close to their
+nominal coverage in distribution (\cref{tab:e4}).
+\fillblock{What this accuracy is worth in practice: tracking cost saved per
+configuration against the error, and for which uses (screening, ranking,
+acceptance) it is sufficient.}
 
 \subsection{What the indicators capture}
 Every indicator measured at \cfgFeatureTurns{} turns carries information on
@@ -40,10 +57,15 @@ under-cover on the two families that leave the training distribution most
 distribution.}
 
 \subsection{Extrapolation of the dynamic aperture}
-\fillblock{E7 is not available in this iteration (\cref{sec:res-e7}). The fits
-exist but part of them shows divergent transitions and runaway $\rstar$ and
-$\kappa$; this has to be understood before E7 is interpreted. Discuss E7 in the
-complete iteration \citeslot{DA extrapolation with Nekhoroshev-type models}.}
+Extrapolating the DA from \cfgLabelTurns{} to \cfgTargetTurns{} turns is an
+exploratory extension of the study and is not part of the result above. It
+relies on Nekhoroshev-type DA models with two parameters per seed, which are
+not expected to follow every configuration; the fits available so far already
+show divergent transitions and, for about 4\,\% of them, runaway $\rstar$ and
+$\kappa$ (\cref{sec:res-e7}). E7 is not available in this iteration.
+\fillblock{Discuss E7 in the complete iteration: how far the DA models carry,
+with predicted and with tracked DA, and where they fail
+\citeslot{DA extrapolation with Nekhoroshev-type models}.}
 
 \subsection{Limitations}
 \begin{itemize}
@@ -77,7 +99,10 @@ complete iteration \citeslot{DA extrapolation with Nekhoroshev-type models}.}
   \item Finish the generation, merge the mirror results, and rerun the
         dataset, the training and E1--E7 on the final files.
   \item Examine the divergent and runaway time-head fits (priors,
-        parametrisation, number of points per seed) before E7.
+        parametrisation, number of points per seed) before E7, to separate
+        the limits of the DA models from those of the fitting procedure.
+  \item Revisit the go/no-go criteria so that the verdict rests on the
+        label-horizon criteria and reports the time head separately.
   \item Replace the Stage~0 estimate by one measured at the size of a pair job,
         or batch several pairs per GPU job.
 \end{itemize}
