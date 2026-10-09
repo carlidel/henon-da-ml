@@ -14,13 +14,18 @@ laws derived from the Nekhoroshev theorem
 individual orbits from short-time indicators of chaos
 \citeslot{chaos indicators as early predictors of instability}.
 
-This work combines the two. Orbits are tracked for a short time
-(\cfgFeatureTurns{} turns), during which a battery of chaos indicators is
-measured; features of the one-turn map describe each machine configuration;
-a survival model trained on labels up to \cfgLabelTurns{} turns predicts the
-probability that each orbit survives successive horizons; the predicted
-survival is aggregated into DA$(N)$ and extrapolated to
-\cfgTargetTurns{} turns with Nekhoroshev-type models.
+This work is built on the second and explores its combination with the
+first. Orbits are tracked for a short time (\cfgFeatureTurns{} turns), during
+which a battery of chaos indicators is measured; features of the one-turn map
+describe each machine configuration; a survival model trained on labels up to
+\cfgLabelTurns{} turns predicts the probability that each orbit survives
+successive horizons, and the predicted survival is aggregated into DA$(N)$ up
+to the label horizon. Predicting stability at \cfgLabelTurns{} turns from
+\cfgFeatureTurns{} turns of tracking is the main objective. As an exploratory
+extension, the predicted DA$(N)$ is extrapolated to \cfgTargetTurns{} turns
+with Nekhoroshev-type models; this step inherits the limits of two-parameter
+scaling laws, which are not expected to describe every configuration, and is
+reported separately.
 
 The testbed is the four-dimensional H\'enon map with tune modulation
 \citeslot{4D H\'enon map as a model of a FODO lattice with a sextupole}
@@ -28,11 +33,12 @@ The testbed is the four-dimensional H\'enon map with tune modulation
 captures the essential features of betatron motion with nonlinear kicks and
 a modulated linear frequency at a tiny fraction of the cost of a realistic
 lattice. Its low cost makes it possible to obtain ground truth far beyond the
-training horizon (\cfgLongTurns{} and \cfgGoldTurns{} turns) and to test the
-extrapolation directly.
+training horizon (\cfgLongTurns{} and \cfgGoldTurns{} turns) and to see
+directly how far the extrapolation holds.
 
-\paragraph{Questions.} The study answers four questions, each tied to a
-go/no-go criterion (\cref{sec:gonogo}):
+\paragraph{Questions.} The study asks four questions, each tied to a
+criterion (\cref{sec:gonogo}). The first three concern the main objective;
+the fourth is exploratory:
 \begin{enumerate}
   \item Does a survival model on short-orbit indicators and map features
         beat a strong tabular baseline at predicting survival up to the label
@@ -40,8 +46,9 @@ go/no-go criterion (\cref{sec:gonogo}):
   \item Is the error of the resulting angular DA comparable with the
         intrinsic noise of tracking, measured with replica orbits? (G2)
   \item Are the conformal intervals on the DA calibrated? (G3)
-  \item Does the time head extrapolate DA to $10^{7}$--$10^{9}$ turns as well
-        as a fit on tracked data up to the label horizon? (G4)
+  \item Exploratory: how well does the time head extrapolate DA to
+        $10^{7}$--$10^{9}$ turns, compared with a fit on tracked data up to
+        the label horizon, and where do the DA models fail? (G4)
 \end{enumerate}
 Out-of-distribution families (new tunes, stronger modulation, new error
 realisations and a new lattice element) test how far the models generalise.
@@ -55,8 +62,8 @@ realisations and a new lattice element) test how far the models generalise.
         CPU or GPU, computes chaos indicators, map features and censored
         labels, and validates every artifact (\cref{sec:tracking,sec:dataset,sec:implementation}).
   \item A discrete-time survival network over radial lines of initial
-        conditions, with calibration, conformal intervals and a hierarchical
-        Bayesian time head (\cref{sec:models}).
+        conditions, with calibration and conformal intervals, and an
+        exploratory hierarchical Bayesian time head (\cref{sec:models}).
   \item An evaluation protocol with seven experiments and an automatic
         go/no-go table (\cref{sec:evaluation}), and its results for the
         iteration \IterName{} (\cref{sec:results}).

@@ -69,7 +69,10 @@ definitions of the pilot study if they differ, and record the change in
 
 \subsection{Go/no-go criteria}\label{sec:gonogo}
 
-The evaluation ends with an automatic verdict:
+The evaluation ends with an automatic table of four criteria. G1--G3 concern
+the main objective, prediction at the label horizon, and carry the verdict of
+an iteration. G4 concerns the exploratory extrapolation: the table lists it
+with the others, but it is read separately and does not decide the verdict.
 \begin{description}
   \item[G1] The calibrated survival network has a lower test IBS than LightGBM
         (by more than \cfgGoIBSMargin).
@@ -78,7 +81,7 @@ The evaluation ends with an automatic verdict:
   \item[G3] Its test conformal coverage, at angle and pair level, is within
         $0.9\pm\cfgGoCovTol$ (n/a when the calibration set is too small for
         finite intervals).
-  \item[G4] The median relative error of the time head (\cfgPrimaryModel) at
+  \item[G4] (exploratory) The median relative error of the time head (\cfgPrimaryModel) at
         the last target turn is at most \cfgGoTimeRatio{} times that of the
         comparator.
 \end{description}
