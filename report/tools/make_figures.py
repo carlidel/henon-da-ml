@@ -21,6 +21,7 @@ they are, with the counts in ``figures.json``.
 | ``reliability`` | ``predictions/``, ``aggregate/calibration.json``, targets |
 | ``da-parity`` | ``aggregate/angular_da.parquet`` |
 | ``da-tune-maps`` | ``pairs.parquet``, ``labels/``, ``aggregate/pair_da.parquet``, ``report/E6.json`` |
+| ``da-tune-scan`` | ``scan_da.parquet`` of ``workflow/tune_scan.py`` (``--tune-scan``), ``report/E6.json`` |
 | ``timehead-curves``, ``rho-kappa`` | ``timehead/fits.parquet``, ``long/``, ``gold/`` |
 | ``generation-progress`` | file counts of every stage |
 | ``loss-times`` | ``dataset/targets.parquet`` |
@@ -548,6 +549,80 @@ def fig_da_tune_maps(res: Results, out: dict):
     return fig
 
 
+def fig_da_tune_scan(res: Results, out: dict, scan: Path | None = None):
+    """Pair DA on a regular tune grid at several modulation amplitudes: tracked to the
+    feature horizon, tracked to the label horizon, and predicted at the label horizon."""
+    from matplotlib.colors import TwoSlopeNorm
+    from matplotlib.patches import Rectangle
+    from scipy.stats import spearmanr
+
+    if scan is None or not scan.exists():
+        raise Skip("no tune scan (--tune-scan scan_da.parquet)")
+    d = pd.read_parquet(scan)
+    meta_file = scan.with_name("scan.json")
+    meta = json.loads(meta_file.read_text()) if meta_file.exists() else {}
+    e6 = res.root / "report" / "E6.json"
+    target = (float(json.loads(e6.read_text())["records"][0]["threshold"]) if e6.exists()
+              else float(d.da_tracked.quantile(0.25)))
+    eps_values = sorted(d.eps.unique())
+    qx, qy = np.sort(d.qx.unique()), np.sort(d.qy.unique())
+    step = float(np.median(np.diff(qx))) if len(qx) > 1 else 0.01
+    ext = (qx[0] - step / 2, qx[-1] + step / 2, qy[0] - step / 2, qy[-1] + step / 2)
+    panels = [("da_short", "tracked, feature horizon"),
+              ("da_tracked", "tracked, label horizon"),
+              ("da_predicted", "predicted, label horizon")]
+    vmax = float(max(d[[k for k, _ in panels]].max().max(), target * 1.5))
+    norm = TwoSlopeNorm(vmin=0.0, vcenter=target, vmax=vmax)
+    cmap = DIV.copy()
+    cmap.set_bad(GRID)
+    n = len(eps_values)
+    fig, axes = plt.subplots(n, 3, figsize=(WIDTH, 1.95 * n + 0.45), sharex=True, sharey=True,
+                             squeeze=False)
+    out.update(target=round(target, 4), n_pairs=int(len(d)), rows={})
+    box = meta.get("heldout_box")
+    for i, eps in enumerate(eps_values):
+        g = d[d.eps == eps]
+        bad = g.da_tracked < target
+        info = {"n": int(len(g)), "n_below_target": int(bad.sum())}
+        for j, (key, title) in enumerate(panels):
+            ax = axes[i, j]
+            grid = (g.pivot(index="qy", columns="qx", values=key).reindex(index=qy, columns=qx)
+                    .to_numpy(float))
+            im = ax.imshow(np.ma.masked_invalid(grid), origin="lower", extent=ext, cmap=cmap,
+                           norm=norm, interpolation="nearest", aspect="equal")
+            if np.isfinite(grid).sum() > 8 and np.nanmin(grid) < target < np.nanmax(grid):
+                ax.contour(qx, qy, np.nan_to_num(grid, nan=target), levels=[target], colors=INK,
+                           linewidths=0.7)
+            ax.plot([ext[0], ext[1]], [ext[0], ext[1]], color=INK2, lw=0.6, ls=(0, (4, 3)))
+            if box:
+                ax.add_patch(Rectangle((box[0], box[0]), box[1] - box[0], box[1] - box[0],
+                                       fill=False, edgecolor=INK2, lw=0.7))
+            if key != "da_tracked" and len(g) > 2:
+                rho = float(spearmanr(g[key], g.da_tracked)[0])
+                mae = float(np.mean(np.abs(g[key] - g.da_tracked)))
+                ax.set_title(f"rank corr. {rho:.2f}, MAE {mae:.3f}", loc="right", fontsize=6.5,
+                             color=INK2, pad=2)
+                info[key] = {"spearman": round(rho, 3), "mae": round(mae, 4),
+                             "accepted_bad": int(((g[key] >= target) & bad).sum()),
+                             "rejected_good": int(((g[key] < target) & ~bad).sum())}
+            if i == 0:
+                ax.text(0.0, 1.13, title, transform=ax.transAxes, fontsize=8.5, color=INK, va="bottom")
+            if i == n - 1:
+                ax.set_xlabel("$Q_x$")
+            if j == 0:
+                ax.set_ylabel(rf"$\varepsilon$ = {eps:g}" + "\n$Q_y$")
+            ax.grid(False)
+        out["rows"][f"eps={eps:g}"] = info
+    fig.tight_layout()
+    cb = fig.colorbar(im, ax=axes, fraction=0.03, pad=0.02)
+    cb.set_label("pair DA")
+    cb.ax.axhline(target, color=INK, lw=0.9)
+    cb.outline.set_visible(False)
+    out["note"] = ("one machine, one error realisation; black contour: DA target of E6; dashed: Qx = Qy; "
+                   "square: tune box held out of the training; grey cells: no value")
+    return fig
+
+
 def _fits(res: Results) -> pd.DataFrame:
     return pd.read_parquet(need(res.root / "timehead" / "fits.parquet"))
 
@@ -774,6 +849,7 @@ FIGURES = {
     "da-parity": fig_da_parity,
     "metric-summary": fig_metric_summary,
     "da-tune-maps": fig_da_tune_maps,
+    "da-tune-scan": fig_da_tune_scan,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,
@@ -785,6 +861,7 @@ def main(argv=None) -> int:
     ap.add_argument("results", type=Path, help="results/<preset> directory (may be incomplete)")
     ap.add_argument("iteration", type=Path, help="report/iterations/<name> directory")
     ap.add_argument("--bench", type=Path, help="bench.json of Stage 0")
+    ap.add_argument("--tune-scan", type=Path, help="scan_da.parquet of workflow/tune_scan.py")
     ap.add_argument("--only", nargs="+", choices=sorted(FIGURES), help="draw these figures only")
     ap.add_argument("--png", action="store_true", help="also write PNG copies (for a quick look)")
     args = ap.parse_args(argv)
@@ -798,7 +875,8 @@ def main(argv=None) -> int:
     for name in args.only or FIGURES:
         info = {}
         try:
-            fig = (FIGURES[name](res, info, args.bench) if name == "throughput"
+            extra = {"throughput": args.bench, "da-tune-scan": args.tune_scan}
+            fig = (FIGURES[name](res, info, extra[name]) if name in extra
                    else FIGURES[name](res, info))
         except Skip as exc:
             print(f"skipped {name}: {exc}")
