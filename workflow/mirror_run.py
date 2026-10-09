@@ -100,6 +100,10 @@ def main() -> int:
     ap.add_argument("--config", required=True, help="preset YAML, e.g. configs/reduced.yaml")
     ap.add_argument("--workers", type=int, default=1, help="pairs processed at the same time")
     ap.add_argument("--dry-run", action="store_true", help="print the order and what would be skipped")
+    ap.add_argument("--skip", nargs="*", default=[], metavar="PAIR",
+                    help="pairs never to run here (e.g. handed over to the primary run)")
+    ap.add_argument("--only-long", action="store_true",
+                    help="only pairs with long or gold labels (the others are cheap for the primary run)")
     args = ap.parse_args()
 
     from henonda.config import load_config
@@ -115,6 +119,16 @@ def main() -> int:
     order = ([r for r in rows if r[2]] + [r for r in rows if r[1] and not r[2]]
              + [r for r in rows if not (r[1] or r[2])])
 
+    if args.only_long:
+        order = [r for r in order if r[1] or r[2]]
+    order = [r for r in order if r[0] not in set(args.skip)]
+
+    def started_here(pair: str) -> bool:
+        """This mirror already tracked part of the pair's long or gold stage: finish it even
+        if the primary run has started the same pair since."""
+        return any((mirror / "ckpt" / st / pair).exists() or (mirror / st / f"{pair}.npz").exists()
+                   for st in ("long", "gold"))
+
     if args.dry_run:
         counts = {"run": 0, "done": 0, "tracking": 0, "mirror has it": 0}
         first = []
@@ -124,6 +138,8 @@ def main() -> int:
                 counts["mirror has it"] += 1
                 continue
             state = primary_state(primary, pair, files)
+            if state == "tracking" and started_here(pair):
+                state = "open"
             counts["run" if state == "open" else state] += 1
             if state == "open" and len(first) < 12:
                 first.append(pair + ("(gold)" if is_gold else "(long)" if is_long else ""))
@@ -167,7 +183,8 @@ def main() -> int:
                 files = targets(pair, is_long, is_gold)
                 if all((mirror / f).exists() for f in files):
                     continue
-                if primary_state(primary, pair, files) != "open":
+                state = primary_state(primary, pair, files)
+                if state == "done" or (state == "tracking" and not started_here(pair)):
                     stats["skipped"] += 1
                     continue
                 return pair, files
