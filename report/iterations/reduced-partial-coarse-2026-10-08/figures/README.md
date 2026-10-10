@@ -22,4 +22,3 @@ a missing figure renders as a placeholder box describing what it must show.
 | `ablation-cost` | indicator subsets: error of the predicted pair DA against tracking cost, with plain tracking of the same cost |
 | `ablation-ranking` | indicator subsets, cheapest first: prediction and equal-cost tracking on test pairs and tune scan, bad points accepted |
 | `ablation-scan-eps` | indicator subsets on the tune scan, per modulation amplitude |
-| `da-tune-scan*-chosen` | the tune-scan figures redrawn for the chosen subset (FMA + FLI, equal-cost tracking 1.9x10^4 turns) |

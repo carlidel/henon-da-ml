@@ -73,6 +73,8 @@ SUBSETS = {
     "tangent": BASE + ["fma", "fli", "sali", "gali3", "gali4"],
     "all": BASE + ["fma", "rem", "fli", "sali", "gali3", "gali4"],
 }
+LABELS = {"plain": "tracking data only", "fma": "FMA", "rem": "REM", "fli": "FLI",
+          "tangent": "all tangent indicators", "all": "all indicators"}
 SELECTION_TOLERANCE = 1.05  # cheapest subset within 5 % of the best validation error
 
 
@@ -355,12 +357,18 @@ def chosen_scan_table(out: Path, chosen: dict, scan_root: Path) -> None:
     keep = [c for c in base.columns if c not in ("da_predicted", "da_predicted_min", "da_equiv",
                                                  "da_equiv_min")]
     tab = base[keep].merge(cur[["pair_id", "da_predicted", "da_equiv"]], on="pair_id")
+    plain = out / "plain" / "pred_scan.parquet"
+    if plain.exists() and chosen["name"] != "plain":  # the network without any indicator
+        tab = tab.merge(pd.read_parquet(plain)[["pair_id", "da_predicted"]]
+                        .rename(columns={"da_predicted": "da_plain"}), on="pair_id")
     folder = out / "chosen_scan"
     folder.mkdir(exist_ok=True)
     tab.to_parquet(folder / "scan_da.parquet", index=False)
     shutil.copy2(res / "scan.json", folder / "scan.json")
     info = json.loads((res / "scan_da.json").read_text())
     info.update(model=str(out / chosen["name"]), equiv_turns=chosen["equiv_turns"],
+                model_label=LABELS.get(chosen["name"], " + ".join(
+                    LABELS.get(g, g.upper()) for g in chosen["name"].split("+"))),
                 cost={"model": "tracking-dominated machine, docs/xtrack_chaos.md",
                       "cost": chosen["cost"], "subset": chosen["name"]})
     (folder / "scan_da.json").write_text(json.dumps(info, indent=1) + "\n")

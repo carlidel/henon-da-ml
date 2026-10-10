@@ -96,16 +96,17 @@ label horizon: with a gain of 9 the method breaks even after about
 scans, and only if one model serves all of them.
 
 \paragraph{The equal-cost check.} A gain in cost is of use only if the same
-cost spent on plain tracking does worse. On the tune scan
-(\cref{sec:res-tune-scan}), where the gain measured was 5.5, it does not: the
-DA tracked for $1.8\times10^5$ turns, which costs as much as a prediction, is
-closer to the DA at $10^6$ turns than the prediction is, at every modulation
-amplitude (mean absolute error 0.006 to 0.020 against 0.023 to 0.036). The
-prediction keeps one advantage, fewer bad working points accepted. For a
-target of $10^6$ turns on this map the case for the method is therefore not
-made, and what follows is conditional on a cheaper indicator stage, on the
-removal of the offset of the prediction, or on targets far enough beyond
-$10^6$ turns that tracking of equal cost falls well short of them.
+cost spent on plain tracking does worse. With the full indicator set it does
+not on the tune scan: tracking of equal cost is slightly more accurate than
+the prediction (\cref{sec:res-ablation}). The expensive indicators turn out
+not to be needed. With the FLI and the frequency analysis alone the
+prediction costs as much as $1.9\times10^4$ turns of plain tracking where
+tracking dominates, a gain of about 50 on $10^6$ turns, and is as accurate as
+before. Against tracking of that length it wins at medium and strong
+modulation and loses at weak or no modulation on the scan
+(\cref{tab:tune-scan}), and wins by a factor of 2 to 3 on the pairs of the
+study. The cost factors are those measured for the indicator code on a
+realistic lattice, not in this study.
 
 \paragraph{What the accuracy allows.} A rank correlation of 0.98 with the
 tracked worst-seed DA means that the regions of large and small DA of a scan

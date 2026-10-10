@@ -654,7 +654,26 @@ def _scan_series(res: Results, scan: Path, d) -> list:
         mant, expo = f"{info['equiv_turns']:.1e}".split("e")
         out.append(("equiv", "da_equiv", AQUA,
                     f"tracked for ${mant}\\times10^{{{int(expo)}}}$ turns (equal cost)"))
-    out.append(("pred", "da_predicted", BLUE, f"predicted for ${nl}$ turns"))
+    label = info.get("model_label")
+    if "da_plain" in d.columns:
+        out.append(("plain", "da_plain", MAGENTA, f"predicted for ${nl}$ turns, tracking data only"))
+    out.append(("pred", "da_predicted", BLUE,
+                f"predicted for ${nl}$ turns" + (f", {label}" if label else "")))
+    return out
+
+
+def _scan_short(series) -> list:
+    """Column titles of the estimates: short enough to stand above a narrow map."""
+    out = []
+    for key, _col, _color, lab in series:
+        if key in ("short", "equiv"):
+            out.append(lab.replace("tracked for ", "tracked ").replace(" turns", "")
+                       .replace(" (equal cost)", ""))
+        elif key == "plain":
+            out.append("pred., tracking only")
+        else:
+            out.append("pred., " + lab.split(", ", 1)[1] if ", " in lab else
+                       lab.replace("predicted for ", "predicted ").replace(" turns", ""))
     return out
 
 
@@ -715,9 +734,7 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
             if i < n - 1:
                 axes[i, j].tick_params(labelbottom=False)
     nf, nl = _turns(res)
-    titles = [lab.replace("tracked for ", "tracked ").replace("predicted for ", "predicted ")
-              .replace(" turns", "").replace(" (equal cost)", "") for _, _, _, lab in series]
-    titles.append(f"prediction against the target")
+    titles = _scan_short(series) + ["prediction against target"]
     out.update(target=round(target, 4), colour_range=round(lim, 4), rows={})
     box = meta.get("heldout_box")
     for i, eps in enumerate(eps_values):
@@ -732,7 +749,8 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
             im = axes[i, j].imshow(np.ma.masked_invalid(_scan_grid(g, e.abs().to_numpy(float), qx, qy)),
                                    origin="lower", extent=ext, cmap=cmap, norm=norm,
                                    interpolation="nearest", aspect="equal")
-            axes[i, j].set_title(f"mean abs. {e.abs().mean():.3f}", loc="right",
+            axes[i, j].set_title(f"mean abs. {e.abs().mean():.3f}" if m < 4 else f"{e.abs().mean():.3f}",
+                                 loc="right",
                                  fontsize=6.5, color=INK2, pad=2)
             info[key] = {"bias": round(float(e.mean()), 4), "mae": round(float(e.abs().mean()), 4),
                          "p95_abs": round(float(e.abs().quantile(0.95)), 4)}
@@ -743,7 +761,7 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
             _scan_decor(axes[i, j], ext, box)
             if i == 0:
                 axes[i, j].text(0.0, 1.13, titles[j], transform=axes[i, j].transAxes,
-                                fontsize=8.5 if m < 3 else 7.5, color=INK, va="bottom")
+                                fontsize=8.5 if m < 3 else (7.5 if m < 4 else 6.8), color=INK, va="bottom")
             if i == n - 1:
                 axes[i, j].set_xlabel("$Q_x$")
         axes[i, 0].set_ylabel(rf"$\varepsilon$ = {eps:g}" + "\n$Q_y$")
@@ -792,7 +810,8 @@ def fig_da_tune_scan_parity(res: Results, out: dict, scan: Path | None = None):
     fig.suptitle(f"DA estimates against the DA tracked for ${nl}$ turns", fontsize=9, x=0.02,
                  ha="left")
     bottom_legend(fig, legend_handles({s[0]: s[2] for s in series}, {s[0]: s[3] for s in series},
-                                      [s[0] for s in series]), ncol=len(series), space=0.2)
+                                      [s[0] for s in series]), ncol=min(len(series), 2) if len(series) > 3
+                  else len(series), space=0.2 if len(series) < 4 else 0.3)
     return fig
 
 
@@ -806,7 +825,7 @@ def fig_da_tune_scan_relerr(res: Results, out: dict, scan: Path | None = None, c
     series = _scan_series(res, scan, d)
     n = min(len(eps_values), 4)
     fig, axes = plt.subplots(2, n, figsize=(WIDTH, 4.3), sharey="row", squeeze=False,
-                             gridspec_kw={"height_ratios": [1.25, 1], "hspace": 0.75})
+                             gridspec_kw={"height_ratios": [1.25, 1], "hspace": 0.95})
     hi = float(d.da_tracked.max()) * 1.04
     bins = np.linspace(0, clip, 31)
     out.update(target=round(target, 4), clip_percent=clip, rows={})
@@ -821,7 +840,7 @@ def fig_da_tune_scan_relerr(res: Results, out: dict, scan: Path | None = None, c
                         linewidths=0, rasterized=True)
             bot.hist(rel.abs().clip(0, clip), bins=bins, color=color, histtype="step", linewidth=1.1)
             med, mabs = float(rel.median()), float(rel.abs().median())
-            tag = _name.replace(" for ", " ").replace(" turns", "").replace(" (equal cost)", "")
+            tag = _scan_short(series)[k]
             bot.text(0.0, 1.03 + 0.12 * (len(series) - 1 - k), f"{tag}: {mabs:.0f}%",
                      transform=bot.transAxes, fontsize=6.5, color=INK2, va="bottom", ha="left")
             info[key] = {"median_percent": round(med, 1), "median_abs_percent": round(mabs, 1),
@@ -839,7 +858,8 @@ def fig_da_tune_scan_relerr(res: Results, out: dict, scan: Path | None = None, c
                  ha="left")
     axes[1, 0].set_ylabel("scan points")
     bottom_legend(fig, legend_handles({s[0]: s[2] for s in series}, {s[0]: s[3] for s in series},
-                                      [s[0] for s in series]), ncol=len(series), space=0.13)
+                                      [s[0] for s in series]), ncol=min(len(series), 2) if len(series) > 3
+                  else len(series), space=0.13 if len(series) < 4 else 0.17)
     out["note"] = (f"|estimate - tracked| / tracked; values beyond {clip:g}% drawn "
                    "at the edge; vertical line: DA target of E6; annotations: median and median absolute value")
     return fig
@@ -874,8 +894,7 @@ def fig_da_tune_scan_relerr_map(res: Results, out: dict, scan: Path | None = Non
                 axes[i, j].tick_params(labelleft=False)
             if i < n - 1:
                 axes[i, j].tick_params(labelbottom=False)
-    titles = [lab.replace(" for ", " ").replace(" turns", "").replace(" (equal cost)", "")
-              for _, _, _, lab in series]
+    titles = _scan_short(series)
     out.update(target=round(target, 4), clip_percent=clip, rows={})
     box = meta.get("heldout_box")
     for i, eps in enumerate(eps_values):
@@ -897,8 +916,8 @@ def fig_da_tune_scan_relerr_map(res: Results, out: dict, scan: Path | None = Non
                                  loc="right", fontsize=6.5, color=INK2, pad=2)
             _scan_decor(axes[i, j], ext, box)
             if i == 0:
-                axes[i, j].text(0.0, 1.13, titles[j], transform=axes[i, j].transAxes, fontsize=8.5,
-                                color=INK, va="bottom")
+                axes[i, j].text(0.0, 1.13, titles[j], transform=axes[i, j].transAxes,
+                                fontsize=8.5 if m < 4 else 7.2, color=INK, va="bottom")
             if i == n - 1:
                 axes[i, j].set_xlabel("$Q_x$")
             info[key] = {"median_percent": round(float(rel.median()), 1),
