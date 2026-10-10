@@ -2,6 +2,8 @@
 data/
 results/
 results-mirrored/
+archive/
+*.h5
 runs/
 *.npz
 *.parquet

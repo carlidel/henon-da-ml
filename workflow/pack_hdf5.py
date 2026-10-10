@@ -297,6 +297,8 @@ def pack(args) -> int:
     expected = {"coarse": len(pairs), "orbits": len(pairs), "labels": len(pairs),
                 "replicas": len(pairs), "long": int(pairs["long"].sum()),
                 "gold": int(pairs["gold"].sum())}
+    if args.stages:  # a results folder that never had some stages (e.g. a tune scan)
+        expected = {k: (v if k in args.stages else 0) for k, v in expected.items()}
     counts = {}
     t0 = time.time()
     with h5py.File(tmp, "w") as h5:
@@ -573,6 +575,8 @@ def main(argv=None) -> int:
     p.add_argument("results")
     p.add_argument("out", help="folder for <preset>.h5 and its side files")
     p.add_argument("--no-logs", action="store_true", help="do not write logs.tar.gz")
+    p.add_argument("--stages", nargs="+", choices=list(NPZ_STAGES) + ["orbits"],
+                   help="stages this results folder is meant to hold (default: all)")
     p = sub.add_parser("verify")
     p.add_argument("results")
     p.add_argument("file")
