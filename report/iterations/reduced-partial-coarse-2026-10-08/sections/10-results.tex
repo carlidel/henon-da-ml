@@ -427,6 +427,123 @@ equal-cost tracking stays at $1.8\times10^5$ turns however far the target is.
 The other reservation is the single configuration scanned (one family, no
 octupole, one error realisation).
 
+\subsection{Which indicators are needed}\label{sec:res-ablation}
+
+The network of the study is fed every indicator that the orbit stage
+computes, and the expensive ones need extra tracking: one displaced copy of
+every orbit for the FLI, two for SALI and GALI$_2$, three for GALI$_3$, four
+for GALI$_4$, and a backward pass for the reversibility error (REM). To see
+which of them the prediction needs, the same network was retrained on twelve
+subsets of the orbit features, with the data, the splits, the architecture,
+the seeds and the ensemble of five members unchanged. Every subset keeps the
+initial condition and the orbit statistics, which come from plain tracking;
+the frequency analysis (FMA) is computed in line and adds no tracking.
+
+\paragraph{Cost.} For a machine where tracking dominates, the cost of a
+subset is counted in units of the plain tracking of the orbits for $10^4$
+turns: 1 for the reference orbits, 0.91, 1.76, 2.61 and 3.46 for one to four
+displaced copies, and 0.9 per backward turn of REM, i.e.\ 0.99 for its two
+horizons of $10^3$ and $10^4$ turns. These factors were measured on a
+realistic lattice for the indicator code used here; they were not measured
+again in this study. The full set then costs 5.45, the equivalent of
+$5.45\times10^4$ turns of plain tracking, and not the $1.8\times10^5$ of
+\cref{sec:res-tune-scan}, which counts the whole indicator job on a map whose
+turn costs almost nothing. Each subset is compared with plain tracking of its
+own cost.
+
+\paragraph{Choice.} The rule was fixed before the results: the cheapest
+subset whose error on the pair DA of the validation split is within 5\,\% of
+the best one. The test split, the out-of-distribution families and the tune
+scan were not used for the choice.
+
+\begin{table}[htbp]
+\centering
+\small\setlength{\tabcolsep}{4pt}
+\caption{Indicator subsets, cheapest first: mean absolute error of the
+predicted pair DA at $10^6$ turns, and of plain tracking of equal cost
+(``track.''). Every subset also has the initial condition and the orbit
+statistics. The chosen subset is in bold.}\label{tab:ablation}
+\begin{tabular}{l r r r rr rr}
+\toprule
+ & & & Validation & \multicolumn{2}{c}{Test} & \multicolumn{2}{c}{Tune scan} \\
+Subset & Features & Cost & pred. & pred. & track. & pred. & track. \\
+\midrule
+FMA & 15 & 1.00 & 0.0113 & 0.0146 & 0.0429 & 0.0330 & 0.0478 \\
+none (statistics only) & 9 & 1.00 & 0.0129 & 0.0175 & 0.0429 & 0.0305 & 0.0478 \\
+\textbf{FMA + FLI} & \textbf{25} & \textbf{1.91} & \textbf{0.0092} & \textbf{0.0136} & \textbf{0.0359} & \textbf{0.0312} & \textbf{0.0393} \\
+FLI & 19 & 1.91 & 0.0100 & 0.0143 & 0.0359 & 0.0350 & 0.0393 \\
+FMA + REM & 17 & 1.99 & 0.0100 & 0.0147 & 0.0355 & 0.0347 & 0.0388 \\
+REM & 11 & 1.99 & 0.0100 & 0.0157 & 0.0355 & 0.0335 & 0.0388 \\
+FMA + FLI + SALI/GALI$_2$ & 31 & 2.76 & 0.0097 & 0.0134 & 0.0323 & 0.0342 & 0.0349 \\
+FMA + FLI + REM & 27 & 2.90 & 0.0093 & 0.0137 & 0.0318 & 0.0285 & 0.0343 \\
+\ldots + SALI/GALI$_2$ + GALI$_3$ & 34 & 3.61 & 0.0093 & 0.0129 & 0.0298 & 0.0322 & 0.0318 \\
+FMA + FLI + SALI/GALI$_2$ + REM & 33 & 3.75 & 0.0095 & 0.0138 & 0.0293 & 0.0344 & 0.0313 \\
+all tangent indicators, no REM & 37 & 4.46 & 0.0100 & 0.0132 & 0.0276 & 0.0358 & 0.0294 \\
+all (the network of the study) & 39 & 5.45 & 0.0098 & 0.0131 & 0.0256 & 0.0297 & 0.0272 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\iterfigure[\linewidth]{ablation-cost}{Mean absolute error of the predicted
+pair DA at $10^6$ turns for every indicator subset (points) against its cost,
+with the error of plain tracking of the same cost (line), on the validation,
+test and out-of-distribution pairs of the study and on the tune scan. A subset
+pays where its point is below the line. The ringed point is the chosen
+subset.}{fig:ablation-cost}{four panels: error against cost, subsets and equal-cost tracking}
+
+\iterfigure[\linewidth]{ablation-ranking}{The subsets, cheapest first (cost in
+brackets, the chosen one starred): error of the prediction and of plain
+tracking of equal cost on the test pairs and on the tune scan, and scan points
+accepted although below the threshold at $10^6$
+turns.}{fig:ablation-ranking}{three bar panels: test error, scan error, bad points accepted}
+
+\iterfigure[\linewidth]{ablation-scan-eps}{Tune scan, per modulation amplitude:
+error of every subset against its cost, with the error of plain tracking of
+the same cost.}{fig:ablation-scan-eps}{four panels, one per amplitude}
+
+\iterfigure[\linewidth]{da-tune-scan-error-chosen}{Tune scan with the chosen
+subset (FMA + FLI): absolute difference from the DA tracked for $10^6$ turns,
+of the DA tracked for $10^4$ turns, of the DA tracked for $1.9\times10^4$
+turns (equal cost) and of the DA predicted for $10^6$ turns. Right: prediction
+against the threshold.}{fig:da-tune-scan-error-chosen}{as the error maps of the scan, for the chosen subset}
+
+\iterfigure[0.8\linewidth]{da-tune-scan-relerr-map-chosen}{Tune scan with the
+chosen subset: absolute relative error of the same three estimates, with the
+DA tracked for $10^6$ turns as
+reference.}{fig:da-tune-scan-relerr-map-chosen}{as the relative-error maps of the scan, for the chosen subset}
+
+\paragraph{The expensive indicators add little.} The chosen subset is FMA +
+FLI: one displaced copy, cost 1.91 instead of 5.45
+(\cref{tab:ablation,fig:ablation-cost}). On the validation, test and
+out-of-distribution pairs every subset with FLI or REM lies
+between 0.009 and 0.010, 0.013 and 0.016, and 0.010 and 0.011: SALI, the
+GALI and REM do not improve on FLI with FMA. Even without any indicator, from
+the orbit statistics of plain tracking alone, the test error is 0.018, against
+0.043 for tracking of the same cost. The differences between subsets are
+small, and each was trained once; how much of them is the scatter between
+trainings was not measured, so the order of neighbouring subsets should not
+be read into.
+
+\paragraph{Against tracking of equal cost.} On the pairs of the study the
+prediction is ahead of equal-cost tracking for every subset, by a factor of 2
+to 3 (\cref{fig:ablation-cost}). On the tune scan the margin is smaller and
+depends on the cost: the chosen subset has an error of 0.031 against 0.039 for
+tracking of equal cost, where the full set had 0.030 against 0.027. With the
+chosen subset the comparison of \cref{sec:res-tune-scan} is therefore
+reversed, but not at every amplitude (\cref{fig:ablation-scan-eps}): without
+modulation and at $\varepsilon = 4$ tracking for $1.9\times10^4$ turns is
+still better (0.017 against 0.026, and 0.034 against 0.038), at
+$\varepsilon = 16$ and 64 the prediction is (0.037 against 0.049, and 0.024
+against 0.057). The prediction accepts 6 scan points that are below the
+threshold at $10^6$ turns, the equal-cost tracking 64; it rejects 29 that
+are above it.
+
+\paragraph{What does not change.} The error on the tune scan is about twice
+that on the test pairs or more for every subset, and the prediction is low by
+0.025 to 0.035 on the scan whatever the features. The offset is therefore not
+a matter of which indicators are used. No subset was tuned or retrained for
+the scan.
+
 \subsection{E7: extrapolation with the time head}\label{sec:res-e7}
 
 \itertable{results/E7}{E7: median relative error and 90\,\% coverage of the time

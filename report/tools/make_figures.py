@@ -1036,8 +1036,10 @@ def fig_ablation_scan_eps(res: Results, out: dict, ablation: Path | None = None)
                        edgecolors=INK if chosen else SURFACE, linewidths=1.0 if chosen else 0.5)
         ax.set_title(rf"$\varepsilon$ = {float(key.split('=')[1]):g}", fontsize=8.5)
         ax.set_xlabel("cost")
-        ax.set_ylim(0, None)
         out["panels"][key] = {r["name"]: round(r["scan"][key]["mae"], 4) for r in ab["subsets"]}
+    top = max(max(ab["tracking_scan"]["1.0"][k]["mae"] for k in keys),
+              max(r["scan"][k]["mae"] for r in ab["subsets"] for k in keys))
+    axes[0, 0].set_ylim(0, 1.06 * top)
     axes[0, 0].set_ylabel(f"MAE of the pair DA at ${nl}$ turns")
     bottom_legend(fig, legend_handles({"a": ORANGE, "b": BLUE},
                                       {"a": "plain tracking of that cost",

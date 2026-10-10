@@ -1,4 +1,507 @@
 {
+ "ablation-cost": {
+  "chosen": "fma+fli",
+  "note": "a subset pays where its point lies below the curve",
+  "panels": {
+   "scan:all": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0297,
+     "tracking_mae": 0.0272
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.035,
+     "tracking_mae": 0.0393
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.033,
+     "tracking_mae": 0.0478
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.0312,
+     "tracking_mae": 0.0393
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.0285,
+     "tracking_mae": 0.0343
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.0342,
+     "tracking_mae": 0.0349
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0322,
+     "tracking_mae": 0.0318
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.0344,
+     "tracking_mae": 0.0313
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.0347,
+     "tracking_mae": 0.0388
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0305,
+     "tracking_mae": 0.0478
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.0335,
+     "tracking_mae": 0.0388
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.0358,
+     "tracking_mae": 0.0294
+    }
+   },
+   "study:ood": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0106,
+     "tracking_mae": 0.0266
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.0105,
+     "tracking_mae": 0.0393
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.0119,
+     "tracking_mae": 0.0471
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.0106,
+     "tracking_mae": 0.0393
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.01,
+     "tracking_mae": 0.0341
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.0103,
+     "tracking_mae": 0.0346
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0105,
+     "tracking_mae": 0.0314
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.0105,
+     "tracking_mae": 0.031
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.011,
+     "tracking_mae": 0.0388
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0117,
+     "tracking_mae": 0.0471
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.0107,
+     "tracking_mae": 0.0388
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.0103,
+     "tracking_mae": 0.0292
+    }
+   },
+   "study:test": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0131,
+     "tracking_mae": 0.0256
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.0143,
+     "tracking_mae": 0.0359
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.0146,
+     "tracking_mae": 0.0429
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.0136,
+     "tracking_mae": 0.0359
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.0137,
+     "tracking_mae": 0.0318
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.0134,
+     "tracking_mae": 0.0323
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0129,
+     "tracking_mae": 0.0298
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.0138,
+     "tracking_mae": 0.0293
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.0147,
+     "tracking_mae": 0.0355
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0175,
+     "tracking_mae": 0.0429
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.0157,
+     "tracking_mae": 0.0355
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.0132,
+     "tracking_mae": 0.0276
+    }
+   },
+   "study:val": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0098,
+     "tracking_mae": 0.0215
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.01,
+     "tracking_mae": 0.0299
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.0113,
+     "tracking_mae": 0.0356
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.0092,
+     "tracking_mae": 0.0299
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.0093,
+     "tracking_mae": 0.0264
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.0097,
+     "tracking_mae": 0.0267
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0093,
+     "tracking_mae": 0.0244
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.0095,
+     "tracking_mae": 0.0242
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.01,
+     "tracking_mae": 0.0296
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0129,
+     "tracking_mae": 0.0356
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.01,
+     "tracking_mae": 0.0296
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.01,
+     "tracking_mae": 0.0229
+    }
+   }
+  },
+  "rule": "cheapest subset whose validation pair-DA error is within 5 % of the best one"
+ },
+ "ablation-ranking": {
+  "chosen": "fma+fli",
+  "note": "subsets sorted by cost (in brackets, plain tracking to the feature horizon = 1); * chosen",
+  "rows": {
+   "all": {
+    "cost": 5.45,
+    "scan:all:accepted_bad": {
+     "prediction": 7.0,
+     "tracking": 43.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0297,
+     "tracking": 0.0272
+    },
+    "study:test:mae": {
+     "prediction": 0.0131,
+     "tracking": 0.0256
+    }
+   },
+   "fli": {
+    "cost": 1.91,
+    "scan:all:accepted_bad": {
+     "prediction": 6.0,
+     "tracking": 64.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.035,
+     "tracking": 0.0393
+    },
+    "study:test:mae": {
+     "prediction": 0.0143,
+     "tracking": 0.0359
+    }
+   },
+   "fma": {
+    "cost": 1.0,
+    "scan:all:accepted_bad": {
+     "prediction": 6.0,
+     "tracking": 76.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.033,
+     "tracking": 0.0478
+    },
+    "study:test:mae": {
+     "prediction": 0.0146,
+     "tracking": 0.0429
+    }
+   },
+   "fma+fli": {
+    "cost": 1.91,
+    "scan:all:accepted_bad": {
+     "prediction": 6.0,
+     "tracking": 64.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0312,
+     "tracking": 0.0393
+    },
+    "study:test:mae": {
+     "prediction": 0.0136,
+     "tracking": 0.0359
+    }
+   },
+   "fma+fli+rem": {
+    "cost": 2.9,
+    "scan:all:accepted_bad": {
+     "prediction": 9.0,
+     "tracking": 53.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0285,
+     "tracking": 0.0343
+    },
+    "study:test:mae": {
+     "prediction": 0.0137,
+     "tracking": 0.0318
+    }
+   },
+   "fma+fli+sali": {
+    "cost": 2.76,
+    "scan:all:accepted_bad": {
+     "prediction": 5.0,
+     "tracking": 54.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0342,
+     "tracking": 0.0349
+    },
+    "study:test:mae": {
+     "prediction": 0.0134,
+     "tracking": 0.0323
+    }
+   },
+   "fma+fli+sali+gali3": {
+    "cost": 3.61,
+    "scan:all:accepted_bad": {
+     "prediction": 6.0,
+     "tracking": 50.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0322,
+     "tracking": 0.0318
+    },
+    "study:test:mae": {
+     "prediction": 0.0129,
+     "tracking": 0.0298
+    }
+   },
+   "fma+fli+sali+rem": {
+    "cost": 3.75,
+    "scan:all:accepted_bad": {
+     "prediction": 6.0,
+     "tracking": 49.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0344,
+     "tracking": 0.0313
+    },
+    "study:test:mae": {
+     "prediction": 0.0138,
+     "tracking": 0.0293
+    }
+   },
+   "fma+rem": {
+    "cost": 1.99,
+    "scan:all:accepted_bad": {
+     "prediction": 7.0,
+     "tracking": 62.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0347,
+     "tracking": 0.0388
+    },
+    "study:test:mae": {
+     "prediction": 0.0147,
+     "tracking": 0.0355
+    }
+   },
+   "plain": {
+    "cost": 1.0,
+    "scan:all:accepted_bad": {
+     "prediction": 11.0,
+     "tracking": 76.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0305,
+     "tracking": 0.0478
+    },
+    "study:test:mae": {
+     "prediction": 0.0175,
+     "tracking": 0.0429
+    }
+   },
+   "rem": {
+    "cost": 1.99,
+    "scan:all:accepted_bad": {
+     "prediction": 7.0,
+     "tracking": 62.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0335,
+     "tracking": 0.0388
+    },
+    "study:test:mae": {
+     "prediction": 0.0157,
+     "tracking": 0.0355
+    }
+   },
+   "tangent": {
+    "cost": 4.46,
+    "scan:all:accepted_bad": {
+     "prediction": 6.0,
+     "tracking": 46.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0358,
+     "tracking": 0.0294
+    },
+    "study:test:mae": {
+     "prediction": 0.0132,
+     "tracking": 0.0276
+    }
+   }
+  }
+ },
+ "ablation-scan-eps": {
+  "chosen": "fma+fli",
+  "note": "cost in units of plain tracking for the feature horizon",
+  "panels": {
+   "eps=0": {
+    "all": 0.0231,
+    "fli": 0.0329,
+    "fma": 0.0261,
+    "fma+fli": 0.0256,
+    "fma+fli+rem": 0.023,
+    "fma+fli+sali": 0.0255,
+    "fma+fli+sali+gali3": 0.0242,
+    "fma+fli+sali+rem": 0.0288,
+    "fma+rem": 0.0299,
+    "plain": 0.0371,
+    "rem": 0.0413,
+    "tangent": 0.029
+   },
+   "eps=16": {
+    "all": 0.0354,
+    "fli": 0.0399,
+    "fma": 0.0386,
+    "fma+fli": 0.0365,
+    "fma+fli+rem": 0.0332,
+    "fma+fli+sali": 0.0415,
+    "fma+fli+sali+gali3": 0.039,
+    "fma+fli+sali+rem": 0.0401,
+    "fma+rem": 0.0403,
+    "plain": 0.0283,
+    "rem": 0.0342,
+    "tangent": 0.0427
+   },
+   "eps=4": {
+    "all": 0.0363,
+    "fli": 0.0399,
+    "fma": 0.0411,
+    "fma+fli": 0.0382,
+    "fma+fli+rem": 0.0357,
+    "fma+fli+sali": 0.0413,
+    "fma+fli+sali+gali3": 0.0387,
+    "fma+fli+sali+rem": 0.0429,
+    "fma+rem": 0.0397,
+    "plain": 0.0342,
+    "rem": 0.0342,
+    "tangent": 0.0439
+   },
+   "eps=64": {
+    "all": 0.0238,
+    "fli": 0.0275,
+    "fma": 0.0264,
+    "fma+fli": 0.0242,
+    "fma+fli+rem": 0.0219,
+    "fma+fli+sali": 0.0286,
+    "fma+fli+sali+gali3": 0.0268,
+    "fma+fli+sali+rem": 0.0256,
+    "fma+rem": 0.0289,
+    "plain": 0.0224,
+    "rem": 0.0242,
+    "tangent": 0.0277
+   }
+  }
+ },
  "da-curves": {
   "n_gold": 9,
   "n_gold_design": 10,
