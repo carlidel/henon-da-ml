@@ -51,11 +51,11 @@ rule timehead_config:
         pairs=f"{RES}/pairs.parquet",
         pair_da=f"{RES}/aggregate/pair_da.parquet",
         transforms=f"{RES}/dataset/transforms.json",
-        labels=lambda w: expand(
-            f"{RES}/labels/{{pair}}.npz",
-            pair=PAIRS_DF[(PAIRS_DF.config_id == w.ckey.split("@")[0])
-                          & (PAIRS_DF.ood_family == (w.ckey.split("@") + [""])[1])
-                          & PAIRS_DF.split.isin(["test", "ood"])].pair_id),
+        labels=lambda w: per_pair(
+            "labels",
+            PAIRS_DF[(PAIRS_DF.config_id == w.ckey.split("@")[0])
+                     & (PAIRS_DF.ood_family == (w.ckey.split("@") + [""])[1])
+                     & PAIRS_DF.split.isin(["test", "ood"])].pair_id),
     output:
         f"{RES}/timehead/configs/{{ckey}}.parquet",
     log:

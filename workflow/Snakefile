@@ -33,6 +33,17 @@ PAIRS = list(PAIRS_DF.pair_id)
 LONG = list(PAIRS_DF[PAIRS_DF["long"]].pair_id)
 GOLD = list(PAIRS_DF[PAIRS_DF["gold"]].pair_id)
 GPU = {"gpu_slots": 1} if CFG.context == "cupy" else {}
+# Once workflow/pack_hdf5.py has packed the per-pair files into results/<name>/<name>.h5 and
+# they have been removed, the analysis rules depend on that one file instead (henonda.io
+# reads a per-pair artifact from it when the file is not on disk); nothing is regenerated.
+ARCHIVE = f"{RES}/{CFG.name}.h5"
+ARCHIVED = Path(ARCHIVE).exists()
+
+
+def per_pair(stage, pairs, ext="npz"):
+    """Per-pair files of a stage as rule inputs, or the HDF5 archive that holds them."""
+    return [ARCHIVE] if ARCHIVED else expand(f"{RES}/{stage}/{{pair}}.{ext}", pair=pairs)
+
 THREADS = CFG.compute.omp_threads
 STAGE = f"OMP_NUM_THREADS={THREADS} henonda stage"
 

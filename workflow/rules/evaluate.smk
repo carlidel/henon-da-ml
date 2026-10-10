@@ -14,12 +14,12 @@ EVAL_INPUTS = dict(
 def _experiment_inputs(exp):
     ins = dict(EVAL_INPUTS)
     if exp in ("E3", "E4", "E5", "E6"):
-        ins["replicas"] = expand(f"{RES}/replicas/{{pair}}.npz", pair=TH_PAIRS)
-        ins["labels"] = expand(f"{RES}/labels/{{pair}}.npz", pair=TH_PAIRS)
+        ins["replicas"] = per_pair("replicas", TH_PAIRS)
+        ins["labels"] = per_pair("labels", TH_PAIRS)
     if exp == "E7":
         ins["fits"] = f"{RES}/timehead/fits.parquet"
-        ins["long"] = expand(f"{RES}/long/{{pair}}.npz", pair=LONG)
-        ins["gold"] = expand(f"{RES}/gold/{{pair}}.npz", pair=GOLD)
+        ins["long"] = per_pair("long", LONG)
+        ins["gold"] = per_pair("gold", GOLD)
     return ins
 
 

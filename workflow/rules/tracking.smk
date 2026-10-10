@@ -105,28 +105,36 @@ GENERATED = dict(
 )
 
 
-rule generation_summary:
-    input:
-        **GENERATED,
-    output:
-        f"{RES}/generation_summary.json",
-    log:
-        f"{RES}/logs/generation_summary.log",
-    run:
-        from henonda.io import validate, write_json
+if ARCHIVED:  # the generated data are in the HDF5 archive: nothing to generate or validate
 
-        counts = {}
-        for kind, paths in GENERATED.items():
-            for p in paths:
-                validate(p, kind)
-            counts[kind] = len(paths)
-        write_json(output[0], {"validated": counts, "config_hash": HASH}, CFG,
-                   kind="generation_summary")
+    rule generate:
+        input:
+            ARCHIVE,
+
+else:
+
+    rule generation_summary:
+        input:
+            **GENERATED,
+        output:
+            f"{RES}/generation_summary.json",
+        log:
+            f"{RES}/logs/generation_summary.log",
+        run:
+            from henonda.io import validate, write_json
+
+            counts = {}
+            for kind, paths in GENERATED.items():
+                for p in paths:
+                    validate(p, kind)
+                counts[kind] = len(paths)
+            write_json(output[0], {"validated": counts, "config_hash": HASH}, CFG,
+                       kind="generation_summary")
 
 
-rule generate:
-    input:
-        f"{RES}/generation_summary.json",
-        # every per-pair file is requested directly, so deleting one regenerates
-        # it (and only its downstream jobs) even when the summary is up to date
-        *[p for paths in GENERATED.values() for p in paths],
+    rule generate:
+        input:
+            f"{RES}/generation_summary.json",
+            # every per-pair file is requested directly, so deleting one regenerates
+            # it (and only its downstream jobs) even when the summary is up to date
+            *[p for paths in GENERATED.values() for p in paths],

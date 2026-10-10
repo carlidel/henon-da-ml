@@ -103,3 +103,45 @@ def test_pairs_roundtrip_types(tmp_path):
     back = io.read_table(tmp_path / "p.parquet")
     assert isinstance(back.sextupole.iloc[0], np.ndarray)
     pd.testing.assert_series_equal(back.qx, df.qx)
+
+
+def test_reading_from_the_hdf5_archive(produced, tmp_path):
+    """A results directory reduced to its archive gives back what the per-pair files held."""
+    import shutil
+    import sys
+
+    pytest.importorskip("h5py")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "workflow"))
+    import pack_hdf5
+
+    from henonda import archive
+
+    cfg, all_paths = produced
+    paths = {k: p for k, p in all_paths.items() if k in archive.STAGES}
+    pair = paths["gold"].stem
+    res = tmp_path / cfg.results_dir.name
+    shutil.copytree(cfg.results_dir, res)
+    before = {k: (io.read_table(res / p.relative_to(cfg.results_dir)) if k == "orbits"
+                  else io.read_npz(res / p.relative_to(cfg.results_dir))) for k, p in paths.items()}
+    assert pack_hdf5.main(["pack", str(res), str(tmp_path / "packed"), "--no-logs"]) == 0
+    shutil.copy2(tmp_path / "packed" / f"{res.name}.h5", res / f"{res.name}.h5")
+    for stage in archive.STAGES:
+        shutil.rmtree(res / stage, ignore_errors=True)
+    archive.close_all()
+    for k, p in paths.items():
+        path = res / p.relative_to(cfg.results_dir)
+        assert not path.exists() and io.exists(path)
+        if k == "orbits":
+            after = io.read_table(path)
+            assert list(after.columns) == list(before[k].columns)
+            for c in after.columns:
+                np.testing.assert_array_equal(after[c].to_numpy(), before[k][c].to_numpy())
+            assert io.read_table_provenance(path)["kind"] == "orbits"
+        else:
+            after = io.read_npz(path)
+            assert set(after) == set(before[k])
+            for name in after:
+                np.testing.assert_array_equal(after[name], before[k][name])
+            io.validate(path, k)
+    assert io.stage_pairs(res, "gold") == [pair]
+    assert not io.exists(res / "gold" / "Z9999_s0.npz")

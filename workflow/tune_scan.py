@@ -332,8 +332,9 @@ def predict(args) -> int:
                for m in range(cfg.train.net_ensemble)):
         raise SystemExit("the model folder does not hold every trained member: nothing may be trained here")
     logits = survival.ensemble_logits(members, lines)
+    readout = args.readout or cfg.evaluate.da_readout
     da_pred = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost,
-                         cfg.evaluate.da_readout)[:, -1]
+                         readout)[:, -1]
     da_true = tracked_angular_da(lines)[:, -1]
 
     per_line = pd.DataFrame({"pair_id": lines.pair_id, "tracked": da_true, "predicted": da_pred})
@@ -346,11 +347,16 @@ def predict(args) -> int:
         agg["da_equiv"] = agg.pair_id.map(lambda p: equiv[p][0])
         agg["da_equiv_min"] = agg.pair_id.map(lambda p: equiv[p][1])
     out = pairs[["pair_id", "qx", "qy", "eps"]].merge(agg, on="pair_id")
+    if args.plain:
+        out = out.merge(pd.read_parquet(Path(args.plain).expanduser())[["pair_id", "da_predicted"]]
+                        .rename(columns={"da_predicted": "da_plain"}), on="pair_id")
     out.attrs = {}
     out.to_parquet(res / "scan_da.parquet", index=False)
     (res / "scan_da.json").write_text(json.dumps({
         "model": str(model), "n_pairs": int(len(out)), "label_turns": int(cfg.tracking.label_turns),
         "feature_turns": int(cfg.tracking.feature_turns), "equiv_turns": equiv_turns, "cost": cost,
+        "da_readout": readout, "orbit_features": spec["orbit"]["columns"],
+        "clip_to_train": bool(spec["orbit"].get("clip_to_train")), "model_label": args.label or None,
         "inference_seconds": round(time.time() - t_start, 1),
         "columns": {"da_short": "tracked pair DA (mean over angles) at the feature horizon",
                     "da_equiv": "tracked pair DA at equiv_turns, the plain tracking that costs as "
@@ -377,6 +383,11 @@ def main(argv=None) -> int:
         if name == "predict":
             p.add_argument("--model", required=True, help="results directory of the training run")
             p.add_argument("--threads", type=int, default=4)
+            p.add_argument("--readout", choices=["product", "runmin"],
+                           help="DA read-out (default: evaluate.da_readout of the preset)")
+            p.add_argument("--label", help="short name of the model for the figures")
+            p.add_argument("--plain", help="pred_scan.parquet of a network trained on tracking data "
+                                           "only (workflow/feature_ablation.py), added as da_plain")
             p.add_argument("--equiv-turns", type=int, default=0,
                            help="turns of the equal-cost tracking (default: from the measured stage times)")
     args = ap.parse_args(argv)

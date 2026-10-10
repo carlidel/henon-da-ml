@@ -334,9 +334,14 @@ def summary(args) -> int:
     best = min(r["study"]["val"]["mae"] for r in recs)
     ok = [r for r in recs if r["study"]["val"]["mae"] <= SELECTION_TOLERANCE * best]
     chosen = min(ok, key=lambda r: (r["cost"], r["study"]["val"]["mae"]))
+    rule = (f"cheapest subset whose validation pair-DA error is within "
+            f"{(SELECTION_TOLERANCE - 1) * 100:.0f} % of the best one")
+    if getattr(args, "choose", None):  # a choice made outside the rule, recorded as such
+        by_rule = chosen["name"]
+        chosen = next(r for r in recs if r["name"] == args.choose)
+        rule = f"chosen by hand ({args.why or 'no reason given'}); the 5 % rule gives {by_rule}"
     full = next((r for r in recs if r["name"] == "all"), None)
-    result = {"rule": f"cheapest subset whose validation pair-DA error is within "
-                      f"{(SELECTION_TOLERANCE - 1) * 100:.0f} % of the best one",
+    result = {"rule": rule,
               "best_validation_mae": best, "chosen": chosen["name"],
               "chosen_cost": chosen["cost"], "chosen_equiv_turns": chosen["equiv_turns"],
               "full_cost": full["cost"] if full else None, "subsets": recs}
@@ -412,6 +417,8 @@ def main(argv=None) -> int:
             p.add_argument("--out", required=True, help="folder of the ablation (outside the study results)")
         if name == "summary":
             p.add_argument("--scan", help="root of the tune scan, to write the chosen subset's scan table")
+            p.add_argument("--choose", choices=list(SUBSETS), help="override the selection rule")
+            p.add_argument("--why", help="reason of the override, recorded in ablation.json")
         if name == "run":
             p.add_argument("--model", required=True, help="results directory of the training run")
             p.add_argument("--scan", help="root of a tune scan to evaluate on (inspection only)")

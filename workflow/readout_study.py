@@ -331,6 +331,9 @@ def summary(args) -> int:
     chosen = rows[0]
     result = {"rule": "lowest validation error of the pair DA", "features": recs[0]["features"],
               "chosen": {"variant": chosen["variant"], "readout": chosen["readout"]}, "rows": rows}
+    if getattr(args, "adopt", None):  # what the study uses, when it is not what the rule gives
+        variant, readout = args.adopt.split("/")
+        result["adopted"] = {"variant": variant, "readout": readout, "why": args.why or ""}
     (out / "readout.json").write_text(json.dumps(result, indent=1) + "\n")
     print(f"{'variant':9s} {'read-out':8s} {'val':>7s} {'cal':>7s} {'test':>7s} {'+-memb':>7s} {'bias':>8s} "
           f"{'ood':>7s} {'scan':>7s} {'bias':>8s}  scan per amplitude")
@@ -352,6 +355,8 @@ def main(argv=None) -> int:
         p = sub.add_parser(name)
         p.add_argument("--preset", default="reduced")
         p.add_argument("--out", required=True, help="folder of this study (outside the study results)")
+        p.add_argument("--adopt", help="VARIANT/READOUT used by the study, recorded next to the rule's choice")
+        p.add_argument("--why", help="reason when --adopt differs from the rule")
         if name == "run":
             p.add_argument("--model", required=True, help="results directory of the training run")
             p.add_argument("--features", required=True,

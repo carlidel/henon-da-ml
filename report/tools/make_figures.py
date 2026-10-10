@@ -655,10 +655,11 @@ def _scan_series(res: Results, scan: Path, d) -> list:
     """Estimates compared with the DA tracked to the label horizon: (key, column, colour,
     label). The equal-cost tracking is there when the scan table has it."""
     nf, nl = _turns(res)
-    out = [("short", "da_short", ORANGE, f"tracked for ${nf}$ turns")]
     info_file = scan.with_name("scan_da.json")
     info = json.loads(info_file.read_text()) if info_file.exists() else {}
-    if "da_equiv" in d.columns and info.get("equiv_turns"):
+    same = info.get("equiv_turns") == info.get("feature_turns")  # the prediction costs no extra tracking
+    out = [("short", "da_short", ORANGE, f"tracked for ${nf}$ turns" + (" (equal cost)" if same else ""))]
+    if "da_equiv" in d.columns and info.get("equiv_turns") and not same:
         mant, expo = f"{info['equiv_turns']:.1e}".split("e")
         out.append(("equiv", "da_equiv", AQUA,
                     f"tracked for ${mant}\\times10^{{{int(expo)}}}$ turns (equal cost)"))
@@ -1102,23 +1103,33 @@ def fig_readout_compare(res: Results, out: dict, readout: Path | None = None):
     out.update(chosen=rd["chosen"], rule=rd["rule"], rows={})
     for ax, (kind, group, title, key) in zip(axes.ravel(), panels):
         vals = [r[kind][group][key] for r in rows]
+        cap = 2.6 * float(np.median(np.abs(vals)))  # the worst combinations run off the axis
         if key == "mae":
             ax.barh(y, vals, height=0.62, color=BLUE)
+            ax.set_xlim(0, cap)
+            for yy, v in zip(y, vals):
+                if v > cap:
+                    ax.text(cap * 0.97, yy, f"{v:.3f}", ha="right", va="center", fontsize=6.3, color="white")
             ax.errorbar([r[kind][group]["member_mae_mean"] for r in rows], y,
                         xerr=[r[kind][group]["member_mae_std"] for r in rows], fmt="o", color=INK,
                         markersize=2.5, lw=0.9, capsize=1.5)
         else:
             ax.barh(y, vals, height=0.62, color=MUTED)
             ax.axvline(0, color=AXIS, lw=0.8)
+            lim = 2.6 * float(np.median(np.abs(vals)))
+            ax.set_xlim(-lim, lim)
         ax.set_title(title, fontsize=8, loc="left")
         ax.grid(axis="y", visible=False)
         ax.tick_params(axis="x", labelsize=7)
+        ax.locator_params(axis="x", nbins=3)
         for r, v in zip(rows, vals):
             out["rows"].setdefault(f"{r['variant']}/{r['readout']}", {})[f"{kind}:{group}:{key}"] = round(float(v), 4)
     axes[0, 0].set_yticks(y)
     axes[0, 0].set_yticklabels(
         [f"{VARIANT_NAME.get(r['variant'], r['variant'])} / {READOUT_NAME.get(r['readout'], r['readout'])}"
          + ("  *" if (r["variant"], r["readout"]) == (rd["chosen"]["variant"], rd["chosen"]["readout"]) else "")
+         + ("  [used]" if rd.get("adopted") and (r["variant"], r["readout"]) == (
+             rd["adopted"]["variant"], rd["adopted"]["readout"]) else "")
          for r in rows], fontsize=7)
     out["note"] = ("training / read-out, best validation error first; bars: ensemble; dots with bars: mean and "
                    f"scatter of the members alone; DA at ${nl}$ turns; * chosen")
