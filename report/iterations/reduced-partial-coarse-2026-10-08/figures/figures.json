@@ -59,7 +59,7 @@
   "target": 0.1535
  },
  "da-tune-scan": {
-  "n_pairs": 2194,
+  "n_pairs": 2500,
   "note": "one machine, one error realisation; black contour: DA target of E6; dashed: Qx = Qy; square: tune box held out of the training; grey cells: no value",
   "rows": {
    "eps=0": {
@@ -112,25 +112,25 @@
    },
    "eps=64": {
     "da_predicted": {
-     "accepted_bad": 3,
-     "mae": 0.0247,
+     "accepted_bad": 6,
+     "mae": 0.0238,
      "rejected_good": 3,
-     "spearman": 0.967
+     "spearman": 0.972
     },
     "da_short": {
-     "accepted_bad": 18,
-     "mae": 0.0842,
+     "accepted_bad": 47,
+     "mae": 0.0705,
      "rejected_good": 0,
-     "spearman": 0.904
+     "spearman": 0.94
     },
-    "n": 319,
-    "n_below_target": 66
+    "n": 625,
+    "n_below_target": 189
    }
   },
   "target": 0.1535
  },
  "da-tune-scan-error": {
-  "colour_range": 0.1323,
+  "colour_range": 0.1367,
   "note": "red: DA under-estimated, blue: over-estimated; colour range clipped at the 98th percentile",
   "rows": {
    "eps=0": {
@@ -182,19 +182,19 @@
     }
    },
    "eps=64": {
-    "accepted_bad": 3,
-    "n": 319,
-    "n_below_target": 66,
+    "accepted_bad": 6,
+    "n": 625,
+    "n_below_target": 189,
     "pred": {
-     "bias": -0.0185,
-     "mae": 0.0247,
-     "p95_abs": 0.0761
+     "bias": -0.0186,
+     "mae": 0.0238,
+     "p95_abs": 0.0757
     },
     "rejected_good": 3,
     "short": {
-     "bias": 0.0842,
-     "mae": 0.0842,
-     "p95_abs": 0.1835
+     "bias": 0.0705,
+     "mae": 0.0705,
+     "p95_abs": 0.162
     }
    }
   },
@@ -234,12 +234,12 @@
    },
    "eps=64": {
     "pred": {
-     "mae": 0.0247,
-     "spearman": 0.967
+     "mae": 0.0238,
+     "spearman": 0.972
     },
     "short": {
-     "mae": 0.0842,
-     "spearman": 0.904
+     "mae": 0.0705,
+     "spearman": 0.94
     }
    }
   }
@@ -294,18 +294,85 @@
     }
    },
    "eps=64": {
-    "n": 319,
+    "n": 625,
     "pred": {
-     "median_abs_percent": 8.3,
-     "median_percent": -5.0,
-     "n_clipped": 4,
-     "p90_abs_percent": 21.3
+     "median_abs_percent": 8.9,
+     "median_percent": -5.8,
+     "n_clipped": 6,
+     "p90_abs_percent": 22.5
     },
     "short": {
-     "median_abs_percent": 27.1,
-     "median_percent": 27.1,
-     "n_clipped": 40,
-     "p90_abs_percent": 65.8
+     "median_abs_percent": 26.1,
+     "median_percent": 26.1,
+     "n_clipped": 74,
+     "p90_abs_percent": 63.0
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-relerr-map": {
+  "clip_percent": 50.0,
+  "note": "red: DA under-estimated, blue: over-estimated; colours saturate at +-50%; black contour: DA target of E6 on the DA tracked for the label horizon",
+  "rows": {
+   "eps=0": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 5.5,
+     "median_percent": -5.5,
+     "n_clipped": 0,
+     "p90_abs_percent": 10.3
+    },
+    "short": {
+     "median_abs_percent": 3.9,
+     "median_percent": 3.9,
+     "n_clipped": 1,
+     "p90_abs_percent": 11.0
+    }
+   },
+   "eps=16": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 10.8,
+     "median_percent": -10.2,
+     "n_clipped": 2,
+     "p90_abs_percent": 20.4
+    },
+    "short": {
+     "median_abs_percent": 17.0,
+     "median_percent": 17.0,
+     "n_clipped": 38,
+     "p90_abs_percent": 40.1
+    }
+   },
+   "eps=4": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 9.8,
+     "median_percent": -9.8,
+     "n_clipped": 0,
+     "p90_abs_percent": 16.7
+    },
+    "short": {
+     "median_abs_percent": 10.1,
+     "median_percent": 10.1,
+     "n_clipped": 7,
+     "p90_abs_percent": 23.6
+    }
+   },
+   "eps=64": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 8.9,
+     "median_percent": -5.8,
+     "n_clipped": 8,
+     "p90_abs_percent": 22.5
+    },
+    "short": {
+     "median_abs_percent": 26.1,
+     "median_percent": 26.1,
+     "n_clipped": 107,
+     "p90_abs_percent": 63.0
     }
    }
   },

@@ -830,6 +830,70 @@ def fig_da_tune_scan_relerr(res: Results, out: dict, scan: Path | None = None, c
     return fig
 
 
+def fig_da_tune_scan_relerr_map(res: Results, out: dict, scan: Path | None = None, clip=50.0):
+    """Relative error of the short tracking and of the prediction against the tracked DA,
+    on the tune grid, one row per amplitude."""
+    from matplotlib.colors import TwoSlopeNorm
+
+    d, meta, target, qx, qy, ext = _scan(res, scan)
+    eps_values = sorted(d.eps.unique())
+    nf, nl = _turns(res)
+    norm = TwoSlopeNorm(vmin=-clip, vcenter=0.0, vmax=clip)
+    cmap = DIV.copy()
+    cmap.set_bad(GRID)
+    n = len(eps_values)
+    height = 2.35 * n + 0.45
+    fig = plt.figure(figsize=(WIDTH * 0.82, height))
+    gs = fig.add_gridspec(n, 3, width_ratios=[1, 1, 0.05], wspace=0.1, hspace=0.3, left=0.13,
+                          right=0.88, top=1 - 0.45 / height, bottom=0.45 / height)
+    axes = np.empty((n, 2), dtype=object)
+    for i in range(n):
+        for j in range(2):
+            axes[i, j] = fig.add_subplot(gs[i, j], sharex=axes[0, 0] if i or j else None,
+                                         sharey=axes[0, 0] if i or j else None)
+            if j:
+                axes[i, j].tick_params(labelleft=False)
+            if i < n - 1:
+                axes[i, j].tick_params(labelbottom=False)
+    titles = [f"tracked for ${nf}$ turns", f"predicted for ${nl}$ turns"]
+    out.update(target=round(target, 4), clip_percent=clip, rows={})
+    box = meta.get("heldout_box")
+    for i, eps in enumerate(eps_values):
+        g = d[d.eps == eps]
+        ref = g.da_tracked.where(g.da_tracked > 0)
+        info = {"n": int(len(g))}
+        for j, (key, col) in enumerate((("short", "da_short"), ("pred", "da_predicted"))):
+            rel = 100.0 * (g[col] - ref) / ref
+            im = axes[i, j].imshow(np.ma.masked_invalid(_scan_grid(g, rel.to_numpy(float), qx, qy)),
+                                   origin="lower", extent=ext, cmap=cmap, norm=norm,
+                                   interpolation="nearest", aspect="equal")
+            grid = _scan_grid(g, "da_tracked", qx, qy)
+            if np.isfinite(grid).sum() > 8 and np.nanmin(grid) < target < np.nanmax(grid):
+                axes[i, j].contour(qx, qy, np.nan_to_num(grid, nan=target), levels=[target],
+                                   colors=INK, linewidths=0.6)
+            axes[i, j].set_title(f"median {rel.median():+.0f}%, median abs. {rel.abs().median():.0f}%",
+                                 loc="right", fontsize=6.5, color=INK2, pad=2)
+            _scan_decor(axes[i, j], ext, box)
+            if i == 0:
+                axes[i, j].text(0.0, 1.13, titles[j], transform=axes[i, j].transAxes, fontsize=8.5,
+                                color=INK, va="bottom")
+            if i == n - 1:
+                axes[i, j].set_xlabel("$Q_x$")
+            info[key] = {"median_percent": round(float(rel.median()), 1),
+                         "median_abs_percent": round(float(rel.abs().median()), 1),
+                         "p90_abs_percent": round(float(rel.abs().quantile(0.9)), 1),
+                         "n_clipped": int((rel.abs() > clip).sum())}
+        axes[i, 0].set_ylabel(rf"$\varepsilon$ = {eps:g}" + "\n$Q_y$")
+        out["rows"][f"eps={eps:g}"] = info
+    cb = fig.colorbar(im, cax=fig.add_subplot(gs[:, 2]), extend="both")
+    cb.set_label(f"relative error against the pair DA tracked for ${nl}$ turns (%)", fontsize=7.5)
+    cb.ax.tick_params(labelsize=6.5, pad=1)
+    cb.outline.set_visible(False)
+    out["note"] = (f"red: DA under-estimated, blue: over-estimated; colours saturate at +-{clip:g}%; "
+                   f"black contour: DA target of E6 on the DA tracked for the label horizon")
+    return fig
+
+
 def _fits(res: Results) -> pd.DataFrame:
     return pd.read_parquet(need(res.root / "timehead" / "fits.parquet"))
 
@@ -1060,6 +1124,7 @@ FIGURES = {
     "da-tune-scan-error": fig_da_tune_scan_error,
     "da-tune-scan-parity": fig_da_tune_scan_parity,
     "da-tune-scan-relerr": fig_da_tune_scan_relerr,
+    "da-tune-scan-relerr-map": fig_da_tune_scan_relerr_map,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,
@@ -1087,7 +1152,8 @@ def main(argv=None) -> int:
         try:
             extra = {"throughput": args.bench, "da-tune-scan": args.tune_scan,
                      "da-tune-scan-error": args.tune_scan, "da-tune-scan-parity": args.tune_scan,
-                     "da-tune-scan-relerr": args.tune_scan}
+                     "da-tune-scan-relerr": args.tune_scan,
+                     "da-tune-scan-relerr-map": args.tune_scan}
             fig = (FIGURES[name](res, info, extra[name]) if name in extra
                    else FIGURES[name](res, info))
         except Skip as exc:

@@ -17,3 +17,4 @@ a missing figure renders as a placeholder box describing what it must show.
 | `da-tune-scan-error` | tune scan: difference from the DA tracked for 10^6 turns (10^4-turn tracking, prediction) and prediction against the DA target |
 | `da-tune-scan-parity` | tune scan: 10^4-turn and predicted DA against the DA tracked for 10^6 turns |
 | `da-tune-scan-relerr` | tune scan: relative error of the 10^4-turn and predicted DA against the DA tracked for 10^6 turns, scatter and distributions |
+| `da-tune-scan-relerr-map` | tune scan: maps of the relative error of the 10^4-turn and predicted DA against the DA tracked for 10^6 turns |
