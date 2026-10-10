@@ -4,3 +4,17 @@ context: cpu
 long: {fraction_ab: 0.10, fraction_ood: 0.5, turns: 100000000, chunk_turns: 1000000}
 gold: {n_pairs: 10, turns: 1000000000, chunk_turns: 10000000}
 compute: {omp_threads: 1, max_days: 3, cores_target: 24}
+
+# Analysis choices of 11 October 2026 (report, "Which indicators are needed" and "How the DA
+# is read from the network"); the generated data do not depend on them.
+# - orbit features: the initial condition, the statistics of the tracked orbit and the
+#   frequency analysis, none of which needs tracking beyond the plain feature_turns
+#   (no displaced copies, no backward pass). Every indicator is still in the orbit tables.
+# - inputs clipped to their range in the training split.
+# - DA read from the survival probabilities with the running minimum, not the product.
+dataset:
+  orbit_features: [qx, qy, tune_diffusion, fma_valid, res_dist, res_order, stat_rho_max_ratio,
+                   'stat_j[xy]_relstd', 'stat_j[xy]_maxmin', r, alpha, jx0, jy0]
+  clip_to_train: true
+evaluate:
+  da_readout: runmin

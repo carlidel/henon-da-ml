@@ -1,0 +1,55 @@
+\section{Conclusions}\label{sec:conclusions}
+
+We built a reproducible pipeline that explores the modulated 4D H\'enon map,
+measures chaos indicators on short orbits and map features, and predicts
+orbit survival and dynamic aperture with calibrated uncertainty.
+
+The main result is that survival and dynamic aperture at \cfgLabelTurns{}
+turns can be predicted from the first \cfgFeatureTurns{} turns of plain
+tracking, more accurately than by tracking of the same cost. Of the four
+questions of \cref{sec:introduction}:
+(1)~On survival prediction the survival network is ahead of LightGBM and of
+the FLI threshold on the test split (integrated Brier score 0.050, 0.068 and
+0.217; concordance 0.935, 0.899 and 0.816) and on each out-of-distribution
+family. (2)~Its angular DA error at the label horizon is 0.0145 on the test
+split, two thirds of that of LightGBM and a fifth of that of the knob
+regressors, and it ranks the test configurations almost as tracking does
+(Spearman correlation 0.987); the error is 3.9 times the radial grid step,
+above the provisional criterion of 2, and the replica noise floor is smaller
+than the grid step. (3)~The 90\,\% conformal intervals cover 0.89 and 0.88 of
+the test lines and pairs, within the provisional tolerance, and under-cover
+on the strong-modulation (0.62 to 0.67) and new-element (0.58 to 0.81)
+families. (4)~The extrapolation to \cfgTargetTurns{} turns, an exploratory
+extension that depends on how well two-parameter DA models describe the
+maps, is within 4 to 6\,\% of the tracked DA in the median, against 3 to
+4.5\,\% for the same models fitted to the tracked DA; its intervals do not
+cover.
+
+Three findings go beyond these questions. First, the chaos indicators that
+need extra tracking are not needed for the DA: twelve subsets of the orbit
+features were compared, and every subset with at least the frequency
+analysis gives the same error within the scatter between trainings
+(\cref{sec:res-ablation}). A prediction then costs what \cfgFeatureTurns{}
+turns of plain tracking cost, and against tracking of that cost its error on
+the pair DA is 4 to 5 times smaller, on the test pairs (0.009 against 0.043)
+and on a regular tune scan of 2,500 points that the model never saw (0.011
+against 0.048, \cref{sec:res-tune-scan}). Second, the predicted DA of the
+first analysis was systematically low, and for two reasons that are general
+(\cref{sec:res-readout}): the DA was formed as a product of per-orbit
+survival probabilities, which treats nested orbits as independent, and on
+the scan the network was fed driving terms far outside its training range.
+Reading the DA with the running minimum and clipping the inputs to the
+training range brought the error on the scan from 0.030 to 0.011. Third, the
+unbiased read-out has a price: more configurations below the DA threshold
+are accepted (4 of 10 on the test split, 18 of 443 on the scan), so an
+acceptance decision needs an explicit margin.
+
+Against the provisional go/no-go thresholds two criteria are met (survival
+network ahead of LightGBM, coverage in distribution) and two are not (DA
+error within two grid steps, time-head error within 1.5 times the
+comparator). For the objective of the study, the prediction of the DA at
+\cfgLabelTurns{} turns, the result is positive, with the reservations that
+the fix for out-of-range inputs was found on the scan used to check it, that
+the cost comparison holds where tracking dominates, which is not the case of
+this map, and that nothing here shows that the performance carries over to a
+realistic lattice.

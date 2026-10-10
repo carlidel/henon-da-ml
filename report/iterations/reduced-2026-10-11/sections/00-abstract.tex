@@ -1,0 +1,32 @@
+% Abstract of the final iteration.
+The dynamic aperture (DA) of a circular accelerator must be known for times
+far beyond what element-by-element tracking can afford. We study whether
+chaos indicators computed on short orbits (\cfgFeatureTurns{} turns), together with
+features of the one-turn map, can predict the survival of individual orbits
+and the DA at \cfgLabelTurns{} turns, a hundred times later. The testbed is the
+four-dimensional H\'enon map with tune modulation, explored over \cfgNPairs{}
+configuration--error pairs in two lattice families (single map and map
+chains), with four out-of-distribution families. A discrete-time survival
+network is compared with an FLI-threshold baseline, gradient-boosted
+classifiers and a regressor on the configuration knobs.
+On the test split the survival network reaches an integrated Brier score of
+0.050 against 0.068 for LightGBM and 0.217 for the FLI threshold, and a
+time-dependent concordance of 0.935 against 0.899 and 0.816; it is also
+ahead on each of the four out-of-distribution families. Its angular DA error
+at \cfgLabelTurns{} turns is 0.0145 (LightGBM 0.022, knob regressors 0.07),
+or 3.9 radial grid steps, and it ranks the test configurations by worst-seed
+DA with a Spearman correlation of 0.987. The 90\,\% conformal intervals cover
+0.89 and 0.88 of the test lines and pairs; coverage falls to 0.6 to 0.7 for
+the strong-modulation family. The chaos indicators that need extra tracking
+turn out not to be needed for the DA: the statistics of the tracked orbits
+and their frequency analysis give the same accuracy, so a prediction costs
+what \cfgFeatureTurns{} turns of plain tracking cost. Against tracking of
+that cost the error of the pair DA is 4 to 5 times smaller, on the test pairs
+(0.009 against 0.043) and on a regular tune scan of 2,500 unseen points
+(0.011 against 0.048). A systematic underestimate found on that scan was
+traced to two causes, the product of survival probabilities used to form the
+DA and inputs outside the training range, and removed. The extrapolation to
+\cfgTargetTurns{} turns with Nekhoroshev-type DA models, an exploratory
+extension, is within 4 to 6\,\% of the tracked DA in the median, against 3 to
+4.5\,\% when the same models are fitted to the tracked DA, with intervals
+that do not cover.

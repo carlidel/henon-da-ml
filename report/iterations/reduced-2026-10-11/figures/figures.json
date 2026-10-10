@@ -1,0 +1,1345 @@
+{
+ "ablation-cost": {
+  "chosen": "fma",
+  "note": "a subset pays where its point lies below the curve",
+  "panels": {
+   "scan:all": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0097,
+     "tracking_mae": 0.0272
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.0103,
+     "tracking_mae": 0.0393
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.0107,
+     "tracking_mae": 0.0478
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.0101,
+     "tracking_mae": 0.0393
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.0105,
+     "tracking_mae": 0.0343
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.01,
+     "tracking_mae": 0.0349
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0098,
+     "tracking_mae": 0.0318
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.01,
+     "tracking_mae": 0.0313
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.0104,
+     "tracking_mae": 0.0388
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0136,
+     "tracking_mae": 0.0478
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.0112,
+     "tracking_mae": 0.0388
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.0098,
+     "tracking_mae": 0.0294
+    }
+   },
+   "study:ood": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0121,
+     "tracking_mae": 0.0266
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.0117,
+     "tracking_mae": 0.0393
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.0124,
+     "tracking_mae": 0.0471
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.012,
+     "tracking_mae": 0.0393
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.0118,
+     "tracking_mae": 0.0341
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.0117,
+     "tracking_mae": 0.0346
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0118,
+     "tracking_mae": 0.0314
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.0117,
+     "tracking_mae": 0.031
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.0119,
+     "tracking_mae": 0.0388
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0133,
+     "tracking_mae": 0.0471
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.0118,
+     "tracking_mae": 0.0388
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.0119,
+     "tracking_mae": 0.0292
+    }
+   },
+   "study:test": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0089,
+     "tracking_mae": 0.0256
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.0094,
+     "tracking_mae": 0.0359
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.0091,
+     "tracking_mae": 0.0429
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.0096,
+     "tracking_mae": 0.0359
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.0094,
+     "tracking_mae": 0.0318
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.0091,
+     "tracking_mae": 0.0323
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0094,
+     "tracking_mae": 0.0298
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.0098,
+     "tracking_mae": 0.0293
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.0101,
+     "tracking_mae": 0.0355
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0109,
+     "tracking_mae": 0.0429
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.0098,
+     "tracking_mae": 0.0355
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.0096,
+     "tracking_mae": 0.0276
+    }
+   },
+   "study:val": {
+    "all": {
+     "cost": 5.45,
+     "mae": 0.0073,
+     "tracking_mae": 0.0215
+    },
+    "fli": {
+     "cost": 1.91,
+     "mae": 0.0068,
+     "tracking_mae": 0.0299
+    },
+    "fma": {
+     "cost": 1.0,
+     "mae": 0.0072,
+     "tracking_mae": 0.0356
+    },
+    "fma+fli": {
+     "cost": 1.91,
+     "mae": 0.0075,
+     "tracking_mae": 0.0299
+    },
+    "fma+fli+rem": {
+     "cost": 2.9,
+     "mae": 0.0069,
+     "tracking_mae": 0.0264
+    },
+    "fma+fli+sali": {
+     "cost": 2.76,
+     "mae": 0.007,
+     "tracking_mae": 0.0267
+    },
+    "fma+fli+sali+gali3": {
+     "cost": 3.61,
+     "mae": 0.0073,
+     "tracking_mae": 0.0244
+    },
+    "fma+fli+sali+rem": {
+     "cost": 3.75,
+     "mae": 0.0073,
+     "tracking_mae": 0.0242
+    },
+    "fma+rem": {
+     "cost": 1.99,
+     "mae": 0.0071,
+     "tracking_mae": 0.0296
+    },
+    "plain": {
+     "cost": 1.0,
+     "mae": 0.0083,
+     "tracking_mae": 0.0356
+    },
+    "rem": {
+     "cost": 1.99,
+     "mae": 0.0074,
+     "tracking_mae": 0.0296
+    },
+    "tangent": {
+     "cost": 4.46,
+     "mae": 0.0071,
+     "tracking_mae": 0.0229
+    }
+   }
+  },
+  "rule": "chosen by hand (every subset with the frequency analysis is within the scatter between trainings; this one needs no tracking beyond the plain feature horizon); the 5 % rule gives fli"
+ },
+ "ablation-ranking": {
+  "chosen": "fma",
+  "note": "subsets sorted by cost (in brackets, plain tracking to the feature horizon = 1); * chosen",
+  "rows": {
+   "all": {
+    "cost": 5.45,
+    "scan:all:accepted_bad": {
+     "prediction": 16.0,
+     "tracking": 43.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0097,
+     "tracking": 0.0272
+    },
+    "study:test:mae": {
+     "prediction": 0.0089,
+     "tracking": 0.0256
+    }
+   },
+   "fli": {
+    "cost": 1.91,
+    "scan:all:accepted_bad": {
+     "prediction": 13.0,
+     "tracking": 64.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0103,
+     "tracking": 0.0393
+    },
+    "study:test:mae": {
+     "prediction": 0.0094,
+     "tracking": 0.0359
+    }
+   },
+   "fma": {
+    "cost": 1.0,
+    "scan:all:accepted_bad": {
+     "prediction": 18.0,
+     "tracking": 76.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0107,
+     "tracking": 0.0478
+    },
+    "study:test:mae": {
+     "prediction": 0.0091,
+     "tracking": 0.0429
+    }
+   },
+   "fma+fli": {
+    "cost": 1.91,
+    "scan:all:accepted_bad": {
+     "prediction": 19.0,
+     "tracking": 64.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0101,
+     "tracking": 0.0393
+    },
+    "study:test:mae": {
+     "prediction": 0.0096,
+     "tracking": 0.0359
+    }
+   },
+   "fma+fli+rem": {
+    "cost": 2.9,
+    "scan:all:accepted_bad": {
+     "prediction": 22.0,
+     "tracking": 53.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0105,
+     "tracking": 0.0343
+    },
+    "study:test:mae": {
+     "prediction": 0.0094,
+     "tracking": 0.0318
+    }
+   },
+   "fma+fli+sali": {
+    "cost": 2.76,
+    "scan:all:accepted_bad": {
+     "prediction": 19.0,
+     "tracking": 54.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.01,
+     "tracking": 0.0349
+    },
+    "study:test:mae": {
+     "prediction": 0.0091,
+     "tracking": 0.0323
+    }
+   },
+   "fma+fli+sali+gali3": {
+    "cost": 3.61,
+    "scan:all:accepted_bad": {
+     "prediction": 17.0,
+     "tracking": 50.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0098,
+     "tracking": 0.0318
+    },
+    "study:test:mae": {
+     "prediction": 0.0094,
+     "tracking": 0.0298
+    }
+   },
+   "fma+fli+sali+rem": {
+    "cost": 3.75,
+    "scan:all:accepted_bad": {
+     "prediction": 16.0,
+     "tracking": 49.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.01,
+     "tracking": 0.0313
+    },
+    "study:test:mae": {
+     "prediction": 0.0098,
+     "tracking": 0.0293
+    }
+   },
+   "fma+rem": {
+    "cost": 1.99,
+    "scan:all:accepted_bad": {
+     "prediction": 18.0,
+     "tracking": 62.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0104,
+     "tracking": 0.0388
+    },
+    "study:test:mae": {
+     "prediction": 0.0101,
+     "tracking": 0.0355
+    }
+   },
+   "plain": {
+    "cost": 1.0,
+    "scan:all:accepted_bad": {
+     "prediction": 20.0,
+     "tracking": 76.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0136,
+     "tracking": 0.0478
+    },
+    "study:test:mae": {
+     "prediction": 0.0109,
+     "tracking": 0.0429
+    }
+   },
+   "rem": {
+    "cost": 1.99,
+    "scan:all:accepted_bad": {
+     "prediction": 18.0,
+     "tracking": 62.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0112,
+     "tracking": 0.0388
+    },
+    "study:test:mae": {
+     "prediction": 0.0098,
+     "tracking": 0.0355
+    }
+   },
+   "tangent": {
+    "cost": 4.46,
+    "scan:all:accepted_bad": {
+     "prediction": 18.0,
+     "tracking": 46.0
+    },
+    "scan:all:mae": {
+     "prediction": 0.0098,
+     "tracking": 0.0294
+    },
+    "study:test:mae": {
+     "prediction": 0.0096,
+     "tracking": 0.0276
+    }
+   }
+  }
+ },
+ "ablation-scan-eps": {
+  "chosen": "fma",
+  "note": "cost in units of plain tracking for the feature horizon",
+  "panels": {
+   "eps=0": {
+    "all": 0.0055,
+    "fli": 0.0061,
+    "fma": 0.0066,
+    "fma+fli": 0.0056,
+    "fma+fli+rem": 0.0049,
+    "fma+fli+sali": 0.0057,
+    "fma+fli+sali+gali3": 0.0057,
+    "fma+fli+sali+rem": 0.0054,
+    "fma+rem": 0.0059,
+    "plain": 0.0106,
+    "rem": 0.0066,
+    "tangent": 0.0059
+   },
+   "eps=16": {
+    "all": 0.0111,
+    "fli": 0.0116,
+    "fma": 0.0114,
+    "fma+fli": 0.0113,
+    "fma+fli+rem": 0.0119,
+    "fma+fli+sali": 0.0112,
+    "fma+fli+sali+gali3": 0.0109,
+    "fma+fli+sali+rem": 0.0113,
+    "fma+rem": 0.0116,
+    "plain": 0.0137,
+    "rem": 0.0127,
+    "tangent": 0.0109
+   },
+   "eps=4": {
+    "all": 0.0077,
+    "fli": 0.0083,
+    "fma": 0.0086,
+    "fma+fli": 0.0078,
+    "fma+fli+rem": 0.0077,
+    "fma+fli+sali": 0.0076,
+    "fma+fli+sali+gali3": 0.0077,
+    "fma+fli+sali+rem": 0.0077,
+    "fma+rem": 0.008,
+    "plain": 0.0108,
+    "rem": 0.0087,
+    "tangent": 0.0076
+   },
+   "eps=64": {
+    "all": 0.0145,
+    "fli": 0.0152,
+    "fma": 0.016,
+    "fma+fli": 0.0157,
+    "fma+fli+rem": 0.0173,
+    "fma+fli+sali": 0.0154,
+    "fma+fli+sali+gali3": 0.015,
+    "fma+fli+sali+rem": 0.0154,
+    "fma+rem": 0.0162,
+    "plain": 0.0193,
+    "rem": 0.0168,
+    "tangent": 0.0147
+   }
+  }
+ },
+ "da-curves": {
+  "n_gold": 10,
+  "n_gold_design": 10,
+  "n_long": 264,
+  "n_long_design": 264,
+  "note": "thick lines reach the gold horizon"
+ },
+ "da-parity": {
+  "mae": {
+   "fli_threshold": 0.0451,
+   "knob": 0.0717,
+   "knob_seed": 0.0705,
+   "lightgbm": 0.0219,
+   "survnet": 0.0145
+  },
+  "n_lines": 3520
+ },
+ "da-tune-maps": {
+  "note": "circles: test configurations, diamonds: out-of-distribution; rings: configurations on the wrong side of the DA target; the other parameters of the configurations (modulation amplitude, octupole, errors) vary from point to point",
+  "rows": {
+   "Chains (family B)": {
+    "model": {
+     "accepted_bad": 4,
+     "mae": 0.0045,
+     "rejected_good": 0,
+     "spearman": 0.992,
+     "wrong_side": 4
+    },
+    "n_below_target": 9,
+    "n_configs": 26,
+    "short": {
+     "accepted_bad": 7,
+     "mae": 0.0345,
+     "rejected_good": 0,
+     "spearman": 0.834,
+     "wrong_side": 7
+    }
+   },
+   "Single maps (family A and A-like OOD)": {
+    "model": {
+     "accepted_bad": 2,
+     "mae": 0.0141,
+     "rejected_good": 0,
+     "spearman": 0.981,
+     "wrong_side": 2
+    },
+    "n_below_target": 15,
+    "n_configs": 66,
+    "short": {
+     "accepted_bad": 4,
+     "mae": 0.0509,
+     "rejected_good": 0,
+     "spearman": 0.933,
+     "wrong_side": 4
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan": {
+  "n_pairs": 2500,
+  "note": "one machine, one error realisation; black contour: DA target of E6; dashed: Qx = Qy; square: tune box held out of the training; grey cells: no value",
+  "rows": {
+   "eps=0": {
+    "da_predicted": {
+     "accepted_bad": 0,
+     "mae": 0.0067,
+     "rejected_good": 3,
+     "spearman": 0.991
+    },
+    "da_short": {
+     "accepted_bad": 0,
+     "mae": 0.0211,
+     "rejected_good": 0,
+     "spearman": 0.973
+    },
+    "n": 625,
+    "n_below_target": 62
+   },
+   "eps=16": {
+    "da_predicted": {
+     "accepted_bad": 1,
+     "mae": 0.0113,
+     "rejected_good": 3,
+     "spearman": 0.986
+    },
+    "da_short": {
+     "accepted_bad": 21,
+     "mae": 0.0583,
+     "rejected_good": 0,
+     "spearman": 0.952
+    },
+    "n": 625,
+    "n_below_target": 112
+   },
+   "eps=4": {
+    "da_predicted": {
+     "accepted_bad": 0,
+     "mae": 0.0086,
+     "rejected_good": 0,
+     "spearman": 0.989
+    },
+    "da_short": {
+     "accepted_bad": 8,
+     "mae": 0.0411,
+     "rejected_good": 0,
+     "spearman": 0.964
+    },
+    "n": 625,
+    "n_below_target": 80
+   },
+   "eps=64": {
+    "da_predicted": {
+     "accepted_bad": 17,
+     "mae": 0.0155,
+     "rejected_good": 0,
+     "spearman": 0.982
+    },
+    "da_short": {
+     "accepted_bad": 47,
+     "mae": 0.0705,
+     "rejected_good": 0,
+     "spearman": 0.94
+    },
+    "n": 625,
+    "n_below_target": 189
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-error": {
+  "colour_range": 0.1217,
+  "note": "magnitude of the difference, sign dropped; colour range clipped at the 98th percentile",
+  "rows": {
+   "eps=0": {
+    "accepted_bad": 0,
+    "n": 625,
+    "n_below_target": 62,
+    "plain": {
+     "bias": -0.0062,
+     "mae": 0.0106,
+     "p95_abs": 0.0337
+    },
+    "pred": {
+     "bias": -0.0034,
+     "mae": 0.0067,
+     "p95_abs": 0.0191
+    },
+    "rejected_good": 3,
+    "short": {
+     "bias": 0.0211,
+     "mae": 0.0211,
+     "p95_abs": 0.0626
+    }
+   },
+   "eps=16": {
+    "accepted_bad": 1,
+    "n": 625,
+    "n_below_target": 112,
+    "plain": {
+     "bias": 0.0062,
+     "mae": 0.0137,
+     "p95_abs": 0.0389
+    },
+    "pred": {
+     "bias": 0.0017,
+     "mae": 0.0113,
+     "p95_abs": 0.0326
+    },
+    "rejected_good": 3,
+    "short": {
+     "bias": 0.0583,
+     "mae": 0.0583,
+     "p95_abs": 0.1272
+    }
+   },
+   "eps=4": {
+    "accepted_bad": 0,
+    "n": 625,
+    "n_below_target": 80,
+    "plain": {
+     "bias": 0.0001,
+     "mae": 0.0108,
+     "p95_abs": 0.0315
+    },
+    "pred": {
+     "bias": -0.002,
+     "mae": 0.0086,
+     "p95_abs": 0.0262
+    },
+    "rejected_good": 0,
+    "short": {
+     "bias": 0.0411,
+     "mae": 0.0411,
+     "p95_abs": 0.0956
+    }
+   },
+   "eps=64": {
+    "accepted_bad": 17,
+    "n": 625,
+    "n_below_target": 189,
+    "plain": {
+     "bias": 0.0129,
+     "mae": 0.0193,
+     "p95_abs": 0.0552
+    },
+    "pred": {
+     "bias": 0.0068,
+     "mae": 0.0155,
+     "p95_abs": 0.0437
+    },
+    "rejected_good": 0,
+    "short": {
+     "bias": 0.0705,
+     "mae": 0.0705,
+     "p95_abs": 0.162
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-parity": {
+  "rows": {
+   "eps=0": {
+    "plain": {
+     "mae": 0.0106,
+     "spearman": 0.985
+    },
+    "pred": {
+     "mae": 0.0067,
+     "spearman": 0.991
+    },
+    "short": {
+     "mae": 0.0211,
+     "spearman": 0.973
+    }
+   },
+   "eps=16": {
+    "plain": {
+     "mae": 0.0137,
+     "spearman": 0.985
+    },
+    "pred": {
+     "mae": 0.0113,
+     "spearman": 0.986
+    },
+    "short": {
+     "mae": 0.0583,
+     "spearman": 0.952
+    }
+   },
+   "eps=4": {
+    "plain": {
+     "mae": 0.0108,
+     "spearman": 0.987
+    },
+    "pred": {
+     "mae": 0.0086,
+     "spearman": 0.989
+    },
+    "short": {
+     "mae": 0.0411,
+     "spearman": 0.964
+    }
+   },
+   "eps=64": {
+    "plain": {
+     "mae": 0.0193,
+     "spearman": 0.98
+    },
+    "pred": {
+     "mae": 0.0155,
+     "spearman": 0.982
+    },
+    "short": {
+     "mae": 0.0705,
+     "spearman": 0.94
+    }
+   }
+  }
+ },
+ "da-tune-scan-relerr": {
+  "clip_percent": 60.0,
+  "note": "|estimate - tracked| / tracked; values beyond 60% drawn at the edge; vertical line: DA target of E6; annotations: median and median absolute value",
+  "rows": {
+   "eps=0": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 2.0,
+     "median_percent": -1.4,
+     "n_clipped": 0,
+     "p90_abs_percent": 6.0
+    },
+    "pred": {
+     "median_abs_percent": 1.2,
+     "median_percent": -0.7,
+     "n_clipped": 0,
+     "p90_abs_percent": 3.9
+    },
+    "short": {
+     "median_abs_percent": 3.9,
+     "median_percent": 3.9,
+     "n_clipped": 1,
+     "p90_abs_percent": 11.0
+    }
+   },
+   "eps=16": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 3.7,
+     "median_percent": 2.1,
+     "n_clipped": 4,
+     "p90_abs_percent": 14.3
+    },
+    "pred": {
+     "median_abs_percent": 2.9,
+     "median_percent": 0.8,
+     "n_clipped": 4,
+     "p90_abs_percent": 12.9
+    },
+    "short": {
+     "median_abs_percent": 17.0,
+     "median_percent": 17.0,
+     "n_clipped": 22,
+     "p90_abs_percent": 40.1
+    }
+   },
+   "eps=4": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 2.5,
+     "median_percent": 0.3,
+     "n_clipped": 0,
+     "p90_abs_percent": 7.4
+    },
+    "pred": {
+     "median_abs_percent": 1.8,
+     "median_percent": -0.4,
+     "n_clipped": 0,
+     "p90_abs_percent": 6.6
+    },
+    "short": {
+     "median_abs_percent": 10.1,
+     "median_percent": 10.1,
+     "n_clipped": 3,
+     "p90_abs_percent": 23.6
+    }
+   },
+   "eps=64": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 7.7,
+     "median_percent": 5.7,
+     "n_clipped": 6,
+     "p90_abs_percent": 23.3
+    },
+    "pred": {
+     "median_abs_percent": 6.2,
+     "median_percent": 3.5,
+     "n_clipped": 7,
+     "p90_abs_percent": 20.7
+    },
+    "short": {
+     "median_abs_percent": 26.1,
+     "median_percent": 26.1,
+     "n_clipped": 74,
+     "p90_abs_percent": 63.0
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-relerr-map": {
+  "clip_percent": 50.0,
+  "note": "magnitude of the relative error, sign dropped; colours saturate at 50%; black contour: DA target of E6 on the DA tracked for the label horizon",
+  "rows": {
+   "eps=0": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 2.0,
+     "median_percent": -1.4,
+     "n_clipped": 0,
+     "p90_abs_percent": 6.0
+    },
+    "pred": {
+     "median_abs_percent": 1.2,
+     "median_percent": -0.7,
+     "n_clipped": 0,
+     "p90_abs_percent": 3.9
+    },
+    "short": {
+     "median_abs_percent": 3.9,
+     "median_percent": 3.9,
+     "n_clipped": 1,
+     "p90_abs_percent": 11.0
+    }
+   },
+   "eps=16": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 3.7,
+     "median_percent": 2.1,
+     "n_clipped": 4,
+     "p90_abs_percent": 14.3
+    },
+    "pred": {
+     "median_abs_percent": 2.9,
+     "median_percent": 0.8,
+     "n_clipped": 4,
+     "p90_abs_percent": 12.9
+    },
+    "short": {
+     "median_abs_percent": 17.0,
+     "median_percent": 17.0,
+     "n_clipped": 38,
+     "p90_abs_percent": 40.1
+    }
+   },
+   "eps=4": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 2.5,
+     "median_percent": 0.3,
+     "n_clipped": 0,
+     "p90_abs_percent": 7.4
+    },
+    "pred": {
+     "median_abs_percent": 1.8,
+     "median_percent": -0.4,
+     "n_clipped": 0,
+     "p90_abs_percent": 6.6
+    },
+    "short": {
+     "median_abs_percent": 10.1,
+     "median_percent": 10.1,
+     "n_clipped": 7,
+     "p90_abs_percent": 23.6
+    }
+   },
+   "eps=64": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 7.7,
+     "median_percent": 5.7,
+     "n_clipped": 7,
+     "p90_abs_percent": 23.3
+    },
+    "pred": {
+     "median_abs_percent": 6.2,
+     "median_percent": 3.5,
+     "n_clipped": 9,
+     "p90_abs_percent": 20.7
+    },
+    "short": {
+     "median_abs_percent": 26.1,
+     "median_percent": 26.1,
+     "n_clipped": 107,
+     "p90_abs_percent": 63.0
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-relerr-signed": {
+  "clip_percent": 50.0,
+  "note": "red: DA under-estimated, blue: over-estimated; colours saturate at 50%; black contour: DA target of E6 on the DA tracked for the label horizon",
+  "rows": {
+   "eps=0": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 2.0,
+     "median_percent": -1.4,
+     "n_clipped": 0,
+     "p90_abs_percent": 6.0
+    },
+    "pred": {
+     "median_abs_percent": 1.2,
+     "median_percent": -0.7,
+     "n_clipped": 0,
+     "p90_abs_percent": 3.9
+    },
+    "short": {
+     "median_abs_percent": 3.9,
+     "median_percent": 3.9,
+     "n_clipped": 1,
+     "p90_abs_percent": 11.0
+    }
+   },
+   "eps=16": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 3.7,
+     "median_percent": 2.1,
+     "n_clipped": 4,
+     "p90_abs_percent": 14.3
+    },
+    "pred": {
+     "median_abs_percent": 2.9,
+     "median_percent": 0.8,
+     "n_clipped": 4,
+     "p90_abs_percent": 12.9
+    },
+    "short": {
+     "median_abs_percent": 17.0,
+     "median_percent": 17.0,
+     "n_clipped": 38,
+     "p90_abs_percent": 40.1
+    }
+   },
+   "eps=4": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 2.5,
+     "median_percent": 0.3,
+     "n_clipped": 0,
+     "p90_abs_percent": 7.4
+    },
+    "pred": {
+     "median_abs_percent": 1.8,
+     "median_percent": -0.4,
+     "n_clipped": 0,
+     "p90_abs_percent": 6.6
+    },
+    "short": {
+     "median_abs_percent": 10.1,
+     "median_percent": 10.1,
+     "n_clipped": 7,
+     "p90_abs_percent": 23.6
+    }
+   },
+   "eps=64": {
+    "n": 625,
+    "plain": {
+     "median_abs_percent": 7.7,
+     "median_percent": 5.7,
+     "n_clipped": 7,
+     "p90_abs_percent": 23.3
+    },
+    "pred": {
+     "median_abs_percent": 6.2,
+     "median_percent": 3.5,
+     "n_clipped": 9,
+     "p90_abs_percent": 20.7
+    },
+    "short": {
+     "median_abs_percent": 26.1,
+     "median_percent": 26.1,
+     "n_clipped": 107,
+     "p90_abs_percent": 63.0
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "edge-vs-eps": {
+  "n_pairs": 1808
+ },
+ "feature-importance": {
+  "map_share": 0.1971,
+  "n_models": 12,
+  "note": "LightGBM only: the permutation importance of the survival network is not computed",
+  "orbit_share": 0.8029,
+  "top": [
+   "tune_diffusion",
+   "stat_jy_maxmin",
+   "stat_rho_max_ratio",
+   "mf_eps",
+   "r"
+  ]
+ },
+ "generation-progress": {
+  "done": {
+   "coarse": 1808,
+   "gold": 10,
+   "labels": 1808,
+   "long": 264,
+   "orbits": 1808,
+   "replicas": 1808
+  },
+  "total": {
+   "coarse": 1808,
+   "gold": 10,
+   "labels": 1808,
+   "long": 264,
+   "orbits": 1808,
+   "replicas": 1808
+  }
+ },
+ "indicator-separation": {
+  "auc": {
+   "fli_birkhoff_s2": 0.9046,
+   "gali4_s2": 0.8846,
+   "lyap_slope": 0.9127,
+   "rem_h1": 0.8544,
+   "sali_s2": 0.8626,
+   "tune_diffusion": 0.8732
+  },
+  "n_lost": 36571,
+  "n_orbits": 151687,
+  "n_pairs": 160
+ },
+ "loss-times": {
+  "alive_at_label_horizon": {
+   "A": 0.5899,
+   "B": 0.5262,
+   "fresh_seeds": 0.572,
+   "new_element": 0.5714,
+   "strong_mod": 0.3163,
+   "tune_box": 0.6496
+  },
+  "n_orbits": 2386560
+ },
+ "metric-summary": {
+  "E1": {
+   "fli_threshold": {
+    "ood:fresh_seeds": 0.1624,
+    "ood:new_element": 0.1585,
+    "ood:strong_mod": 0.2582,
+    "ood:tune_box": 0.0699,
+    "test": 0.2171
+   },
+   "lightgbm": {
+    "ood:fresh_seeds": 0.0421,
+    "ood:new_element": 0.0597,
+    "ood:strong_mod": 0.1235,
+    "ood:tune_box": 0.0386,
+    "test": 0.0676
+   },
+   "survnet": {
+    "ood:fresh_seeds": 0.0335,
+    "ood:new_element": 0.0452,
+    "ood:strong_mod": 0.0896,
+    "ood:tune_box": 0.0287,
+    "test": 0.0502
+   },
+   "survnet_raw": {
+    "ood:fresh_seeds": 0.0335,
+    "ood:new_element": 0.0463,
+    "ood:strong_mod": 0.0891,
+    "ood:tune_box": 0.029,
+    "test": 0.0492
+   }
+  },
+  "E2": {
+   "fli_threshold": {
+    "ood:fresh_seeds": 0.846,
+    "ood:new_element": 0.8328,
+    "ood:strong_mod": 0.7391,
+    "ood:tune_box": 0.7388,
+    "test": 0.8162
+   },
+   "lightgbm": {
+    "ood:fresh_seeds": 0.9403,
+    "ood:new_element": 0.9033,
+    "ood:strong_mod": 0.8177,
+    "ood:tune_box": 0.9148,
+    "test": 0.8991
+   },
+   "survnet": {
+    "ood:fresh_seeds": 0.9599,
+    "ood:new_element": 0.9411,
+    "ood:strong_mod": 0.8777,
+    "ood:tune_box": 0.9562,
+    "test": 0.935
+   },
+   "survnet_raw": {
+    "ood:fresh_seeds": 0.9599,
+    "ood:new_element": 0.9413,
+    "ood:strong_mod": 0.8778,
+    "ood:tune_box": 0.9562,
+    "test": 0.9351
+   }
+  }
+ },
+ "readout-compare": {
+  "chosen": {
+   "readout": "expect",
+   "variant": "edge"
+  },
+  "note": "training / read-out, best validation error first; bars: ensemble; dots with bars: mean and scatter of the members alone; DA at $10^{6}$ turns; * chosen",
+  "rows": {
+   "da-only/product": {
+    "scan:all:bias": -0.0712,
+    "scan:all:mae": 0.0718,
+    "study:test:mae": 0.0627,
+    "study:val:mae": 0.0588
+   },
+   "da-only/runmin": {
+    "scan:all:bias": 0.0078,
+    "scan:all:mae": 0.0128,
+    "study:test:mae": 0.0107,
+    "study:val:mae": 0.0084
+   },
+   "da-only/thr0.5": {
+    "scan:all:bias": 0.0246,
+    "scan:all:mae": 0.0258,
+    "study:test:mae": 0.0204,
+    "study:val:mae": 0.0182
+   },
+   "edge/expect": {
+    "scan:all:bias": -0.001,
+    "scan:all:mae": 0.0114,
+    "study:test:mae": 0.0086,
+    "study:val:mae": 0.007
+   },
+   "edge/median": {
+    "scan:all:bias": 0.0011,
+    "scan:all:mae": 0.0111,
+    "study:test:mae": 0.0079,
+    "study:val:mae": 0.007
+   },
+   "edge/mode": {
+    "scan:all:bias": 0.0012,
+    "scan:all:mae": 0.0115,
+    "study:test:mae": 0.008,
+    "study:val:mae": 0.0083
+   },
+   "nll/product": {
+    "scan:all:bias": -0.0097,
+    "scan:all:mae": 0.0137,
+    "study:test:mae": 0.0131,
+    "study:val:mae": 0.0088
+   },
+   "nll/runmin": {
+    "scan:all:bias": 0.0032,
+    "scan:all:mae": 0.0103,
+    "study:test:mae": 0.0096,
+    "study:val:mae": 0.0076
+   },
+   "nll/thr0.5": {
+    "scan:all:bias": 0.0037,
+    "scan:all:mae": 0.0106,
+    "study:test:mae": 0.0097,
+    "study:val:mae": 0.0079
+   },
+   "product/product": {
+    "scan:all:bias": -0.0101,
+    "scan:all:mae": 0.0139,
+    "study:test:mae": 0.0132,
+    "study:val:mae": 0.009
+   },
+   "product/runmin": {
+    "scan:all:bias": 0.003,
+    "scan:all:mae": 0.0101,
+    "study:test:mae": 0.0096,
+    "study:val:mae": 0.0075
+   },
+   "product/thr0.5": {
+    "scan:all:bias": 0.0035,
+    "scan:all:mae": 0.0104,
+    "study:test:mae": 0.0097,
+    "study:val:mae": 0.0077
+   },
+   "runmin/product": {
+    "scan:all:bias": -0.0098,
+    "scan:all:mae": 0.0137,
+    "study:test:mae": 0.0133,
+    "study:val:mae": 0.0089
+   },
+   "runmin/runmin": {
+    "scan:all:bias": 0.0032,
+    "scan:all:mae": 0.0102,
+    "study:test:mae": 0.0097,
+    "study:val:mae": 0.0075
+   },
+   "runmin/thr0.5": {
+    "scan:all:bias": 0.0037,
+    "scan:all:mae": 0.0105,
+    "study:test:mae": 0.0098,
+    "study:val:mae": 0.0077
+   }
+  },
+  "rule": "lowest validation error of the pair DA"
+ },
+ "reliability": {
+  "ece": {
+   "lightgbm": {
+    "1000000": 0.0181,
+    "14678": 0.0148,
+    "146780": 0.0252
+   },
+   "survnet": {
+    "1000000": 0.0254,
+    "14678": 0.0037,
+    "146780": 0.0241
+   },
+   "survnet_raw": {
+    "1000000": 0.0194,
+    "14678": 0.0013,
+    "146780": 0.0153
+   }
+  },
+  "n_orbits": 151687
+ },
+ "rho-kappa": {
+  "n_fits": 736
+ },
+ "stability-maps": {
+  "note": "grey points survive the label horizon",
+  "pairs": [
+   "A0001_s0",
+   "A0125_s0",
+   "A0126_s0"
+  ]
+ },
+ "throughput": {
+  "best_plain": {
+   "n_particles": 100000,
+   "orbit_turns_per_s": 196758572.2752266,
+   "processes": 8
+  }
+ },
+ "timehead-curves": {
+  "pairs": [
+   "A0001_s0",
+   "A0034_s3",
+   "A0066_s0",
+   "A0079_s3"
+  ]
+ },
+ "training-curves": {
+  "best_epoch": {
+   "1": 17,
+   "2": 21,
+   "3": 11,
+   "4": 9,
+   "5": 7
+  },
+  "best_val": {
+   "1": 0.671,
+   "2": 0.6686,
+   "3": 0.6649,
+   "4": 0.6723,
+   "5": 0.6663
+  },
+  "epochs": 40,
+  "final_train": 0.582,
+  "final_val": 0.679,
+  "members": 5
+ }
+}

@@ -1,0 +1,219 @@
+\section{Discussion}\label{sec:discussion}
+
+The main result is at the label horizon: orbit survival and dynamic aperture
+at \cfgLabelTurns{} turns are predicted from the first \cfgFeatureTurns{}
+turns of plain tracking, a factor of 100 earlier, and more accurately than
+tracking of the same cost.
+
+\subsection{Prediction at the label horizon}
+The survival network orders the loss times of the test orbits with a
+concordance of 0.935 and predicts the angular DA at \cfgLabelTurns{} turns
+with a mean absolute error of 0.0145, for DA values between 0.003 and 0.62
+(\cref{tab:e2,tab:e3}). The error is 3.9 radial grid steps, so the prediction
+does not reach the resolution of the tracking it replaces, but it is two
+thirds of the error of the best baseline and a fifth of that of the knob
+regressors, and the configurations are ranked by worst-seed DA almost as by
+tracking (Spearman correlation 0.987 on 40 test configurations,
+\cref{tab:e5}). The intervals attached to the prediction have close to their
+nominal coverage in distribution (\cref{tab:e4}). Against plain tracking for
+the \cfgFeatureTurns{} turns that the prediction needs, the error of the pair
+DA is smaller by a factor of 4 to 5, on the test pairs and on a regular tune
+scan that the model never saw (\cref{tab:ablation,tab:tune-scan}): the DA
+measured after those turns is too optimistic and misses most of the
+configurations that end below the threshold. The prediction does not need
+chaos indicators for this. The statistics of the tracked orbits and their
+frequency analysis give the same accuracy as the full set of tangent-map and
+reversibility indicators (\cref{sec:res-ablation}).
+
+Two properties of the first analysis turned out to matter more than the
+choice of indicators, and both are general. The DA must not be formed as a
+product of per-orbit survival probabilities, which treats nested orbits as
+independent and is biased low; and a network must not be fed inputs far
+outside what it was trained on, here driving terms that vanish without
+octupole (\cref{sec:res-readout}).
+\fillblock{What this accuracy is worth in practice: tracking cost saved per
+configuration against the error, and for which uses (screening, ranking,
+acceptance) it is sufficient.}
+
+\subsection{What the indicators capture}
+Every indicator measured at \cfgFeatureTurns{} turns carries information on
+losses up to \cfgLabelTurns{} turns: alone, each separates the test orbits
+lost before the label horizon from the survivors with an AUC of 0.85 to 0.91
+(\cref{fig:indicator-separation}). For the survival of single orbits the
+models add to this, and the indicators add to the models: the concordance on
+the test split is 0.816 for a single cut on the Birkhoff FLI, 0.935 for the
+survival network given only orbit statistics and the frequency analysis, and
+0.943 when it is also given every indicator (\cref{tab:e2,tab:v1v2}). For the
+DA they add nothing measurable (\cref{tab:ablation}). The DA depends on where
+the border of the connected stable region lies, not on the fate of each orbit
+near it, and the network appears to get that border from the orbits already
+lost at \cfgFeatureTurns{} turns, the amplitude statistics of the survivors
+and the map features. Whether it has learned the law by which the border
+moves with time was not tested.
+\fillblock{Interpretation in terms of the dynamics (local chaoticity,
+reversibility, frequency diffusion, resonance proximity) and relation to known
+results on chaos indicators \citeslot{chaos indicators and long-term
+stability}; whether the finite-difference floors of SALI and GALI are
+reached.}
+
+\subsection{Generalisation}
+The order of the three orbit-level models is the same in the test split and
+in the four out-of-distribution families (\cref{tab:e1,tab:e2}). Performance
+is close to the test split for fresh seeds and the new element, better for the
+tune box, and clearly worse for strong modulation, the family whose
+modulation amplitude lies outside the training range and in which only 32\,\%
+of the band orbits survive the label horizon (\cref{fig:loss-times}).
+The same holds at the level of the dynamic aperture (\cref{tab:e3,tab:e5}),
+with one exception: on strong modulation LightGBM ranks the configurations
+slightly better than the network (0.94 against 0.93, 13 configurations). The
+knob regressors, which see the configuration but no orbit, are the weakest
+models in every group and degrade most on the new-element family, whose
+element they have never seen (angular DA error 0.10 and 0.14 against 0.07 on
+the test split), while the orbit-based models degrade less
+(0.025 against 0.0145 for the network). The conformal intervals, calibrated on in-distribution pairs,
+under-cover on the two families that leave the training distribution most
+(\cref{tab:e4}).
+\fillblock{Interpretation and consequences for the use of the intervals out of
+distribution.}
+
+\subsection{Extrapolation of the dynamic aperture}
+Extrapolating the DA from \cfgLabelTurns{} to \cfgTargetTurns{} turns is an
+exploratory extension of the study and is not part of the result above. It
+relies on Nekhoroshev-type DA models with two parameters per seed, which are
+not expected to follow every configuration. On the test split the
+extrapolated pair DA is within 4 to 6\,\% of the tracked one at $10^7$ to
+$10^9$ turns in the median, against 3 to 4.5\,\% when the DA models are
+fitted to the tracked DA itself (\cref{tab:e7}): most of the error belongs to
+the DA models, not to the prediction. The posterior bands are far too narrow
+(coverage about 0.1 for a nominal 0.9), because they carry the uncertainty of
+the parameters and not the misfit of the model, and part of the fits has
+divergent transitions or runaway $\rstar$ and $\kappa$ (\cref{sec:res-e7}).
+A DA known to 5\,\% at $10^9$ turns from $10^4$ turns of tracking is not
+nothing, but the intervals cannot be trusted and 10 gold pairs are a thin
+basis.
+
+\subsection{Outlook: parametric studies for the HL-LHC}\label{sec:outlook-hllhc}
+The use case behind this study is the parametric exploration of a collider
+configuration, such as the beam-beam DA studies for the HL-LHC, in which the
+minimum DA over 10$^{6}$ turns is mapped on grids of a few hundred working
+points and the scans are repeated over optics, octupole current, emittance
+and filling scheme \citeslot{C. Droin et al., Status of beam-beam studies for
+the HL-LHC, IPAC'24, THPC77, doi:10.18429/JACoW-IPAC2024-THPC77}. The
+question is what the present results would be worth there if the same
+performance were maintained; nothing in this study shows that it is.
+
+\paragraph{Computational gain.} The prediction of this report needs the
+plain tracking of \cfgFeatureTurns{} turns and nothing else: no displaced
+copies and no backward pass (\cref{sec:res-ablation}). Where tracking
+dominates the cost, the gain on tracking to \cfgLabelTurns{} turns is then
+the ratio of the turn counts, 100. On this map, as it was run, the gain was
+far smaller, because a turn costs so little that start-up and bookkeeping
+dominate a job, and because every indicator was computed: the indicator stage
+took about 18\,s per pair on one core and the tracking to \cfgLabelTurns{}
+turns about 2\,min 50\,s in the primary run. Against the gain stands the cost
+of the labels of the training set, here \num{1120} pairs tracked to the label
+horizon: with a gain of 100 the method breaks even after about \num{1130}
+further configurations, so it pays over a campaign of several scans, and only
+if one model serves all of them.
+
+\paragraph{The equal-cost check.} A gain in cost is of use only if the same
+cost spent on plain tracking does worse. It does: tracking for
+\cfgFeatureTurns{} turns has 4 to 5 times the error of the prediction on the
+pair DA, on the pairs of the study and on the tune scan
+(\cref{tab:ablation,tab:tune-scan}). With the first analysis of this study,
+which used every indicator and read the DA with the product of
+probabilities, the check failed on the tune scan; \cref{sec:res-readout}
+gives the reasons.
+
+\paragraph{What the accuracy allows.} A rank correlation of 0.98 with the
+tracked worst-seed DA means that the regions of large and small DA of a scan
+are reproduced (\cref{fig:da-tune-maps}), which is the first thing such maps
+are read for, and the prediction is clearly better than the DA after the
+same \cfgFeatureTurns{} turns, which is too optimistic and accepts most of
+the configurations that degrade later. The absolute accuracy is more limited.
+The mean absolute error of 0.0145 is 4 to 7\,\% of a typical DA of this
+study, and the median relative error on the tune scan is 1 to 6\,\%; the
+HL-LHC maps resolve the DA in steps of 0.5\,$\sigma$ around a target of
+6\,$\sigma$, with a quoted statistical noise of 0.2\,$\sigma$, and 2 to
+7\,\% of 6\,$\sigma$ is 0.1 to 0.4\,$\sigma$. At equal performance the
+prediction would locate the region above the target and come close to the
+resolution of the maps, without certifying the contour: on the tune scan it
+still accepts 18 of 443 points that tracking finds below the threshold. Two further points are open: the HL-LHC figure of merit is the
+minimum of the DA over the angles, whereas the numbers here are for the mean
+(the error per angle is similar, \cref{tab:e3}, but the minimum was not
+evaluated), and the behaviour of a model on machine parameters outside its
+training range, which produced a systematic offset here until the inputs
+were clipped (\cref{sec:res-readout}), has to be checked for every new
+family of configurations.
+
+\paragraph{A possible use.} The natural scheme is a hybrid one: predict the
+whole grid from short tracking, then track to the full horizon only the
+working points whose predicted DA lies within its interval of the target,
+together with a sparse set of control points. With intervals that keep their
+nominal coverage, as they do in distribution here (\cref{tab:e4}), the
+contour would be obtained at tracking accuracy for a fraction of the cost.
+The same intervals under-cover on the families that leave the training
+distribution, so the scheme depends on how far a model trained on some
+optics and filling schemes can be used on others. In this study the
+performance held for new error realisations and for a new element and
+dropped for a modulation amplitude outside the training range; the
+equivalent test for a collider is a new optics.
+
+\paragraph{What would have to be shown first.} On a realistic lattice: that
+\cfgFeatureTurns{} turns carry the signal in six dimensions, with synchrotron
+motion and beam-beam interactions; the cost per turn of the indicators in a
+full lattice; the accuracy on the minimum DA over the angles; and the
+transfer of a trained model between optics.
+
+\subsection{Limitations}
+\begin{itemize}
+  \item The H\'enon map is a minimal model of a lattice; transfer to realistic
+        lattices is untested \citeslot{H\'enon map vs realistic lattices}.
+  \item The beam-beam family uses a truncated long-range multipolar surrogate
+        without head-on effects (\cref{sec:bb}).
+  \item Labels end at the label horizon; long and gold labels exist only for a
+        subset of pairs.
+  \item Loss times near the DA boundary are noisy (replica floor), which
+        bounds the achievable DA accuracy.
+  \item The experiments and go/no-go thresholds are provisional
+        (\cref{sec:experiments}).
+  \item This iteration: apart from the scatter between the five members of
+        an ensemble, the effect of the random seeds was not measured; the
+        validation loss of the survival network stops improving well before
+        the last epoch (\cref{fig:training-curves}), and the effect of the
+        checkpoint used on the test metrics was not examined.
+  \item This iteration: the generated data come from two computers and, for
+        87 pairs, from a merge of their results. The labels of the 102
+        pairs computed on both are identical; indicators, replicas and long
+        labels were not compared.
+  \item This iteration: the time-head fits have divergent transitions and, for
+        about 3\,\% of them, implausibly large $\rstar$ and $\kappa$; their
+        intervals do not cover.
+  \item This iteration: the clipping of the inputs was introduced after
+        looking at the tune scan, and the subset of orbit features was chosen
+        by hand among subsets that the validation split does not separate
+        (\cref{sec:res-ablation,sec:res-readout}).
+  \item This iteration: with the unbiased read-out the network accepts more
+        configurations below the DA threshold than before (4 of 10 on the
+        test split), and its intervals under-cover more out of distribution.
+  \item This iteration: the generated data and the analysis carry different
+        configuration hashes, because the analysis choices were added to the
+        preset after the generation.
+\end{itemize}
+
+\subsection{Next iteration}
+\begin{itemize}
+  \item Test the clipping of the inputs and the feature subset on
+        configurations generated for the purpose, including machines without
+        octupole, and add such machines to the training set.
+  \item Try the edge-position formulation (\cref{sec:res-readout}) as the DA
+        model, and an explicit margin on the predicted DA for acceptance
+        decisions.
+  \item Examine the divergent and runaway time-head fits (priors,
+        parametrisation, number of points per seed) and give the
+        extrapolation an interval that includes the misfit of the DA model.
+  \item Revisit the go/no-go criteria so that the verdict rests on the
+        label-horizon criteria and reports the time head separately.
+  \item Replace the Stage~0 estimate by one measured at the size of a pair job,
+        or batch several pairs per GPU job.
+\end{itemize}

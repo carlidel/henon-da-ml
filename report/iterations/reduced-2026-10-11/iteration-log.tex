@@ -1,0 +1,48 @@
+% Changes of this iteration with respect to the previous one (input by
+% template/appendices/H-iteration-log.tex).
+First iteration at production scale; changes with respect to the pipeline of
+the smoke iteration, with the commit that introduced each of them:
+\begin{itemize}
+  \item Stage~0 CPU-versus-GPU checks compare statistically instead of orbit by
+        orbit: the two contexts differ in the last bit after one turn, so
+        chaotic orbits cannot agree individually (\texttt{0d1cd31}).
+  \item Host transfer of turn-by-turn monitor data on a GPU context fixed
+        (\texttt{17ed4f6}).
+  \item Generation moved from the GPU to CPU cores: per-pair jobs track
+        \num{1320} orbits, where one CPU thread is several times faster than
+        one GPU job (\cref{sec:run-summary}).
+  \item Mirror run and merge scripts, so that a second computer works through
+        the pairs from the other end (\texttt{workflow/mirror\_run.py},
+        \texttt{workflow/mirror\_merge.py}; \texttt{e31ad69}, \texttt{cd88c04},
+        \texttt{5ceb252}).
+  \item FLI-threshold baseline: the cut search is one pass over the sorted
+        values; the previous search rescanned every orbit for every candidate
+        and did not finish at this scale. The cuts are identical
+        (\texttt{96ec78c}).
+  \item Report tools: tables accept partial results, and
+        \texttt{report/tools/make\_figures.py} renders the figures.
+\end{itemize}
+
+Changes of 11~October with respect to the partial report of 10~October:
+\begin{itemize}
+  \item DA read-out: running minimum of the survival probabilities instead of
+        their product (\texttt{evaluate.da\_readout}); the product is kept as
+        an option and stays in the training loss, where it makes no
+        difference (\cref{sec:res-readout}; \texttt{23f4d61}).
+  \item Inputs clipped to their range in the training split
+        (\texttt{dataset.clip\_to\_train}).
+  \item Orbit features restricted to the initial condition, the orbit
+        statistics and the frequency analysis
+        (\texttt{dataset.orbit\_features}; \cref{sec:res-ablation}). The
+        FLI-threshold baseline reads the FLI from the orbit tables and is
+        unchanged.
+  \item Studies behind these choices: \texttt{workflow/feature\_ablation.py}
+        (twelve subsets of the orbit features), \texttt{workflow/readout\_study.py}
+        (five training variants and their read-outs) and
+        \texttt{workflow/tune\_scan.py} (a regular tune scan, generated only
+        for inspection).
+  \item The generated data are stored in one HDF5 file per preset
+        (\texttt{workflow/pack\_hdf5.py}); the analysis reads a per-pair
+        artifact from it when the file is not on disk
+        (\texttt{henonda.archive}; \texttt{c861552}).
+\end{itemize}
