@@ -71,6 +71,67 @@ $\kappa$ (\cref{sec:res-e7}). E7 is not available in this iteration.
 with predicted and with tracked DA, and where they fail
 \citeslot{DA extrapolation with Nekhoroshev-type models}.}
 
+\subsection{Outlook: parametric studies for the HL-LHC}\label{sec:outlook-hllhc}
+The use case behind this study is the parametric exploration of a collider
+configuration, such as the beam-beam DA studies for the HL-LHC, in which the
+minimum DA over 10$^{6}$ turns is mapped on grids of a few hundred working
+points and the scans are repeated over optics, octupole current, emittance
+and filling scheme \citeslot{C. Droin et al., Status of beam-beam studies for
+the HL-LHC, IPAC'24, THPC77, doi:10.18429/JACoW-IPAC2024-THPC77}. The
+question is what the present results would be worth there if the same
+performance were maintained; nothing in this study shows that it is.
+
+\paragraph{Computational gain.} In the primary run the indicator stage took
+about 18\,s per pair on one core and the tracking to \cfgLabelTurns{} turns
+about 2\,min 50\,s, a gain of about 9 per new configuration. The number of
+turns falls by a factor of 100, but the indicators track four displaced
+copies of every orbit and follow each orbit backwards, which makes a turn
+about 4.5 times as expensive as plain tracking in the Stage~0 benchmark
+(\cref{tab:bench}), and a job of 18\,s is dominated in part by its start-up.
+Where a working point costs hours of tracking the fixed overhead vanishes and
+the gain should approach 20; this was not measured. Against it stands the
+cost of the labels of the training set, here \num{1120} pairs tracked to the
+label horizon: with a gain of 9 the method breaks even after about
+\num{1260} further configurations, so it pays over a campaign of several
+scans, and only if one model serves all of them.
+
+\paragraph{What the accuracy allows.} A rank correlation of 0.98 with the
+tracked worst-seed DA means that the regions of large and small DA of a scan
+are reproduced (\cref{fig:da-tune-maps}), which is the first thing such maps
+are read for, and the prediction is clearly better than the DA after the
+same \cfgFeatureTurns{} turns, which is too optimistic and accepts most of
+the configurations that degrade later. The absolute accuracy is more limited.
+The mean absolute error of 0.017 is 5 to 10\,\% of a typical DA of this
+study; the HL-LHC maps resolve the DA in steps of 0.5\,$\sigma$ around a
+target of 6\,$\sigma$, with a quoted statistical noise of 0.2\,$\sigma$, and
+5 to 10\,\% of 6\,$\sigma$ is 0.3 to 0.6\,$\sigma$. At equal performance the
+prediction would locate the region above the target but could not certify
+its contour. Two further points are open: the HL-LHC figure of merit is the
+minimum of the DA over the angles, whereas the numbers here are for the mean
+(the error per angle is similar, \cref{tab:e3}, but the minimum was not
+evaluated), and a systematic offset of the prediction, of which the tune scan
+gives a first indication, weighs more than scatter when a fixed target is
+applied.
+
+\paragraph{A possible use.} The natural scheme is a hybrid one: predict the
+whole grid from short tracking, then track to the full horizon only the
+working points whose predicted DA lies within its interval of the target,
+together with a sparse set of control points. With intervals that keep their
+nominal coverage, as they do in distribution here (\cref{tab:e4}), the
+contour would be obtained at tracking accuracy for a fraction of the cost.
+The same intervals under-cover on the families that leave the training
+distribution, so the scheme depends on how far a model trained on some
+optics and filling schemes can be used on others. In this study the
+performance held for new error realisations and for a new element and
+dropped for a modulation amplitude outside the training range; the
+equivalent test for a collider is a new optics.
+
+\paragraph{What would have to be shown first.} On a realistic lattice: that
+\cfgFeatureTurns{} turns carry the signal in six dimensions, with synchrotron
+motion and beam-beam interactions; the cost per turn of the indicators in a
+full lattice; the accuracy on the minimum DA over the angles; and the
+transfer of a trained model between optics.
+
 \subsection{Limitations}
 \begin{itemize}
   \item The H\'enon map is a minimal model of a lattice; transfer to realistic
@@ -101,8 +162,7 @@ with predicted and with tracked DA, and where they fail
 
 \subsection{Next iteration}
 \begin{itemize}
-  \item Finish the generation, merge the mirror results, and rerun the
-        dataset, the training and E1--E7 on the final files.
+  \item Evaluate E7 and the go/no-go table once the last gold label is in.
   \item Examine the divergent and runaway time-head fits (priors,
         parametrisation, number of points per seed) before E7, to separate
         the limits of the DA models from those of the fitting procedure.
