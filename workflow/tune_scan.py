@@ -229,6 +229,47 @@ def run(args) -> int:
 
 
 # ---------------------------------------------------------------- predict
+def stage_cost(res: Path, label_turns: int) -> dict:
+    """Measured cost of the stages of the scan and the equal-cost tracking length.
+
+    The orbit stage (tracking to the feature horizon with the indicators) is what the
+    prediction costs on top of the coarse pass; plain tracking of the same orbits to the
+    label horizon is the labels stage. The equal-cost length prorates the labels stage
+    linearly in turns: label_turns * (orbit seconds / label seconds), summed over the pairs
+    with both. Start-up is left in both and the lost orbits make early turns dearer than
+    late ones, so the length is, if anything, too long.
+    """
+    sec = {}
+    for stage in ("coarse", "orbits", "labels"):
+        for f in (res / "progress" / stage).glob("*.json"):
+            rec = json.loads(f.read_text())
+            if rec.get("status") == "done":
+                sec.setdefault(rec["id"], {})[stage] = float(rec["seconds"])
+    both = [v for v in sec.values() if "orbits" in v and "labels" in v]
+    if not both:
+        return {}
+    tot = {st: sum(v.get(st, 0.0) for v in both) for st in ("coarse", "orbits", "labels")}
+    return {"n_pairs": len(both),
+            "seconds_per_pair": {st: round(tot[st] / len(both), 2) for st in tot},
+            "core_hours": {st: round(tot[st] / 3600, 2) for st in tot},
+            "feature_over_label_cost": round(tot["orbits"] / tot["labels"], 4),
+            "equiv_turns": int(round(label_turns * tot["orbits"] / tot["labels"], -4))}
+
+
+def da_at_turn(lab, turn: int) -> tuple:
+    """Tracked pair DA (mean and minimum over angles) of a labels file at any turn."""
+    from henonda.aggregate import connected_da, survives
+
+    ang, r = np.asarray(lab["grid_angle_index"]), np.asarray(lab["grid_r"])
+    alive = survives(np.asarray(lab["lost_turn"]), turn)
+    da = []
+    for k in np.unique(ang):
+        m = ang == k
+        order = np.argsort(r[m])
+        da.append(float(connected_da(r[m][order], alive[m][order])))
+    return float(np.mean(da)), float(np.min(da))
+
+
 def predict(args) -> int:
     import pandas as pd
     import torch
@@ -262,9 +303,14 @@ def predict(args) -> int:
         pairs = pairs[~pairs.pair_id.isin(singular)]
     say(f"{len(pairs)} tracked pairs; model from {model}")
 
+    cost = stage_cost(res, cfg.tracking.label_turns)
+    equiv_turns = int(args.equiv_turns or cost.get("equiv_turns") or 0)
+    if equiv_turns:
+        say(f"equal-cost tracking length: {equiv_turns:,} turns"
+            + ("" if args.equiv_turns else f" (orbit stage / labels stage = {cost['feature_over_label_cost']})"))
     edges = survival_edges(cfg)
     k = len(edges) - 1
-    frames, short = [], {}
+    frames, short, equiv = [], {}, {}
     for _, row in pairs.iterrows():
         lab = io.read_npz(res / "labels" / f"{row.pair_id}.npz")
         frames.append(orbit_frame(row.to_dict(), io.read_table(res / "orbits" / f"{row.pair_id}.parquet"),
@@ -273,11 +319,14 @@ def predict(args) -> int:
         at = int(np.argmin(np.abs(turns - cfg.tracking.feature_turns)))
         short[row.pair_id] = (float(np.asarray(lab["da_pair"])[at]),
                               float(np.nanmin(np.asarray(lab["da_angle"])[at])))
+        if equiv_turns:
+            equiv[row.pair_id] = da_at_turn(lab, equiv_turns)
     full = pd.concat(frames, ignore_index=True)
     targets = full[TARGET_COLUMNS + [f"surv_{i}" for i in range(k)]].copy()
     lines = load_lines(res, targets, spec)
 
     torch.set_num_threads(max(1, args.threads))
+    t_start = time.time()
     members, _ = survival.train_ensemble(lines, None, cfg, log=say, model_dir=model / "models" / "survnet")
     if not all((model / "models" / "survnet" / f"member{m}.pt").exists()
                for m in range(cfg.train.net_ensemble)):
@@ -292,13 +341,19 @@ def predict(args) -> int:
         da_predicted=("predicted", "mean"), da_predicted_min=("predicted", "min")).reset_index()
     agg["da_short"] = agg.pair_id.map(lambda p: short[p][0])
     agg["da_short_min"] = agg.pair_id.map(lambda p: short[p][1])
+    if equiv_turns:
+        agg["da_equiv"] = agg.pair_id.map(lambda p: equiv[p][0])
+        agg["da_equiv_min"] = agg.pair_id.map(lambda p: equiv[p][1])
     out = pairs[["pair_id", "qx", "qy", "eps"]].merge(agg, on="pair_id")
     out.attrs = {}
     out.to_parquet(res / "scan_da.parquet", index=False)
     (res / "scan_da.json").write_text(json.dumps({
         "model": str(model), "n_pairs": int(len(out)), "label_turns": int(cfg.tracking.label_turns),
-        "feature_turns": int(cfg.tracking.feature_turns),
+        "feature_turns": int(cfg.tracking.feature_turns), "equiv_turns": equiv_turns, "cost": cost,
+        "inference_seconds": round(time.time() - t_start, 1),
         "columns": {"da_short": "tracked pair DA (mean over angles) at the feature horizon",
+                    "da_equiv": "tracked pair DA at equiv_turns, the plain tracking that costs as "
+                                "much as the orbit stage",
                     "da_tracked": "tracked pair DA at the label horizon",
                     "da_predicted": "pair DA at the label horizon predicted by the survival network",
                     "*_min": "the same, minimum over angles"}}, indent=1) + "\n")
@@ -321,6 +376,8 @@ def main(argv=None) -> int:
         if name == "predict":
             p.add_argument("--model", required=True, help="results directory of the training run")
             p.add_argument("--threads", type=int, default=4)
+            p.add_argument("--equiv-turns", type=int, default=0,
+                           help="turns of the equal-cost tracking (default: from the measured stage times)")
     args = ap.parse_args(argv)
     return {"design": design, "run": run, "predict": predict}[args.command](args)
 

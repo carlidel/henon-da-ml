@@ -272,58 +272,83 @@ $25 \times 25$ grid of tunes was tracked for one single-map configuration
 (family A, no octupole, one error realisation) at four modulation amplitudes,
 $\varepsilon = 0$, 4, 16 and 64. These points were generated only for this
 inspection: none entered the training, the calibration or experiments E1--E7.
-Three values of the DA are compared at every point: the DA tracked for
-$10^6$ turns (the reference), the DA tracked for the $10^4$ turns that the
-model takes as input (``short tracking''), and the DA that the model predicts
-for $10^6$ turns from those $10^4$ turns.
+Four values of the DA are compared at every point: the DA tracked for
+$10^6$ turns (the reference); the DA tracked for the $10^4$ turns that the
+model takes as input (``short tracking''); the DA that the model predicts
+for $10^6$ turns from those $10^4$ turns; and the DA tracked for
+$1.8\times10^5$ turns, the plain tracking that costs as much as the
+prediction (``equal-cost tracking'', defined below).
+
+\paragraph{Cost of a prediction.} The prediction is not free: the indicators
+need displaced copies of every orbit, sampled at three turn counts, and the
+reversibility error needs each orbit tracked back. The stage times recorded
+during the scan, per point on one core, are \SI{1.2}{s} for the coarse pass
+that places the radial grid (needed by tracking and prediction alike),
+\SI{9.4}{s} for the indicator stage up to $10^4$ turns and \SI{51.7}{s} for
+the plain tracking of the same orbits to $10^6$ turns; over the 2,500 points
+that is 0.8, 6.5 and 35.9 core-hours. Evaluating the network took \SI{49}{s}
+for the whole scan, about \SI{0.02}{s} per point, and is neglected. A
+prediction therefore costs 18\,\% of the tracking to $10^6$ turns, a gain of
+5.5, and not the factor of 100 that the turn counts suggest. Prorating the
+tracking linearly in turns, the indicator stage costs as much as
+$1.8\times10^5$ turns of plain tracking of the same orbits. This is a rough
+figure: every job includes about a second of start-up, and early turns cost
+more than late ones because lost orbits are dropped, so the true equal-cost
+length is somewhat shorter. The one-off costs of the training set and of the
+training are not included (\cref{sec:outlook-hllhc}). The DA at
+$1.8\times10^5$ turns is read from the same tracking as the reference.
 
 \iterfigure[\linewidth]{da-tune-scan}{Pair DA over the tune plane for four
 modulation amplitudes (rows): tracked for $10^4$ turns only (left), tracked
 for $10^6$ turns (centre) and predicted for $10^6$ turns (right). Colours are centred on the DA threshold of E6 (0.154), also drawn as a
 contour. The square is the tune box held out of the training.}{fig:da-tune-scan}{four rows (amplitudes) of three maps}
 
-\iterfigure[\linewidth]{da-tune-scan-error}{Left and centre: absolute
+\iterfigure[\linewidth]{da-tune-scan-error}{First three columns: absolute
 difference from the DA tracked for $10^6$ turns, of the DA tracked for $10^4$
-turns and of the DA predicted for $10^6$ turns (sign dropped). Right: prediction against the threshold, point
+turns, of the DA tracked for $1.8\times10^5$ turns (equal cost) and of the DA
+predicted for $10^6$ turns (sign dropped). Right: prediction against the threshold, point
 by point.}{fig:da-tune-scan-error}{four rows: two error maps and one accept/reject map}
 
-\iterfigure[\linewidth]{da-tune-scan-parity}{DA tracked for $10^4$ turns and
-DA predicted for $10^6$ turns against the DA tracked for $10^6$ turns, per
-amplitude. Lines mark the threshold.}{fig:da-tune-scan-parity}{four parity panels}
+\iterfigure[\linewidth]{da-tune-scan-parity}{DA tracked for $10^4$ turns, DA
+tracked for $1.8\times10^5$ turns (equal cost) and DA predicted for $10^6$
+turns against the DA tracked for $10^6$ turns, per amplitude. Lines mark the threshold.}{fig:da-tune-scan-parity}{four parity panels}
 
-\iterfigure[0.66\linewidth]{da-tune-scan-relerr-map}{Absolute relative error,
+\iterfigure[0.8\linewidth]{da-tune-scan-relerr-map}{Absolute relative error,
 $|$estimate $-$ tracked$|$/tracked, over the tune plane, of the DA tracked for
-$10^4$ turns (left) and of the DA predicted for $10^6$ turns (right), with the
+$10^4$ turns (left), of the DA tracked for $1.8\times10^5$ turns (equal cost,
+centre) and of the DA predicted for $10^6$ turns (right), with the
 DA tracked for $10^6$ turns as reference. Colours saturate at $50\,\%$; the
 contour is the threshold on the reference DA.}{fig:da-tune-scan-relerr-map}{four
-rows (amplitudes) of two relative-error maps}
+rows (amplitudes) of three relative-error maps}
 
 \iterfigure[\linewidth]{da-tune-scan-relerr}{Absolute relative error of the DA
-tracked for $10^4$ turns and of the DA predicted for $10^6$ turns, with the DA
-tracked for $10^6$ turns as reference. Top: against the reference DA (vertical
-line: threshold). Bottom: distributions, with their medians. Values beyond
+tracked for $10^4$ turns, of the DA tracked for $1.8\times10^5$ turns (equal
+cost) and of the DA predicted for $10^6$ turns, with the DA tracked for $10^6$
+turns as reference. Top: against the reference DA (vertical line: threshold).
+Bottom: distributions, with their medians above each panel. Values beyond
 $60\,\%$ are drawn at the edge.}{fig:da-tune-scan-relerr}{four columns: relative error against tracked DA, and its histogram}
 
-\iterfigure[0.66\linewidth]{da-tune-scan-relerr-signed}{The relative error of
+\iterfigure[0.8\linewidth]{da-tune-scan-relerr-signed}{The relative error of
 \cref{fig:da-tune-scan-relerr-map} with its sign: red where the estimate is
 below the DA tracked for $10^6$ turns, blue where it is above. Colours saturate
-at $\pm 50\,\%$.}{fig:da-tune-scan-relerr-signed}{four rows (amplitudes) of two signed relative-error maps}
+at $\pm 50\,\%$.}{fig:da-tune-scan-relerr-signed}{four rows (amplitudes) of three signed relative-error maps}
 
 \begin{table}[htbp]
 \centering
-\caption{Tune scan: rank correlation, mean absolute error and mean
-difference against the DA tracked for $10^6$ turns, and points put on the
-wrong side of the threshold (accepted although below / rejected although
-above).}\label{tab:tune-scan}
-\begin{tabular}{rrr ccc ccc}
+\small\setlength{\tabcolsep}{4pt}
+\caption{Tune scan: rank correlation and mean absolute error against the DA
+tracked for $10^6$ turns, and points put on the wrong side of the threshold
+(accepted although below / rejected although above). ``Below'' counts the
+points below the threshold at $10^6$ turns.}\label{tab:tune-scan}
+\begin{tabular}{rr ccc ccc ccc}
 \toprule
- & & & \multicolumn{3}{c}{Predicted for $10^6$ turns} & \multicolumn{3}{c}{Tracked for $10^4$ turns} \\
-$\varepsilon$ & Points & Below & Rank & MAE (mean) & Wrong & Rank & MAE (mean) & Wrong \\
+ & & \multicolumn{3}{c}{Tracked $10^4$ turns} & \multicolumn{3}{c}{Tracked $1.8\times10^5$ (equal cost)} & \multicolumn{3}{c}{Predicted for $10^6$ turns} \\
+$\varepsilon$ & Below & Rank & MAE & Wrong & Rank & MAE & Wrong & Rank & MAE & Wrong \\
 \midrule
-0  & 625 & 62  & 0.985 & 0.023 ($-0.023$) & 0 / 7 & 0.973 & 0.021 ($+0.021$) & 0 / 0 \\
-4  & 625 & 80  & 0.973 & 0.036 ($-0.036$) & 0 / 5 & 0.964 & 0.041 ($+0.041$) & 8 / 0 \\
-16 & 625 & 112 & 0.968 & 0.035 ($-0.034$) & 1 / 9 & 0.952 & 0.058 ($+0.058$) & 21 / 0 \\
-64 & 625 & 189 & 0.972 & 0.024 ($-0.019$) & 6 / 3 & 0.940 & 0.070 ($+0.070$) & 46 / 0 \\
+0  & 62  & 0.973 & 0.021 & 0 / 0  & 0.998 & 0.006 & 0 / 0  & 0.985 & 0.023 & 0 / 7 \\
+4  & 80  & 0.964 & 0.041 & 8 / 0  & 0.994 & 0.014 & 1 / 0  & 0.973 & 0.036 & 0 / 5 \\
+16 & 112 & 0.952 & 0.058 & 21 / 0 & 0.992 & 0.019 & 6 / 0  & 0.968 & 0.035 & 1 / 9 \\
+64 & 189 & 0.940 & 0.070 & 46 / 0 & 0.993 & 0.020 & 16 / 0 & 0.972 & 0.024 & 6 / 3 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -356,7 +381,9 @@ median absolute relative error of the DA tracked for $10^4$ turns is 4\,\%,
 10\,\%, 17\,\% and 26\,\% at $\varepsilon = 0$, 4, 16 and 64, and one point in
 ten is off by more than 11\,\%, 24\,\%, 40\,\% and 63\,\%. For the predicted
 DA the median is 5\,\%, 10\,\%, 11\,\% and 9\,\%, with nine points in ten
-within 10\,\%, 17\,\%, 20\,\% and 23\,\%. The signs are opposite
+within 10\,\%, 17\,\%, 20\,\% and 23\,\%. For the equal-cost tracking the
+median is 1\,\%, 3\,\%, 5\,\% and 8\,\%, with nine points in ten within
+3\,\%, 7\,\%, 13\,\% and 18\,\%. The signs are opposite
 (\cref{fig:da-tune-scan-relerr-signed}): the short tracking is too large almost
 everywhere, the prediction too small. On the maps the error of the short tracking
 is largest along the resonance lines and bands where the DA shrinks between
@@ -366,6 +393,19 @@ short tracking at $\varepsilon = 0$ and 4; it is clearly better at 16 and 64,
 where its distribution is also the narrower one. Below the threshold the
 relative errors of both scatter widely, because the DA itself is small there.
 
+\paragraph{At equal cost.} The comparison with the $10^4$-turn tracking
+flatters the prediction, because the prediction costs far more than $10^4$
+turns of tracking. Against plain tracking of equal cost, $1.8\times10^5$
+turns, the prediction is the less accurate of the two at every amplitude
+(\cref{tab:tune-scan}): the mean absolute error of the equal-cost tracking is
+0.006, 0.014, 0.019 and 0.020 against 0.023, 0.036, 0.035 and 0.024, and its
+rank correlation is 0.99 or more everywhere. The gap narrows with the
+modulation, since the error of the tracking grows with it and that of the
+prediction does not, and at $\varepsilon = 64$ the two are close. The
+prediction is better in one respect only: it accepts 7 points that are below
+the threshold at $10^6$ turns, the equal-cost tracking 23, because tracking
+can only overestimate the DA.
+
 \paragraph{Against the threshold.} The points on the wrong side sit on the
 contour. The prediction errs on the conservative side, as the offset implies:
 24 points rejected although above the threshold and 7 accepted although
@@ -373,12 +413,19 @@ below, against 75 accepted although below for the short tracking, which never
 rejects a good point. For a scan used to exclude bad working points, the
 prediction makes the less harmful kind of error.
 
-\paragraph{Assessment.} In our opinion this is the most convincing evidence of
-the study so far: on points chosen independently of the training, the model
-reproduces the tune-plane picture that $10^6$ turns of tracking give, and
-improves on the short tracking wherever the modulation matters. The reservations
-are the offset and the single configuration scanned (one family, no octupole,
-one error realisation).
+\paragraph{Assessment.} On points chosen independently of the training, the
+model reproduces the tune-plane picture that $10^6$ turns of tracking give,
+and it improves on tracking for the same $10^4$ turns wherever the modulation
+matters. In our opinion the equal-cost comparison is nevertheless the one that
+counts, and there the model loses: on this map, for a target of $10^6$ turns,
+spending the cost of the indicators on more plain tracking gives a better DA.
+Three things could change this and were not tested: a cheaper indicator stage
+(the present one costs about 18 times the plain tracking of the same $10^4$
+turns); removing the offset of the prediction, which is most of its error;
+and a longer target, since the cost of a prediction is fixed while the
+equal-cost tracking stays at $1.8\times10^5$ turns however far the target is.
+The other reservation is the single configuration scanned (one family, no
+octupole, one error realisation).
 
 \subsection{E7: extrapolation with the time head}\label{sec:res-e7}
 
