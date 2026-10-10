@@ -22,6 +22,19 @@ extrapolation to \cfgTargetTurns{} turns is an exploratory extension that
 depends on how well two-parameter DA models describe the maps; it is not
 evaluated yet and waits for the last gold label.
 
+A regular tune scan of 2,500 points that the model never saw
+(\cref{sec:res-tune-scan}) confirms the picture and qualifies it. The
+predicted maps reproduce the structure of the maps tracked for $10^6$ turns,
+with a rank correlation of 0.97 to 0.985 at every modulation amplitude, and
+the prediction improves on tracking for the same $10^4$ turns wherever the
+modulation matters. But the prediction is systematically low by 0.02 to
+0.035, and it is not free: counting the whole indicator job as run here, it
+costs as much as $1.8\times10^5$ turns of plain tracking, and tracking for
+that long is the more accurate of the two at every amplitude. On this basis
+the method does not yet pay for a target of $10^6$ turns on this map; the
+cost of the indicators, not the accuracy of the network, is what has to
+improve first.
+
 There is no go/no-go verdict yet. The training has been rerun on the final
 data with identical results; what remains is the last gold label, expected
 in the night of 10 to 11~October 2026, and with it E7 and the verdict.

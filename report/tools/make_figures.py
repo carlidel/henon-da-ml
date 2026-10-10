@@ -925,6 +925,128 @@ def fig_da_tune_scan_relerr_signed(res: Results, out: dict, scan: Path | None = 
     return fig_da_tune_scan_relerr_map(res, out, scan, signed=True)
 
 
+# ---------------------------------------------------------------- indicator subsets
+def _ablation(path: Path | None) -> dict:
+    if path is None or not path.exists():
+        raise Skip("no indicator-subset study (--ablation ablation.json)")
+    return json.loads(path.read_text())
+
+
+ABL_PANELS = [("study", "val", "tracking_study", "validation pairs"),
+              ("study", "test", "tracking_study", "test pairs"),
+              ("study", "ood", "tracking_study", "out-of-distribution pairs"),
+              ("scan", "all", "tracking_scan", "tune scan")]
+
+
+def fig_ablation_cost(res: Results, out: dict, ablation: Path | None = None, max_cost=6.0):
+    """Error of the predicted pair DA of every indicator subset against its tracking cost,
+    with the error of plain tracking of the same cost as a curve."""
+    ab = _ablation(ablation)
+    nf, nl = _turns(res)
+    feature_turns = res.transforms()["feature_turns"]
+    panels = [p for p in ABL_PANELS if p[2] in ab and all(r[p[0]].get(p[1]) for r in ab["subsets"])]
+    fig, axes = plt.subplots(2, 2, figsize=(WIDTH, 5.4), sharex=True, squeeze=False)
+    out.update(chosen=ab["chosen"], rule=ab["rule"], panels={})
+    for ax, (kind, group, trk, title) in zip(axes.ravel(), panels):
+        costs = sorted(float(c) for c in ab[trk] if float(c) <= max_cost)
+        curve = [ab[trk][str(c)][group]["mae"] for c in costs]
+        ax.plot(costs, curve, color=ORANGE, lw=1.6, zorder=2)
+        info = {}
+        for r in ab["subsets"]:
+            m = r[kind][group]["mae"]
+            chosen = r["name"] == ab["chosen"]
+            ax.scatter([r["cost"]], [m], s=34 if chosen else 20, color=BLUE, zorder=3,
+                       edgecolors=INK if chosen else SURFACE, linewidths=1.1 if chosen else 0.6)
+            info[r["name"]] = {"cost": r["cost"], "mae": round(m, 4),
+                               "tracking_mae": round(float(np.interp(r["cost"], costs, curve)), 4)}
+        ax.set_title(title, fontsize=8.5, loc="left")
+        ax.set_ylim(0, None)
+        out["panels"][f"{kind}:{group}"] = info
+    for ax in axes[-1]:
+        ax.set_xlabel(f"cost (plain tracking for ${nf}$ turns = 1)")
+    for ax in axes[:, 0]:
+        ax.set_ylabel(f"MAE of the pair DA at ${nl}$ turns")
+    top = axes[0, 0].secondary_xaxis("top", functions=(lambda c: c * feature_turns / 1e4,
+                                                       lambda t: t * 1e4 / feature_turns))
+    top.set_xlabel("equal-cost tracking length ($10^4$ turns)", fontsize=7.5)
+    top.tick_params(labelsize=7)
+    bottom_legend(fig, legend_handles({"a": ORANGE, "b": BLUE},
+                                      {"a": "plain tracking of that cost",
+                                       "b": "prediction from an indicator subset (ringed: chosen)"},
+                                      ["a", "b"]), ncol=2, space=0.11)
+    out["note"] = "a subset pays where its point lies below the curve"
+    return fig
+
+
+def fig_ablation_ranking(res: Results, out: dict, ablation: Path | None = None):
+    """Every indicator subset, cheapest first: error of the prediction and of plain tracking
+    of the same cost on the test pairs and on the tune scan, and bad points accepted."""
+    ab = _ablation(ablation)
+    recs = sorted(ab["subsets"], key=lambda r: (r["cost"], r["study"]["val"]["mae"]))
+    has_scan = all(r["scan"].get("all") for r in recs) and "tracking_scan" in ab
+    cols = [("study", "test", "tracking_study", "test pairs: MAE", "mae")]
+    if has_scan:
+        cols += [("scan", "all", "tracking_scan", "tune scan: MAE", "mae"),
+                 ("scan", "all", "tracking_scan", "tune scan: bad points accepted", "accepted_bad")]
+    y = np.arange(len(recs))[::-1]
+    fig, axes = plt.subplots(1, len(cols), figsize=(WIDTH, 0.3 * len(recs) + 1.3), sharey=True,
+                             squeeze=False)
+    out.update(chosen=ab["chosen"], rows={})
+    for ax, (kind, group, trk, title, key) in zip(axes.ravel(), cols):
+        costs = sorted(float(c) for c in ab[trk])
+        curve = [ab[trk][str(c)][group][key] for c in costs]
+        pred = [r[kind][group][key] for r in recs]
+        trkv = [float(np.interp(r["cost"], costs, curve)) for r in recs]
+        ax.barh(y + 0.19, trkv, height=0.34, color=ORANGE)
+        ax.barh(y - 0.19, pred, height=0.34, color=BLUE)
+        ax.set_title(title, fontsize=8.5, loc="left")
+        ax.grid(axis="y", visible=False)
+        for r, p, tv in zip(recs, pred, trkv):
+            out["rows"].setdefault(r["name"], {"cost": r["cost"]})[f"{kind}:{group}:{key}"] = {
+                "prediction": round(float(p), 4), "tracking": round(tv, 4)}
+    axes[0, 0].set_yticks(y)
+    axes[0, 0].set_yticklabels([f"{r['name']}  ({r['cost']:.2f})" + ("  *" if r["name"] == ab["chosen"] else "")
+                                for r in recs], fontsize=7.5)
+    bottom_legend(fig, legend_handles({"a": ORANGE, "b": BLUE},
+                                      {"a": "plain tracking of equal cost", "b": "prediction"},
+                                      ["a", "b"], marker="s"), ncol=2, space=0.16)
+    out["note"] = "subsets sorted by cost (in brackets, plain tracking to the feature horizon = 1); * chosen"
+    return fig
+
+
+def fig_ablation_scan_eps(res: Results, out: dict, ablation: Path | None = None):
+    """Tune scan, per modulation amplitude: error of every subset against its cost, with
+    the error of plain tracking of the same cost."""
+    ab = _ablation(ablation)
+    if "tracking_scan" not in ab:
+        raise Skip("the indicator-subset study has no tune scan")
+    nf, nl = _turns(res)
+    keys = [k for k in ab["tracking_scan"][next(iter(ab["tracking_scan"]))] if k != "all"]
+    keys.sort(key=lambda k: float(k.split("=")[1]))
+    n = len(keys)
+    fig, axes = plt.subplots(1, n, figsize=(WIDTH, WIDTH / n + 0.95), sharex=True, sharey=True,
+                             squeeze=False)
+    out.update(chosen=ab["chosen"], panels={})
+    for ax, key in zip(axes.ravel(), keys):
+        costs = sorted(float(c) for c in ab["tracking_scan"] if float(c) <= 6.0)
+        ax.plot(costs, [ab["tracking_scan"][str(c)][key]["mae"] for c in costs], color=ORANGE, lw=1.6)
+        for r in ab["subsets"]:
+            chosen = r["name"] == ab["chosen"]
+            ax.scatter([r["cost"]], [r["scan"][key]["mae"]], s=30 if chosen else 16, color=BLUE, zorder=3,
+                       edgecolors=INK if chosen else SURFACE, linewidths=1.0 if chosen else 0.5)
+        ax.set_title(rf"$\varepsilon$ = {float(key.split('=')[1]):g}", fontsize=8.5)
+        ax.set_xlabel("cost")
+        ax.set_ylim(0, None)
+        out["panels"][key] = {r["name"]: round(r["scan"][key]["mae"], 4) for r in ab["subsets"]}
+    axes[0, 0].set_ylabel(f"MAE of the pair DA at ${nl}$ turns")
+    bottom_legend(fig, legend_handles({"a": ORANGE, "b": BLUE},
+                                      {"a": "plain tracking of that cost",
+                                       "b": "prediction from an indicator subset (ringed: chosen)"},
+                                      ["a", "b"]), ncol=2, space=0.22)
+    out["note"] = f"cost in units of plain tracking for the feature horizon"
+    return fig
+
+
 def _fits(res: Results) -> pd.DataFrame:
     return pd.read_parquet(need(res.root / "timehead" / "fits.parquet"))
 
@@ -1157,6 +1279,9 @@ FIGURES = {
     "da-tune-scan-relerr": fig_da_tune_scan_relerr,
     "da-tune-scan-relerr-map": fig_da_tune_scan_relerr_map,
     "da-tune-scan-relerr-signed": fig_da_tune_scan_relerr_signed,
+    "ablation-cost": fig_ablation_cost,
+    "ablation-ranking": fig_ablation_ranking,
+    "ablation-scan-eps": fig_ablation_scan_eps,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,
@@ -1169,6 +1294,7 @@ def main(argv=None) -> int:
     ap.add_argument("iteration", type=Path, help="report/iterations/<name> directory")
     ap.add_argument("--bench", type=Path, help="bench.json of Stage 0")
     ap.add_argument("--tune-scan", type=Path, help="scan_da.parquet of workflow/tune_scan.py")
+    ap.add_argument("--ablation", type=Path, help="ablation.json of workflow/feature_ablation.py")
     ap.add_argument("--only", nargs="+", choices=sorted(FIGURES), help="draw these figures only")
     ap.add_argument("--png", action="store_true", help="also write PNG copies (for a quick look)")
     args = ap.parse_args(argv)
@@ -1186,7 +1312,9 @@ def main(argv=None) -> int:
                      "da-tune-scan-error": args.tune_scan, "da-tune-scan-parity": args.tune_scan,
                      "da-tune-scan-relerr": args.tune_scan,
                      "da-tune-scan-relerr-map": args.tune_scan,
-                     "da-tune-scan-relerr-signed": args.tune_scan}
+                     "da-tune-scan-relerr-signed": args.tune_scan,
+                     "ablation-cost": args.ablation, "ablation-ranking": args.ablation,
+                     "ablation-scan-eps": args.ablation}
             fig = (FIGURES[name](res, info, extra[name]) if name in extra
                    else FIGURES[name](res, info))
         except Skip as exc:
