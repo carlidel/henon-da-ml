@@ -745,7 +745,7 @@ def fig_da_tune_scan_parity(res: Results, out: dict, scan: Path | None = None):
         ax.scatter(g.da_tracked, g.da_predicted, s=4, color=BLUE, alpha=0.6, linewidths=0,
                    rasterized=True, label="predicted")
         ax.set_title(rf"$\varepsilon$ = {eps:g}", fontsize=8.5)
-        ax.set_xlabel("tracked DA, label horizon")
+        ax.set_xlabel("tracked DA")
         ax.set_xlim(0, hi)
         ax.set_ylim(0, hi)
         ax.set_aspect("equal")
@@ -754,6 +754,8 @@ def fig_da_tune_scan_parity(res: Results, out: dict, scan: Path | None = None):
                 "mae": round(float((g[c] - g.da_tracked).abs().mean()), 4)}
             for k, c in (("short", "da_short"), ("pred", "da_predicted"))}
     axes[0, 0].set_ylabel("DA estimate")
+    fig.suptitle("DA estimates against the DA tracked to the label horizon", fontsize=9, x=0.02,
+                 ha="left")
     h, lab = axes[0, 0].get_legend_handles_labels()
     bottom_legend(fig, legend_handles({"a": ORANGE, "b": BLUE},
                                       {"a": "tracked to the feature horizon", "b": "predicted"},

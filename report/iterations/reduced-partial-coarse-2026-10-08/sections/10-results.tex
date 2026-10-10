@@ -265,6 +265,89 @@ error of 0.006, with 3 configurations on the wrong side (2 accepted although
 bad, 1 rejected although good); the short tracking has 0.83 and 0.035, and
 accepts 7 of the 9 bad configurations.
 
+\subsection{A regular tune scan (preliminary)}\label{sec:res-tune-scan}
+
+\emph{Preliminary: drawn from 2,194 of the 2,500 scan points. The three lower
+amplitudes are complete; $\varepsilon = 64$ has 319 of 625 points, the lower
+half of the plane. Figures and numbers will be redone on the full scan.}
+
+To see the prediction as a parameter scan would show it, a regular
+$25 \times 25$ grid of tunes was tracked for one single-map configuration
+(family A, no octupole, one error realisation) at four modulation amplitudes,
+$\varepsilon = 0$, 4, 16 and 64. These points were generated only for this
+inspection: none entered the training, the calibration or experiments E1--E7.
+
+\iterfigure[\linewidth]{da-tune-scan}{Pair DA over the tune plane for four
+modulation amplitudes (rows): tracked for \cfgFeatureTurns{} turns only (left),
+tracked to the label horizon (centre) and predicted at the label horizon
+(right). Colours are centred on the DA threshold of E6 (0.154), also drawn as a
+contour. The square is the tune box held out of the training; grey cells have
+no value yet.}{fig:da-tune-scan}{four rows (amplitudes) of three maps}
+
+\iterfigure[\linewidth]{da-tune-scan-error}{Left and centre: difference from
+the DA tracked to the label horizon, for the short tracking and for the
+prediction. Right: prediction against the threshold, point by
+point.}{fig:da-tune-scan-error}{four rows: two error maps and one accept/reject map}
+
+\iterfigure[\linewidth]{da-tune-scan-parity}{Short-tracking and predicted DA
+against the DA tracked to the label horizon, per amplitude. Lines mark the
+threshold.}{fig:da-tune-scan-parity}{four parity panels}
+
+\begin{table}[htbp]
+\centering
+\caption{Tune scan, preliminary: rank correlation, mean absolute error and mean
+difference against the DA tracked to the label horizon, and points put on the
+wrong side of the threshold (accepted although below / rejected although
+above).}\label{tab:tune-scan}
+\begin{tabular}{rrr ccc ccc}
+\toprule
+ & & & \multicolumn{3}{c}{Prediction} & \multicolumn{3}{c}{Short tracking} \\
+$\varepsilon$ & Points & Below & Rank & MAE (mean) & Wrong & Rank & MAE (mean) & Wrong \\
+\midrule
+0  & 625 & 62  & 0.985 & 0.023 ($-0.023$) & 0 / 7 & 0.973 & 0.021 ($+0.021$) & 0 / 0 \\
+4  & 625 & 80  & 0.973 & 0.036 ($-0.036$) & 0 / 5 & 0.964 & 0.041 ($+0.041$) & 8 / 0 \\
+16 & 625 & 112 & 0.968 & 0.035 ($-0.034$) & 1 / 9 & 0.952 & 0.058 ($+0.058$) & 21 / 0 \\
+64 & 319 & 66  & 0.967 & 0.025 ($-0.019$) & 3 / 3 & 0.904 & 0.084 ($+0.084$) & 17 / 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What the maps show.} The predicted maps have the structure of the
+maps tracked to the label horizon: the resonance lines, the band of small DA
+near $Q_x \approx 0.33$, and the regions of small DA that open with the
+modulation along $Q_x + Q_y \approx 0.5$ and near $Q_y \approx 0.33$ at
+$\varepsilon = 16$. These last regions are largely absent after
+\cfgFeatureTurns{} turns, so the model is not copying the short tracking.
+
+\paragraph{Dependence on the modulation.} The short tracking degrades steadily
+with the amplitude (mean absolute error from 0.021 to 0.084, see
+\cref{tab:tune-scan}), because more of the loss happens after
+\cfgFeatureTurns{} turns. The error of the prediction stays between 0.023 and
+0.036. Without modulation the two are equally accurate, so the prediction
+brings nothing there; its advantage grows with the modulation.
+
+\paragraph{A systematic underestimate.} Nearly all the error of the prediction
+is an offset: it is low by 0.02 to 0.035 at every amplitude, over the whole
+region of large DA (\cref{fig:da-tune-scan-error,fig:da-tune-scan-parity}).
+The held-out configurations of \cref{sec:res-maps-da} showed an error of 0.013,
+so the offset is larger on this scan. Its cause has not been investigated; a
+constant offset would be simple to correct, but the parity plots suggest that
+it grows with the DA.
+
+\paragraph{Against the threshold.} The points on the wrong side sit on the
+contour. The prediction errs on the conservative side, as the offset implies:
+24 points rejected although above the threshold and 4 accepted although
+below, against 46 accepted although below for the short tracking, which never
+rejects a good point. For a scan used to exclude bad working points, the
+prediction makes the less harmful kind of error.
+
+\paragraph{Assessment.} In our opinion this is the most convincing evidence of
+the study so far: on points chosen independently of the training, the model
+reproduces the tune-plane picture that $10^6$ turns of tracking give, and
+improves on the short tracking wherever the modulation matters. The reservations
+are the offset, the single configuration scanned (one family, no octupole, one
+error realisation), and that the worst modulation is only half covered.
+
 \subsection{E7: extrapolation with the time head}\label{sec:res-e7}
 
 \itertable{results/E7}{E7: median relative error and 90\,\% coverage of the time
