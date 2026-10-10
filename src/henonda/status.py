@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from henonda.config import StudyConfig
+from henonda.io import exists as io_exists
 from henonda.progress import fmt_duration, read_records
 
 MODELS = ("fli_threshold", "lightgbm", "knob", "knob_seed", "survnet")
@@ -106,7 +107,7 @@ def pipeline_status(cfg: StudyConfig, slots: int | None = None, estimate_path=No
         est = {row["stage"]: row["hours"] * 3600 for row in e.get(cfg.name, e.get("full", {})).get("rows", [])}
     out = []
     for name, ids, path_of in _stage_specs(cfg, pairs):
-        exists = [(root / path_of(i)).exists() for i in ids]
+        exists = [io_exists(root / path_of(i)) for i in ids]
         st = StageStatus(name, len(ids), int(sum(exists)))
         recs = [r for r in by_stage.get(name, []) if r.get("status") == "done"]
         failed_ids = {r["id"] for r in by_stage.get(name, []) if r.get("status") == "failed"}

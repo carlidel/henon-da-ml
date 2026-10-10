@@ -338,7 +338,7 @@ class Experiments:
         for pid in p[p["long"] | p["gold"]].pair_id:
             for stage in ("long", "gold"):
                 path = self.root / stage / f"{pid}.npz"
-                if path.exists():
+                if self.io.exists(path):
                     d = self.io.read_npz(path)
                     for t, v in zip(d["da_turns"], d["da_pair"]):
                         truth[(pid, int(t))] = float(v)

@@ -76,18 +76,20 @@ def survival_from_logits(logits):
     return torch.exp(torch.cumsum(F.logsigmoid(-logits), dim=-1))
 
 
-def connected_da_torch(r, surv):
-    """Connected-region DA along the radius axis (dim 1): r (B, R), surv (B, R, K) -> (B, K)."""
+def connected_da_torch(r, surv, how: str = "product"):
+    """Connected-region DA along the radius axis (dim 1): r (B, R), surv (B, R, K) -> (B, K).
+    ``how`` as in :func:`henonda.aggregate.connected_da`."""
     dr = torch.diff(r, dim=1, prepend=torch.zeros_like(r[:, :1]))
-    return (dr[..., None] * torch.cumprod(surv, dim=1)).sum(dim=1)
+    c = torch.cumprod(surv, dim=1) if how == "product" else torch.cummin(surv, dim=1).values
+    return (dr[..., None] * c).sum(dim=1)
 
 
-def da_loss(logits, valid, r, surv_true):
+def da_loss(logits, valid, r, surv_true, how: str = "product"):
     """Mean squared error of the angular DA at every horizon, normalised by r_max."""
     s_pred = survival_from_logits(logits) * valid[..., None]
     s_true = surv_true * valid[..., None]
     scale = r[:, -1:].clamp(min=1e-12)
-    return ((connected_da_torch(r, s_pred) - connected_da_torch(r, s_true)) / scale).pow(2).mean()
+    return ((connected_da_torch(r, s_pred, how) - connected_da_torch(r, s_true)) / scale).pow(2).mean()
 
 
 # ---------------------------------------------------------------- training
@@ -103,13 +105,15 @@ class TrainConfig:
     layers: int = 2
     dropout: float = 0.1
     seed: int = 0
+    da_loss: str = "product"
 
     @classmethod
     def from_study(cls, cfg, seed: int = 0) -> TrainConfig:
         t = cfg.train
         return cls(epochs=t.net_epochs, lr=t.net_lr, weight_decay=t.net_weight_decay,
                    batch_lines=t.net_batch_lines, lambda_da=t.net_lambda_da, d_model=t.net_d_model,
-                   heads=t.net_heads, layers=t.net_layers, dropout=t.net_dropout, seed=seed)
+                   heads=t.net_heads, layers=t.net_layers, dropout=t.net_dropout, seed=seed,
+                   da_loss=t.net_da_loss)
 
 
 def device_for(context: str = "cpu") -> str:
@@ -131,10 +135,10 @@ def tensors(lines, device="cpu"):
     return {k: v.to(device) for k, v in out.items()}
 
 
-def loss_on(model, batch, lambda_da):
+def loss_on(model, batch, lambda_da, how: str = "product"):
     logits = model(batch["x_orbit"], batch["x_map"], batch["valid"])
     ls = survival_nll(logits, batch["bin"], batch["valid"])
-    ld = da_loss(logits, batch["valid"].float(), batch["r"], batch["surv"])
+    ld = da_loss(logits, batch["valid"].float(), batch["r"], batch["surv"], how)
     return ls + lambda_da * ld, ls, ld
 
 
@@ -179,15 +183,16 @@ def train_member(train, val, tc: TrainConfig, log=None, device="cpu", ckpt_path=
         for s in range(steps_per_epoch):
             idx = torch.as_tensor(perm[s * tc.batch_lines:(s + 1) * tc.batch_lines], device=device)
             batch = {k: v[idx] for k, v in tr.items()}
-            loss, _, _ = loss_on(model, batch, tc.lambda_da)
+            loss, _, _ = loss_on(model, batch, tc.lambda_da, tc.da_loss)
             opt.zero_grad()
             loss.backward()
             opt.step()
             sched.step()
         model.eval()
         with torch.no_grad():
-            tr_loss = loss_on(model, tr, tc.lambda_da)[0].item()
-            va_loss = loss_on(model, va, tc.lambda_da)[0].item() if va is not None else tr_loss
+            tr_loss = loss_on(model, tr, tc.lambda_da, tc.da_loss)[0].item()
+            va_loss = (loss_on(model, va, tc.lambda_da, tc.da_loss)[0].item() if va is not None
+                       else tr_loss)
         history.append({"epoch": epoch, "train": tr_loss, "val": va_loss})
         if va_loss < best:
             best = va_loss

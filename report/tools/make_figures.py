@@ -141,12 +141,21 @@ class Results:
         return self._cache["pairs"]
 
     def npz(self, stage: str, pair: str):
+        from henonda import io  # on disk, or in the HDF5 archive of the results directory
+
         f = self.root / stage / f"{pair}.npz"
-        return np.load(f, allow_pickle=False) if f.exists() else None
+        return io.read_npz(f) if io.exists(f) else None
 
     def have(self, stage: str, ext="npz") -> set[str]:
-        d = self.root / stage
-        return {f.name[: -len(ext) - 1] for f in d.glob(f"*.{ext}")} if d.is_dir() else set()
+        from henonda import io
+
+        return set(io.stage_pairs(self.root, stage))
+
+    def orbits(self, pair: str, columns=None) -> pd.DataFrame:
+        from henonda import io
+
+        t = io.read_table(self.root / "orbits" / f"{pair}.parquet")
+        return t if columns is None else t[columns]
 
     def targets(self) -> pd.DataFrame:
         if "targets" not in self._cache:
@@ -298,13 +307,12 @@ def fig_indicator_separation(res: Results, out: dict, max_pairs=160):
     pairs = sorted(set(t.pair_id) & res.have("orbits", "parquet"))[:max_pairs]
     if not pairs:
         raise Skip("no orbits of the test split")
-    first = pd.read_parquet(res.root / "orbits" / f"{pairs[0]}.parquet")
+    first = res.orbits(pairs[0])
     last = max(int(m.group(1)) for c in first.columns if (m := re.fullmatch(r"fli_s(\d+)", c)))
     lastrem = max(int(m.group(1)) for c in first.columns if (m := re.fullmatch(r"rem_h(\d+)", c)))
     specs = [(c.format(last=last, lastrem=lastrem), name, lg) for c, name, lg in INDICATORS]
     cols = ["pair_id", "orbit_index"] + [c for c, _, _ in specs if c in first.columns]
-    orb = pd.concat([pd.read_parquet(res.root / "orbits" / f"{pid}.parquet", columns=cols)
-                     for pid in pairs])
+    orb = pd.concat([res.orbits(pid, cols) for pid in pairs])
     d = orb.merge(t[["pair_id", "orbit_index", "event"]], on=["pair_id", "orbit_index"])
     lost = d.event.to_numpy(bool)
     fig, axes = plt.subplots(2, 3, figsize=(WIDTH, 3.9))
@@ -1068,6 +1076,56 @@ def fig_ablation_scan_eps(res: Results, out: dict, ablation: Path | None = None)
     return fig
 
 
+# ---------------------------------------------------------------- read-out of the DA
+READOUT_NAME = {"product": "product of probabilities", "runmin": "running minimum", "thr0.5": "cut at 0.5",
+                "expect": "expected edge", "median": "median edge", "mode": "most likely edge"}
+VARIANT_NAME = {"product": "NLL + DA (product)", "nll": "NLL only", "runmin": "NLL + DA (running min.)",
+                "da-only": "DA only", "edge": "edge position"}
+
+
+def fig_readout_compare(res: Results, out: dict, readout: Path | None = None):
+    """Every training variant and read-out of the DA: error of the pair DA on the study's
+    pairs and on the tune scan (with the scatter between the members of the ensemble),
+    and the mean signed difference."""
+    if readout is None or not readout.exists():
+        raise Skip("no read-out study (--readout readout.json)")
+    rd = json.loads(readout.read_text())
+    rows = rd["rows"]
+    has_scan = all(r["scan"].get("all") for r in rows)
+    nf, nl = _turns(res)
+    panels = [("study", "val", "validation: MAE", "mae"), ("study", "test", "test: MAE", "mae")]
+    if has_scan:
+        panels += [("scan", "all", "tune scan: MAE", "mae"), ("scan", "all", "tune scan: bias", "bias")]
+    y = np.arange(len(rows))[::-1]
+    fig, axes = plt.subplots(1, len(panels), figsize=(WIDTH, 0.27 * len(rows) + 1.0), sharey=True,
+                             squeeze=False)
+    out.update(chosen=rd["chosen"], rule=rd["rule"], rows={})
+    for ax, (kind, group, title, key) in zip(axes.ravel(), panels):
+        vals = [r[kind][group][key] for r in rows]
+        if key == "mae":
+            ax.barh(y, vals, height=0.62, color=BLUE)
+            ax.errorbar([r[kind][group]["member_mae_mean"] for r in rows], y,
+                        xerr=[r[kind][group]["member_mae_std"] for r in rows], fmt="o", color=INK,
+                        markersize=2.5, lw=0.9, capsize=1.5)
+        else:
+            ax.barh(y, vals, height=0.62, color=MUTED)
+            ax.axvline(0, color=AXIS, lw=0.8)
+        ax.set_title(title, fontsize=8, loc="left")
+        ax.grid(axis="y", visible=False)
+        ax.tick_params(axis="x", labelsize=7)
+        for r, v in zip(rows, vals):
+            out["rows"].setdefault(f"{r['variant']}/{r['readout']}", {})[f"{kind}:{group}:{key}"] = round(float(v), 4)
+    axes[0, 0].set_yticks(y)
+    axes[0, 0].set_yticklabels(
+        [f"{VARIANT_NAME.get(r['variant'], r['variant'])} / {READOUT_NAME.get(r['readout'], r['readout'])}"
+         + ("  *" if (r["variant"], r["readout"]) == (rd["chosen"]["variant"], rd["chosen"]["readout"]) else "")
+         for r in rows], fontsize=7)
+    out["note"] = ("training / read-out, best validation error first; bars: ensemble; dots with bars: mean and "
+                   f"scatter of the members alone; DA at ${nl}$ turns; * chosen")
+    fig.tight_layout()
+    return fig
+
+
 def _fits(res: Results) -> pd.DataFrame:
     return pd.read_parquet(need(res.root / "timehead" / "fits.parquet"))
 
@@ -1303,6 +1361,7 @@ FIGURES = {
     "ablation-cost": fig_ablation_cost,
     "ablation-ranking": fig_ablation_ranking,
     "ablation-scan-eps": fig_ablation_scan_eps,
+    "readout-compare": fig_readout_compare,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,
@@ -1316,6 +1375,7 @@ def main(argv=None) -> int:
     ap.add_argument("--bench", type=Path, help="bench.json of Stage 0")
     ap.add_argument("--tune-scan", type=Path, help="scan_da.parquet of workflow/tune_scan.py")
     ap.add_argument("--ablation", type=Path, help="ablation.json of workflow/feature_ablation.py")
+    ap.add_argument("--readout", type=Path, help="readout.json of workflow/readout_study.py")
     ap.add_argument("--only", nargs="+", choices=sorted(FIGURES), help="draw these figures only")
     ap.add_argument("--png", action="store_true", help="also write PNG copies (for a quick look)")
     args = ap.parse_args(argv)
@@ -1335,7 +1395,7 @@ def main(argv=None) -> int:
                      "da-tune-scan-relerr-map": args.tune_scan,
                      "da-tune-scan-relerr-signed": args.tune_scan,
                      "ablation-cost": args.ablation, "ablation-ranking": args.ablation,
-                     "ablation-scan-eps": args.ablation}
+                     "ablation-scan-eps": args.ablation, "readout-compare": args.readout}
             fig = (FIGURES[name](res, info, extra[name]) if name in extra
                    else FIGURES[name](res, info))
         except Skip as exc:

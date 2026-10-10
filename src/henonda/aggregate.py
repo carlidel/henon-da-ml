@@ -5,17 +5,29 @@ from __future__ import annotations
 import numpy as np
 
 
-def connected_da(r: np.ndarray, surv: np.ndarray) -> np.ndarray:
+def connected_da(r: np.ndarray, surv: np.ndarray, how: str = "product") -> np.ndarray:
     """Expected connected-region DA along radial lines.
 
     ``r`` (..., R) radii sorted ascending along the last axis; ``surv`` (..., R)
-    survival probabilities (or 0/1 indicators). DA = sum_j (r_j - r_{j-1})
-    prod_{i<=j} S_i with r_0 = 0: for indicators it is the radius of the last
-    orbit of the connected surviving region (0 if the innermost is lost).
+    survival probabilities (or 0/1 indicators). DA = sum_j (r_j - r_{j-1}) C_j
+    with r_0 = 0, where C_j is the probability that the orbits up to j all
+    survive: prod_{i<=j} S_i if they survive independently (``how="product"``),
+    min_{i<=j} S_i if they are nested, an outer orbit surviving only when the
+    inner ones do (``how="runmin"``). For indicators both give the radius of the
+    last orbit of the connected surviving region (0 if the innermost is lost).
+    With probabilities the product compounds every small doubt along the line
+    and is biased low.
     """
     r = np.asarray(r, dtype=float)
     dr = np.diff(r, axis=-1, prepend=0.0)
-    return np.sum(dr * np.cumprod(np.asarray(surv, dtype=float), axis=-1), axis=-1)
+    s = np.asarray(surv, dtype=float)
+    if how == "product":
+        c = np.cumprod(s, axis=-1)
+    elif how == "runmin":
+        c = np.minimum.accumulate(s, axis=-1)
+    else:
+        raise ValueError(f"unknown DA read-out {how!r}")
+    return np.sum(dr * c, axis=-1)
 
 
 def survives(lost_turn: np.ndarray, horizon) -> np.ndarray:
@@ -35,11 +47,12 @@ def tracked_da_curve(r_grid: np.ndarray, lost_grid: np.ndarray, horizons) -> tup
 
 
 # ---------------------------------------------------------------- model-based DA
-def angular_da(r: np.ndarray, surv: np.ndarray, early_lost: np.ndarray) -> np.ndarray:
+def angular_da(r: np.ndarray, surv: np.ndarray, early_lost: np.ndarray,
+               how: str = "product") -> np.ndarray:
     """Predicted connected angular DA (L, K) from per-orbit survival (L, R, K);
     orbits lost before the feature horizon are known to be lost (S = 0)."""
     s = np.where(np.asarray(early_lost)[..., None], 0.0, surv)
-    return np.stack([connected_da(r, s[..., k]) for k in range(s.shape[-1])], axis=-1)
+    return np.stack([connected_da(r, s[..., k], how) for k in range(s.shape[-1])], axis=-1)
 
 
 # ---------------------------------------------------------------- temperature scaling

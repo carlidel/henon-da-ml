@@ -239,12 +239,12 @@ def stage_cost(res: Path, label_turns: int) -> dict:
     with both. Start-up is left in both and the lost orbits make early turns dearer than
     late ones, so the length is, if anything, too long.
     """
+    from henonda.progress import read_records
+
     sec = {}
-    for stage in ("coarse", "orbits", "labels"):
-        for f in (res / "progress" / stage).glob("*.json"):
-            rec = json.loads(f.read_text())
-            if rec.get("status") == "done":
-                sec.setdefault(rec["id"], {})[stage] = float(rec["seconds"])
+    for rec in read_records(res):  # job records on disk, or in the HDF5 archive
+        if rec.get("status") == "done" and rec.get("stage") in ("coarse", "orbits", "labels"):
+            sec.setdefault(rec["id"], {})[rec["stage"]] = float(rec["seconds"])
     both = [v for v in sec.values() if "orbits" in v and "labels" in v]
     if not both:
         return {}
@@ -289,8 +289,8 @@ def predict(args) -> int:
     spec.pop("_provenance", None)
     temps = np.asarray(json.loads((model / "aggregate" / "calibration.json").read_text())["temperatures"])
     pairs = pd.read_parquet(res / "pairs.parquet")
-    have = [p for p in pairs.pair_id if (res / "labels" / f"{p}.npz").exists()
-            and (res / "orbits" / f"{p}.parquet").exists()]
+    have = [p for p in pairs.pair_id if io.exists(res / "labels" / f"{p}.npz")
+            and io.exists(res / "orbits" / f"{p}.parquet")]
     if not have:
         raise SystemExit("no tracked pair yet")
     pairs = pairs[pairs.pair_id.isin(have)]
@@ -332,7 +332,8 @@ def predict(args) -> int:
                for m in range(cfg.train.net_ensemble)):
         raise SystemExit("the model folder does not hold every trained member: nothing may be trained here")
     logits = survival.ensemble_logits(members, lines)
-    da_pred = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost)[:, -1]
+    da_pred = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost,
+                         cfg.evaluate.da_readout)[:, -1]
     da_true = tracked_angular_da(lines)[:, -1]
 
     per_line = pd.DataFrame({"pair_id": lines.pair_id, "tracked": da_true, "predicted": da_pred})

@@ -223,6 +223,9 @@ def run(args) -> int:
         model_dir = folder / "models" / "survnet"
         model_dir.mkdir(parents=True, exist_ok=True)
         (folder / "dataset" / "transforms.json").write_text(json.dumps(sub, indent=1) + "\n")
+        if args.models_from and not any(model_dir.glob("member*.pt")):  # same networks, other read-out
+            for f in (Path(args.models_from).expanduser() / name / "models" / "survnet").glob("member*.pt"):
+                shutil.copy2(f, model_dir / f.name)
         if name == "all" and not any(model_dir.glob("member*.pt")):
             for f in (model / "models" / "survnet").glob("member*.pt"):  # the study's own network
                 shutil.copy2(f, model_dir / f.name)
@@ -231,6 +234,13 @@ def run(args) -> int:
             f"(= {cost['equiv_turns']:,} turns of plain tracking)")
         t0 = time.time()
         lines = build_lines(frame, sub)
+        clip = None
+        if args.clip:  # no input beyond the range it has in the training split
+            tr = lines.split == "train"
+            flat = lines.x_orbit[tr].reshape(-1, lines.x_orbit.shape[-1])
+            clip = (flat.min(0), flat.max(0), lines.x_map[tr].min(0), lines.x_map[tr].max(0))
+            lines.x_orbit = np.clip(lines.x_orbit, clip[0], clip[1])
+            lines.x_map = np.clip(lines.x_map, clip[2], clip[3])
         members, histories = survival.train_ensemble(
             lines.subset(lines.split == "train"), lines.subset(lines.split == "val"), cfg, log=say,
             model_dir=model_dir)
@@ -242,9 +252,11 @@ def run(args) -> int:
                                  np.ones(valid.sum(), bool))
         (folder / "aggregate" / "calibration.json").write_text(
             json.dumps({"temperatures": np.asarray(temps).tolist()}) + "\n")
-        da_pred = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost)[:, -1]
+        da_pred = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost,
+                             args.readout)[:, -1]
         da_true = tracked_angular_da(lines)[:, -1]
         rec = {"name": name, **cost, "n_orbit_features": len(sub["orbit"]["columns"]),
+               "readout": args.readout, "clip": bool(args.clip),
                "threshold": threshold, "train_seconds": round(train_seconds, 1),
                "best_val_loss": [float(np.min([h["val"] for h in hist])) if hist and "val" in hist[0]
                                  else None for hist in histories] if histories else None,
@@ -273,8 +285,12 @@ def run(args) -> int:
         if scan is not None:
             sframe, spairs = scan
             sl = build_lines(sframe, sub)
+            if clip is not None:
+                sl.x_orbit = np.clip(sl.x_orbit, clip[0], clip[1])
+                sl.x_map = np.clip(sl.x_map, clip[2], clip[3])
             slog = survival.ensemble_logits(members, sl)
-            s_pred = per_pair(sl, angular_da(sl.r, survival_from_logits(slog / temps), sl.early_lost)[:, -1])
+            s_pred = per_pair(sl, angular_da(sl.r, survival_from_logits(slog / temps), sl.early_lost,
+                                             args.readout)[:, -1])
             s_true = per_pair(sl, tracked_angular_da(sl)[:, -1])
             s_eq = per_pair(sl, tracked_da_at(sl, cost["equiv_turns"]))
             tab = spairs.merge(pd.DataFrame({"pair_id": s_true.index, "da_tracked": s_true.to_numpy(),
@@ -402,6 +418,11 @@ def main(argv=None) -> int:
             p.add_argument("--only", nargs="+", choices=list(SUBSETS))
             p.add_argument("--context", default="cupy", choices=["cpu", "cupy"])
             p.add_argument("--threads", type=int, default=4)
+            p.add_argument("--readout", default="product", choices=["product", "runmin"],
+                           help="how survival probabilities become a DA (henonda.aggregate.connected_da)")
+            p.add_argument("--clip", action="store_true",
+                           help="clip every input to the range it has in the training split")
+            p.add_argument("--models-from", help="folder of a previous run whose trained networks are reused")
     args = ap.parse_args(argv)
     return {"list": list_subsets, "run": run, "summary": summary}[args.command](args)
 

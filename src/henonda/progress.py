@@ -102,4 +102,8 @@ def read_records(results_dir) -> list[dict]:
             out.append(json.loads(p.read_text()))
         except (OSError, ValueError):
             continue
+    if not out:  # a results directory reduced to its HDF5 archive
+        from henonda import archive
+
+        out = archive.progress_records(results_dir)
     return out

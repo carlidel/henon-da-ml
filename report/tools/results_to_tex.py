@@ -278,6 +278,13 @@ def progress_records(res: Path) -> list[dict]:
         d = read_json(p)
         if d and d.get("status") == "done":
             recs.append(d)
+    if not recs:  # a results directory reduced to its HDF5 archive
+        try:
+            from henonda import archive
+
+            recs = [d for d in archive.progress_records(res) if d.get("status") == "done"]
+        except ImportError:
+            pass
     return recs
 
 

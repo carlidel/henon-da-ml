@@ -144,9 +144,15 @@ def fit_transforms(train: pd.DataFrame, columns) -> dict:
     mean = np.where(np.isfinite(mean), mean, 0.0)
     # (near-)constant columns in the training split are only centred
     std = np.where(np.isfinite(std) & (std > 1e-6 * (1 + np.abs(mean))), std, 1.0)
+    with np.errstate(invalid="ignore", all="ignore"):
+        z = np.clip((raw - mean) / std, -CLIP, CLIP)
+        lo, hi = np.nanmin(z, axis=0), np.nanmax(z, axis=0)
     return {"columns": list(columns), "mean": mean.tolist(), "std": std.tolist(),
             "mask_columns": [c for c in columns if nullable(c)],
-            "log_floors": {c: _log_floor(c) for c in columns if _log_floor(c) is not None}}
+            "log_floors": {c: _log_floor(c) for c in columns if _log_floor(c) is not None},
+            # range of the standardised training values, used when clip_to_train is set
+            "lo": np.where(np.isfinite(lo), lo, 0.0).tolist(),
+            "hi": np.where(np.isfinite(hi), hi, 0.0).tolist(), "clip_to_train": False}
 
 
 def apply_transforms(df: pd.DataFrame, spec: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -154,6 +160,8 @@ def apply_transforms(df: pd.DataFrame, spec: dict) -> tuple[np.ndarray, np.ndarr
     raw = raw_transform(df, spec["columns"])
     nan = np.isnan(raw)
     x = np.clip((raw - np.asarray(spec["mean"])) / np.asarray(spec["std"]), -CLIP, CLIP)
+    if spec.get("clip_to_train"):
+        x = np.clip(x, np.asarray(spec["lo"]), np.asarray(spec["hi"]))  # NaN stays NaN
     unmasked = nan & ~np.isin(spec["columns"], spec["mask_columns"])[None, :]
     if unmasked.any():
         bad = sorted({spec["columns"][j] for j in np.flatnonzero(unmasked.any(axis=0))})
@@ -210,7 +218,7 @@ def assemble(cfg: StudyConfig, pairs: pd.DataFrame, map_features: pd.DataFrame,
         prog.update(k + 1)
     full = pd.concat(frames, ignore_index=True)
     full = full.merge(map_features, on="pair_id", how="left", validate="many_to_one")
-    orbit_cols = select_columns(full.columns, ORBIT_FEATURE_PATTERNS)
+    orbit_cols = select_columns(full.columns, cfg.dataset.orbit_features or ORBIT_FEATURE_PATTERNS)
     map_cols = select_columns(map_features.columns, MAP_FEATURE_PATTERNS)
     train = full[(full.split == "train") & ~full.early_lost]
     spec = {
@@ -223,6 +231,8 @@ def assemble(cfg: StudyConfig, pairs: pd.DataFrame, map_features: pd.DataFrame,
         "n_train_orbits": int(len(train)),
         "n_train_pairs": int(train.pair_id.nunique()),
     }
+    for part in ("orbit", "map"):
+        spec[part]["clip_to_train"] = bool(cfg.dataset.clip_to_train)
     targets = full[TARGET_COLUMNS + [f"surv_{k}" for k in range(len(edges) - 1)]].copy()
     check_leakage(targets, spec, full)
     return targets, spec

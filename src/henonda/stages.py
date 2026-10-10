@@ -230,18 +230,19 @@ def train(cfg: StudyConfig, model: str, targets_path, transforms_path, out) -> N
     model_dir.mkdir(parents=True, exist_ok=True)
     k = len(spec["horizons"])
     if model == "fli_threshold":
-        cols = spec["orbit"]["columns"]
+        # the FLI is read from the orbit tables, so that this baseline does not depend on
+        # which orbit features the other models are given (dataset.orbit_features)
+        from henonda.dataset import load_frame
+
         last = len(cfg.tracking.sample_turns) - 1
-        j = cols.index(f"fli_birkhoff_s{last}")
-        jm = len(cols) + spec["orbit"]["mask_columns"].index(f"fli_birkhoff_s{last}")
-
-        def fli_of(ls):
-            f = ls.x_orbit[..., j].astype(float)
-            return np.where(ls.x_orbit[..., jm] > 0, np.nan, f)
-
+        frame = load_frame(cfg.results_dir, io.read_table(targets_path)).sort_values(
+            ["pair_id", "angle_index", "radius_index"], kind="stable")
+        fli = np.maximum(frame[f"fli_birkhoff_s{last}"].to_numpy(float), 1e-8)  # NaN: invalid
+        fli = fli.reshape(lines.r.shape)
+        tr = lines.split == "train"
         ok = ~train_l.early_lost
-        cuts = baselines.fit_fli_threshold(fli_of(train_l)[ok], train_l.surv[ok])
-        s = baselines.predict_fli_threshold(fli_of(lines).ravel(), cuts).reshape(lines.surv.shape)
+        cuts = baselines.fit_fli_threshold(fli[tr][ok], train_l.surv[ok])
+        s = baselines.predict_fli_threshold(fli.ravel(), cuts).reshape(lines.surv.shape)
         (model_dir / "cuts.json").write_text(json.dumps(cuts.tolist()))
         df = _orbit_predictions(lines, s)
     elif model == "lightgbm":
@@ -325,18 +326,19 @@ def aggregate(cfg: StudyConfig, targets_path, transforms_path, pred_dir, out_ang
     lines, spec = _lines(cfg, targets_path, transforms_path)
     k = len(spec["horizons"])
     s_cols = [f"s_{i}" for i in range(k)]
+    how = cfg.evaluate.da_readout
     da = {"tracked": tracked_angular_da(lines)}
     for m in ("fli_threshold", "lightgbm"):
         pred = io.read_table(Path(pred_dir) / f"{m}.parquet")
-        da[m] = angular_da(lines.r, _align(lines, pred, s_cols), lines.early_lost)
+        da[m] = angular_da(lines.r, _align(lines, pred, s_cols), lines.early_lost, how)
     sn = io.read_table(Path(pred_dir) / "survnet.parquet")
     logits = _align(lines, sn, [f"logit_{i}" for i in range(k)])
     cal = lines.split == "cal"
     valid = ~lines.early_lost[cal]
     temps = fit_temperatures(logits[cal][valid], lines.bin_index[cal][valid],
                              np.ones(valid.sum(), bool))
-    da["survnet_raw"] = angular_da(lines.r, survival_from_logits(logits), lines.early_lost)
-    da["survnet"] = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost)
+    da["survnet_raw"] = angular_da(lines.r, survival_from_logits(logits), lines.early_lost, how)
+    da["survnet"] = angular_da(lines.r, survival_from_logits(logits / temps), lines.early_lost, how)
     for m in KNOB_MODELS:
         pred = io.read_table(Path(pred_dir) / f"{m}.parquet")
         key = {(p, a): i for i, (p, a) in enumerate(zip(pred.pair_id, pred.angle_index))}

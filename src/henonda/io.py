@@ -89,12 +89,24 @@ def write_table(df: pd.DataFrame, path, cfg=None, kind: str | None = None) -> No
 
 
 def read_table(path) -> pd.DataFrame:
+    """A parquet table; an orbit table missing on disk is read from the HDF5 archive of
+    its results directory (:mod:`henonda.archive`)."""
+    if not Path(path).exists():
+        from henonda import archive
+
+        if archive.has(path):
+            return archive.read_orbits(path)
     return pd.read_parquet(path)
 
 
 def read_table_provenance(path) -> dict:
     import pyarrow.parquet as pq
 
+    if not Path(path).exists():
+        from henonda import archive
+
+        if archive.has(path):
+            return archive.orbits_provenance(path)
     meta = pq.read_schema(path).metadata or {}
     return json.loads(meta[b"henonda"]) if b"henonda" in meta else {}
 
@@ -113,8 +125,34 @@ def write_npz(path, arrays: dict, cfg=None, kind: str | None = None) -> None:
 
 
 def read_npz(path) -> dict:
+    """The arrays of an ``.npz`` file; a per-pair file missing on disk is read from the HDF5
+    archive of its results directory (:mod:`henonda.archive`)."""
+    if not Path(path).exists():
+        from henonda import archive
+
+        if archive.has(path):
+            return archive.read_npz(path)
     with np.load(path, allow_pickle=False) as data:
         return {k: data[k] for k in data.files}
+
+
+def exists(path) -> bool:
+    """A per-pair artifact is there: on disk or in the HDF5 archive of its results directory."""
+    if Path(path).exists():
+        return True
+    from henonda import archive
+
+    return archive.has(path)
+
+
+def stage_pairs(results_dir, stage: str) -> list[str]:
+    """Pair ids whose artifact of ``stage`` exists, on disk or in the archive."""
+    from henonda import archive
+
+    ext = ".parquet" if stage == "orbits" else ".npz"
+    folder = Path(results_dir) / stage
+    on_disk = {f.name[: -len(ext)] for f in folder.glob(f"*{ext}")} if folder.is_dir() else set()
+    return sorted(on_disk | set(archive.pair_ids(results_dir, stage)))
 
 
 def npz_provenance(arrays: dict) -> dict:

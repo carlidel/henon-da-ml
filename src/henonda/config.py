@@ -145,6 +145,12 @@ class GoldCfg(_Strict):
 
 class DatasetCfg(_Strict):
     n_bins: int = 12  # log-spaced between feature_turns and label_turns
+    # regular expressions of the orbit features given to the models; None = every indicator
+    # (henonda.dataset.ORBIT_FEATURE_PATTERNS)
+    orbit_features: list[str] | None = None
+    # clip every standardised input to the range it has in the training split, so that a
+    # value never seen in training (e.g. a resonance term that vanishes) is not extrapolated
+    clip_to_train: bool = False
 
 
 class TrainCfg(_Strict):
@@ -162,6 +168,9 @@ class TrainCfg(_Strict):
     net_layers: int = 2
     net_dropout: float = 0.1
     net_lambda_da: float = 0.1
+    # DA in the loss: expected connected radius of independent orbits ("product") or of
+    # nested ones, sum of dr times the running minimum of the survival ("runmin")
+    net_da_loss: Literal["product", "runmin"] = "product"
     knob_epochs: int = 300
     knob_hidden: int = 64
 
@@ -179,6 +188,8 @@ class TimeHeadCfg(_Strict):
 
 class EvaluateCfg(_Strict):
     conformal_alpha: float = 0.1
+    # how per-orbit survival probabilities become a DA (henonda.aggregate.connected_da)
+    da_readout: Literal["product", "runmin"] = "product"
     false_accept_quantile: float = 0.2
     # Go/no-go thresholds (provisional, see docs/assumptions.md)
     go_ibs_margin: float = 0.0  # survival net IBS must be below LightGBM IBS - margin
