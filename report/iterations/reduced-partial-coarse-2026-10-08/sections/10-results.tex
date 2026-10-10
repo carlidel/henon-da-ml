@@ -282,28 +282,32 @@ modulation amplitudes (rows): tracked for $10^4$ turns only (left), tracked
 for $10^6$ turns (centre) and predicted for $10^6$ turns (right). Colours are centred on the DA threshold of E6 (0.154), also drawn as a
 contour. The square is the tune box held out of the training.}{fig:da-tune-scan}{four rows (amplitudes) of three maps}
 
-\iterfigure[\linewidth]{da-tune-scan-error}{Left and centre: difference from
-the DA tracked for $10^6$ turns, of the DA tracked for $10^4$ turns and of the
-DA predicted for $10^6$ turns. Right: prediction against the threshold, point
+\iterfigure[\linewidth]{da-tune-scan-error}{Left and centre: absolute
+difference from the DA tracked for $10^6$ turns, of the DA tracked for $10^4$
+turns and of the DA predicted for $10^6$ turns (sign dropped). Right: prediction against the threshold, point
 by point.}{fig:da-tune-scan-error}{four rows: two error maps and one accept/reject map}
 
 \iterfigure[\linewidth]{da-tune-scan-parity}{DA tracked for $10^4$ turns and
 DA predicted for $10^6$ turns against the DA tracked for $10^6$ turns, per
 amplitude. Lines mark the threshold.}{fig:da-tune-scan-parity}{four parity panels}
 
-\iterfigure[0.66\linewidth]{da-tune-scan-relerr-map}{Relative error,
-(estimate $-$ tracked)/tracked, over the tune plane, of the DA tracked for
+\iterfigure[0.66\linewidth]{da-tune-scan-relerr-map}{Absolute relative error,
+$|$estimate $-$ tracked$|$/tracked, over the tune plane, of the DA tracked for
 $10^4$ turns (left) and of the DA predicted for $10^6$ turns (right), with the
-DA tracked for $10^6$ turns as reference. Colours saturate at $\pm 50\,\%$; the
+DA tracked for $10^6$ turns as reference. Colours saturate at $50\,\%$; the
 contour is the threshold on the reference DA.}{fig:da-tune-scan-relerr-map}{four
 rows (amplitudes) of two relative-error maps}
 
-\iterfigure[\linewidth]{da-tune-scan-relerr}{Relative error, (estimate $-$
-tracked)/tracked, of the DA tracked for $10^4$ turns and of the DA predicted
-for $10^6$ turns, with the DA tracked for $10^6$ turns as reference. Top:
-against the reference DA (vertical line: threshold). Bottom: distributions,
-with their medians. Values beyond $\pm 60\,\%$ are drawn at the
-edge.}{fig:da-tune-scan-relerr}{four columns: relative error against tracked DA, and its histogram}
+\iterfigure[\linewidth]{da-tune-scan-relerr}{Absolute relative error of the DA
+tracked for $10^4$ turns and of the DA predicted for $10^6$ turns, with the DA
+tracked for $10^6$ turns as reference. Top: against the reference DA (vertical
+line: threshold). Bottom: distributions, with their medians. Values beyond
+$60\,\%$ are drawn at the edge.}{fig:da-tune-scan-relerr}{four columns: relative error against tracked DA, and its histogram}
+
+\iterfigure[0.66\linewidth]{da-tune-scan-relerr-signed}{The relative error of
+\cref{fig:da-tune-scan-relerr-map} with its sign: red where the estimate is
+below the DA tracked for $10^6$ turns, blue where it is above. Colours saturate
+at $\pm 50\,\%$.}{fig:da-tune-scan-relerr-signed}{four rows (amplitudes) of two signed relative-error maps}
 
 \begin{table}[htbp]
 \centering
@@ -340,19 +344,21 @@ brings nothing there; its advantage grows with the modulation.
 
 \paragraph{A systematic underestimate.} Nearly all the error of the prediction
 is an offset: it is low by 0.02 to 0.035 at every amplitude, over the whole
-region of large DA (\cref{fig:da-tune-scan-error,fig:da-tune-scan-parity}).
+region of large DA (\cref{fig:da-tune-scan-parity,fig:da-tune-scan-relerr-signed}).
 The held-out configurations of \cref{sec:res-maps-da} showed an error of 0.013,
 so the offset is larger on this scan. Its cause has not been investigated; a
 constant offset would be simple to correct, but the parity plots suggest that
 it grows with the DA.
 
 \paragraph{Relative error.} \Cref{fig:da-tune-scan-relerr-map,fig:da-tune-scan-relerr}
-give the same comparison relative to the DA tracked for $10^6$ turns. The DA
-tracked for $10^4$ turns is too large by a median of 4\,\%, 10\,\%, 17\,\% and
-26\,\% at $\varepsilon = 0$, 4, 16 and 64, and for one point in ten by more
-than 11\,\%, 24\,\%, 40\,\% and 63\,\%. The predicted DA is too small by a
-median of 5\,\%, 10\,\%, 10\,\% and 6\,\%, with nine points in ten within
-10\,\%, 17\,\%, 20\,\% and 23\,\%. On the maps the error of the short tracking
+give the size of the error relative to the DA tracked for $10^6$ turns. The
+median absolute relative error of the DA tracked for $10^4$ turns is 4\,\%,
+10\,\%, 17\,\% and 26\,\% at $\varepsilon = 0$, 4, 16 and 64, and one point in
+ten is off by more than 11\,\%, 24\,\%, 40\,\% and 63\,\%. For the predicted
+DA the median is 5\,\%, 10\,\%, 11\,\% and 9\,\%, with nine points in ten
+within 10\,\%, 17\,\%, 20\,\% and 23\,\%. The signs are opposite
+(\cref{fig:da-tune-scan-relerr-signed}): the short tracking is too large almost
+everywhere, the prediction too small. On the maps the error of the short tracking
 is largest along the resonance lines and bands where the DA shrinks between
 $10^4$ and $10^6$ turns; the error of the prediction is spread more evenly,
 with isolated points of large error on the threshold contour. The prediction is therefore not better than the

@@ -67,6 +67,9 @@ GROUP_NAME = {"test": "Test", "ood:tune_box": "Tune box", "ood:strong_mod": "Str
               "ood:fresh_seeds": "Fresh seeds", "ood:new_element": "New element"}
 SEQ = LinearSegmentedColormap.from_list(
     "seq_blue", ["#cde2fb", "#86b6ef", "#3987e5", "#1c5cab", "#0d366b"])
+# magnitude of an error, whatever its sign: neutral at zero, darker red with size
+SEQ_RED = LinearSegmentedColormap.from_list(
+    "seq_red", ["#f0efec", "#f3c9c8", "#e9807f", "#c93433", "#8f1f1f", "#561010"])
 # polarity around a reference value: red below, blue above, neutral grey at the reference
 DIV = LinearSegmentedColormap.from_list(
     "div_red_blue", ["#8f1f1f", "#e34948", "#f0efec", "#3987e5", "#104281"])
@@ -662,7 +665,7 @@ def _scan_decor(ax, ext, box):
 def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
     """Where the short tracking and the prediction differ from the tracked DA on the tune
     grid, and on which side of the DA target the prediction puts every point."""
-    from matplotlib.colors import BoundaryNorm, ListedColormap, TwoSlopeNorm
+    from matplotlib.colors import BoundaryNorm, ListedColormap, Normalize
     from matplotlib.patches import Patch
 
     d, meta, target, qx, qy, ext = _scan(res, scan)
@@ -670,8 +673,8 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
     err = {"short": d.da_short - d.da_tracked, "pred": d.da_predicted - d.da_tracked}
     lim = float(np.nanquantile(np.abs(np.concatenate([err["short"], err["pred"]])), 0.98))
     lim = max(lim, 1e-3)
-    norm = TwoSlopeNorm(vmin=-lim, vcenter=0.0, vmax=lim)
-    cmap = DIV.copy()
+    norm = Normalize(vmin=0.0, vmax=lim)
+    cmap = SEQ_RED.copy()
     cmap.set_bad(GRID)
     # classes of the prediction against the target: correct above, correct below, accepted bad, rejected good
     cls_colors = ["#cde2fb", "#f3c9c8", "#8f1f1f", "#eda100"]
@@ -694,7 +697,7 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
             if i < n - 1:
                 axes[i, j].tick_params(labelbottom=False)
     nf, nl = _turns(res)
-    titles = [f"tracked ${nf}$ $-$ tracked ${nl}$", f"predicted ${nl}$ $-$ tracked ${nl}$",
+    titles = [f"tracked for ${nf}$ turns", f"predicted for ${nl}$ turns",
               f"prediction against the target, ${nl}$ turns"]
     out.update(target=round(target, 4), colour_range=round(lim, 4), rows={})
     box = meta.get("heldout_box")
@@ -707,10 +710,10 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
                 "accepted_bad": int((cls == 2).sum()), "rejected_good": int((cls == 3).sum())}
         for j, key in enumerate(("short", "pred")):
             e = (g.da_short - g.da_tracked) if key == "short" else (g.da_predicted - g.da_tracked)
-            im = axes[i, j].imshow(np.ma.masked_invalid(_scan_grid(g, e.to_numpy(float), qx, qy)),
+            im = axes[i, j].imshow(np.ma.masked_invalid(_scan_grid(g, e.abs().to_numpy(float), qx, qy)),
                                    origin="lower", extent=ext, cmap=cmap, norm=norm,
                                    interpolation="nearest", aspect="equal")
-            axes[i, j].set_title(f"mean {e.mean():+.3f}, mean abs. {e.abs().mean():.3f}", loc="right",
+            axes[i, j].set_title(f"mean abs. {e.abs().mean():.3f}", loc="right",
                                  fontsize=6.5, color=INK2, pad=2)
             info[key] = {"bias": round(float(e.mean()), 4), "mae": round(float(e.abs().mean()), 4),
                          "p95_abs": round(float(e.abs().quantile(0.95)), 4)}
@@ -726,13 +729,13 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
                 axes[i, j].set_xlabel("$Q_x$")
         axes[i, 0].set_ylabel(rf"$\varepsilon$ = {eps:g}" + "\n$Q_y$")
         out["rows"][f"eps={eps:g}"] = info
-    cb = fig.colorbar(im, cax=fig.add_subplot(gs[:, 2]))
-    cb.set_label(f"difference from the pair DA tracked to ${nl}$ turns", fontsize=7.5)
+    cb = fig.colorbar(im, cax=fig.add_subplot(gs[:, 2]), extend="max", extendfrac=0.02)
+    cb.set_label(f"absolute difference from the pair DA tracked for ${nl}$ turns", fontsize=7.5)
     cb.ax.tick_params(labelsize=6.5, pad=1)
     cb.outline.set_visible(False)
     fig.legend(handles=[Patch(color=c, label=l) for c, l in zip(cls_colors, cls_names)],
                loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0), fontsize=7.5)
-    out["note"] = "red: DA under-estimated, blue: over-estimated; colour range clipped at the 98th percentile"
+    out["note"] = "magnitude of the difference, sign dropped; colour range clipped at the 98th percentile"
     return fig
 
 
@@ -790,56 +793,55 @@ def fig_da_tune_scan_relerr(res: Results, out: dict, scan: Path | None = None, c
     fig, axes = plt.subplots(2, n, figsize=(WIDTH, 4.3), sharey="row", squeeze=False,
                              gridspec_kw={"height_ratios": [1.25, 1], "hspace": 0.75})
     hi = float(d.da_tracked.max()) * 1.04
-    bins = np.linspace(-clip, clip, 49)
+    bins = np.linspace(0, clip, 31)
     out.update(target=round(target, 4), clip_percent=clip, rows={})
     for j, eps in enumerate(eps_values[:n]):
         g = d[d.eps == eps]
         top, bot = axes[0, j], axes[1, j]
-        top.axhline(0, color=AXIS, lw=0.8, zorder=1)
         top.axvline(target, color=AXIS, lw=0.6)
-        bot.axvline(0, color=AXIS, lw=0.8, zorder=1)
         info = {"n": int(len(g))}
         for k, (key, col, color, _name) in enumerate(series):
             rel = 100.0 * (g[col] - g.da_tracked) / g.da_tracked
-            top.scatter(g.da_tracked, rel.clip(-clip, clip), s=4, color=color, alpha=0.55,
+            top.scatter(g.da_tracked, rel.abs().clip(0, clip), s=4, color=color, alpha=0.55,
                         linewidths=0, rasterized=True)
-            bot.hist(rel.clip(-clip, clip), bins=bins, color=color, alpha=0.6, histtype="stepfilled",
+            bot.hist(rel.abs().clip(0, clip), bins=bins, color=color, alpha=0.6, histtype="stepfilled",
                      edgecolor=color, linewidth=0.8)
             med, mabs = float(rel.median()), float(rel.abs().median())
             tag = f"tracked ${nf}$" if key == "short" else f"predicted ${nl}$"
-            bot.text(0.0, 1.03 + 0.12 * (1 - k), f"{tag}: median {med:+.0f}%",
+            bot.text(0.0, 1.03 + 0.12 * (1 - k), f"{tag}: median {mabs:.0f}%",
                      transform=bot.transAxes, fontsize=6.5, color=INK2, va="bottom", ha="left")
             info[key] = {"median_percent": round(med, 1), "median_abs_percent": round(mabs, 1),
                          "p90_abs_percent": round(float(rel.abs().quantile(0.9)), 1),
                          "n_clipped": int((rel.abs() > clip).sum())}
         top.set_title(rf"$\varepsilon$ = {eps:g}", fontsize=8.5)
         top.set_xlim(0, hi)
-        top.set_ylim(-clip, clip)
+        top.set_ylim(0, clip)
         top.set_xlabel("tracked DA")
-        bot.set_xlim(-clip, clip)
-        bot.set_xlabel("relative error (%)")
+        bot.set_xlim(0, clip)
+        bot.set_xlabel("abs. rel. error (%)")
         out["rows"][f"eps={eps:g}"] = info
-    axes[0, 0].set_ylabel("relative error (%)")
-    fig.suptitle(f"Relative error against the DA tracked for ${nl}$ turns", fontsize=9, x=0.02,
+    axes[0, 0].set_ylabel("abs. relative error (%)")
+    fig.suptitle(f"Absolute relative error against the DA tracked for ${nl}$ turns", fontsize=9, x=0.02,
                  ha="left")
     axes[1, 0].set_ylabel("scan points")
     bottom_legend(fig, legend_handles({s[0]: s[2] for s in series}, {s[0]: s[3] for s in series},
                                       [s[0] for s in series]), ncol=2, space=0.13)
-    out["note"] = (f"relative error = (estimate - tracked) / tracked; values beyond +-{clip:g}% drawn "
+    out["note"] = (f"|estimate - tracked| / tracked; values beyond {clip:g}% drawn "
                    "at the edge; vertical line: DA target of E6; annotations: median and median absolute value")
     return fig
 
 
-def fig_da_tune_scan_relerr_map(res: Results, out: dict, scan: Path | None = None, clip=50.0):
+def fig_da_tune_scan_relerr_map(res: Results, out: dict, scan: Path | None = None, clip=50.0,
+                                signed=False):
     """Relative error of the short tracking and of the prediction against the tracked DA,
-    on the tune grid, one row per amplitude."""
-    from matplotlib.colors import TwoSlopeNorm
+    on the tune grid, one row per amplitude: its magnitude, or with its sign."""
+    from matplotlib.colors import Normalize, TwoSlopeNorm
 
     d, meta, target, qx, qy, ext = _scan(res, scan)
     eps_values = sorted(d.eps.unique())
     nf, nl = _turns(res)
-    norm = TwoSlopeNorm(vmin=-clip, vcenter=0.0, vmax=clip)
-    cmap = DIV.copy()
+    norm = TwoSlopeNorm(vmin=-clip, vcenter=0.0, vmax=clip) if signed else Normalize(0.0, clip)
+    cmap = (DIV if signed else SEQ_RED).copy()
     cmap.set_bad(GRID)
     n = len(eps_values)
     height = 2.35 * n + 0.45
@@ -864,14 +866,16 @@ def fig_da_tune_scan_relerr_map(res: Results, out: dict, scan: Path | None = Non
         info = {"n": int(len(g))}
         for j, (key, col) in enumerate((("short", "da_short"), ("pred", "da_predicted"))):
             rel = 100.0 * (g[col] - ref) / ref
-            im = axes[i, j].imshow(np.ma.masked_invalid(_scan_grid(g, rel.to_numpy(float), qx, qy)),
+            shown = rel if signed else rel.abs()
+            im = axes[i, j].imshow(np.ma.masked_invalid(_scan_grid(g, shown.to_numpy(float), qx, qy)),
                                    origin="lower", extent=ext, cmap=cmap, norm=norm,
                                    interpolation="nearest", aspect="equal")
             grid = _scan_grid(g, "da_tracked", qx, qy)
             if np.isfinite(grid).sum() > 8 and np.nanmin(grid) < target < np.nanmax(grid):
                 axes[i, j].contour(qx, qy, np.nan_to_num(grid, nan=target), levels=[target],
                                    colors=INK, linewidths=0.6)
-            axes[i, j].set_title(f"median {rel.median():+.0f}%, median abs. {rel.abs().median():.0f}%",
+            axes[i, j].set_title(f"median {rel.median():+.0f}%" if signed
+                                 else f"median abs. {rel.abs().median():.0f}%",
                                  loc="right", fontsize=6.5, color=INK2, pad=2)
             _scan_decor(axes[i, j], ext, box)
             if i == 0:
@@ -885,13 +889,22 @@ def fig_da_tune_scan_relerr_map(res: Results, out: dict, scan: Path | None = Non
                          "n_clipped": int((rel.abs() > clip).sum())}
         axes[i, 0].set_ylabel(rf"$\varepsilon$ = {eps:g}" + "\n$Q_y$")
         out["rows"][f"eps={eps:g}"] = info
-    cb = fig.colorbar(im, cax=fig.add_subplot(gs[:, 2]), extend="both")
-    cb.set_label(f"relative error against the pair DA tracked for ${nl}$ turns (%)", fontsize=7.5)
+    cb = fig.colorbar(im, cax=fig.add_subplot(gs[:, 2]), extend="both" if signed else "max",
+                      extendfrac=0.02)
+    cb.set_label(("signed relative error" if signed else "absolute relative error")
+                 + f" against the pair DA tracked for ${nl}$ turns (%)", fontsize=7.5)
     cb.ax.tick_params(labelsize=6.5, pad=1)
     cb.outline.set_visible(False)
-    out["note"] = (f"red: DA under-estimated, blue: over-estimated; colours saturate at +-{clip:g}%; "
+    out["note"] = (("red: DA under-estimated, blue: over-estimated" if signed
+                    else "magnitude of the relative error, sign dropped")
+                   + f"; colours saturate at {clip:g}%; "
                    f"black contour: DA target of E6 on the DA tracked for the label horizon")
     return fig
+
+
+def fig_da_tune_scan_relerr_signed(res: Results, out: dict, scan: Path | None = None):
+    """The relative-error maps with their sign: where each estimate is too large or too small."""
+    return fig_da_tune_scan_relerr_map(res, out, scan, signed=True)
 
 
 def _fits(res: Results) -> pd.DataFrame:
@@ -1125,6 +1138,7 @@ FIGURES = {
     "da-tune-scan-parity": fig_da_tune_scan_parity,
     "da-tune-scan-relerr": fig_da_tune_scan_relerr,
     "da-tune-scan-relerr-map": fig_da_tune_scan_relerr_map,
+    "da-tune-scan-relerr-signed": fig_da_tune_scan_relerr_signed,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,
@@ -1153,7 +1167,8 @@ def main(argv=None) -> int:
             extra = {"throughput": args.bench, "da-tune-scan": args.tune_scan,
                      "da-tune-scan-error": args.tune_scan, "da-tune-scan-parity": args.tune_scan,
                      "da-tune-scan-relerr": args.tune_scan,
-                     "da-tune-scan-relerr-map": args.tune_scan}
+                     "da-tune-scan-relerr-map": args.tune_scan,
+                     "da-tune-scan-relerr-signed": args.tune_scan}
             fig = (FIGURES[name](res, info, extra[name]) if name in extra
                    else FIGURES[name](res, info))
         except Skip as exc:

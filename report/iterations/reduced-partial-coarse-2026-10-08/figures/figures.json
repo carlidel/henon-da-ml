@@ -131,7 +131,7 @@
  },
  "da-tune-scan-error": {
   "colour_range": 0.1367,
-  "note": "red: DA under-estimated, blue: over-estimated; colour range clipped at the 98th percentile",
+  "note": "magnitude of the difference, sign dropped; colour range clipped at the 98th percentile",
   "rows": {
    "eps=0": {
     "accepted_bad": 0,
@@ -246,7 +246,7 @@
  },
  "da-tune-scan-relerr": {
   "clip_percent": 60.0,
-  "note": "relative error = (estimate - tracked) / tracked; values beyond +-60% drawn at the edge; vertical line: DA target of E6; annotations: median and median absolute value",
+  "note": "|estimate - tracked| / tracked; values beyond 60% drawn at the edge; vertical line: DA target of E6; annotations: median and median absolute value",
   "rows": {
    "eps=0": {
     "n": 625,
@@ -313,7 +313,74 @@
  },
  "da-tune-scan-relerr-map": {
   "clip_percent": 50.0,
-  "note": "red: DA under-estimated, blue: over-estimated; colours saturate at +-50%; black contour: DA target of E6 on the DA tracked for the label horizon",
+  "note": "magnitude of the relative error, sign dropped; colours saturate at 50%; black contour: DA target of E6 on the DA tracked for the label horizon",
+  "rows": {
+   "eps=0": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 5.5,
+     "median_percent": -5.5,
+     "n_clipped": 0,
+     "p90_abs_percent": 10.3
+    },
+    "short": {
+     "median_abs_percent": 3.9,
+     "median_percent": 3.9,
+     "n_clipped": 1,
+     "p90_abs_percent": 11.0
+    }
+   },
+   "eps=16": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 10.8,
+     "median_percent": -10.2,
+     "n_clipped": 2,
+     "p90_abs_percent": 20.4
+    },
+    "short": {
+     "median_abs_percent": 17.0,
+     "median_percent": 17.0,
+     "n_clipped": 38,
+     "p90_abs_percent": 40.1
+    }
+   },
+   "eps=4": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 9.8,
+     "median_percent": -9.8,
+     "n_clipped": 0,
+     "p90_abs_percent": 16.7
+    },
+    "short": {
+     "median_abs_percent": 10.1,
+     "median_percent": 10.1,
+     "n_clipped": 7,
+     "p90_abs_percent": 23.6
+    }
+   },
+   "eps=64": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 8.9,
+     "median_percent": -5.8,
+     "n_clipped": 8,
+     "p90_abs_percent": 22.5
+    },
+    "short": {
+     "median_abs_percent": 26.1,
+     "median_percent": 26.1,
+     "n_clipped": 107,
+     "p90_abs_percent": 63.0
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-relerr-signed": {
+  "clip_percent": 50.0,
+  "note": "red: DA under-estimated, blue: over-estimated; colours saturate at 50%; black contour: DA target of E6 on the DA tracked for the label horizon",
   "rows": {
    "eps=0": {
     "n": 625,
