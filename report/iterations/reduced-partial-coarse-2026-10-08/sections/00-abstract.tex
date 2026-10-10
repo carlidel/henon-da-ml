@@ -9,8 +9,8 @@ configuration--error pairs in two lattice families (single map and map
 chains), with four out-of-distribution families. A discrete-time survival
 network is compared with an FLI-threshold baseline, gradient-boosted
 classifiers and a regressor on the configuration knobs.
-This is a partial report: the labels to \cfgLabelTurns{} turns are complete,
-the long and gold labels are not. On the test split the survival network
+This is a partial report: everything is generated except the last of the
+gold labels. On the test split the survival network
 reaches an integrated Brier score of 0.045 against 0.067 for LightGBM and
 0.217 for the FLI threshold, and a time-dependent concordance of 0.943
 against 0.908 and 0.816; it is also ahead on each of the four

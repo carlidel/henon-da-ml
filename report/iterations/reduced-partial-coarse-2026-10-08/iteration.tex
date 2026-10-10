@@ -9,9 +9,9 @@
 \renewcommand{\IterHardware}{\parbox[t]{0.74\linewidth}{\raggedright generation on CPU: office PC (Intel Core Ultra 7 265, 20 threads) and laptop (Intel Core Ultra 9 275HX, 24 threads); training on the laptop GPU (NVIDIA RTX 5070 Laptop, 8\,GB)}}
 \renewcommand{\IterContext}{cpu (generation), cupy (training)}
 \renewcommand{\IterConfigHash}{fe364ec37c56e8a2}
-\renewcommand{\IterRunDates}{7 Oct 2026, 18:53 -- snapshot 9 Oct, 09:17 (CEST)}
-\renewcommand{\IterWallTime}{38\,h so far}
-\renewcommand{\IterNotes}{Partial report of the \texttt{reduced} preset, written while the long and gold labels are still being tracked (second version, 9~October). Orbits, labels to $10^{6}$ turns and replicas are complete for all \num{1808} pairs; \num{215} of \num{264} long and 5 of 10 gold labels existed at the snapshot. The five models and the time head were trained once on the complete short-horizon data; E1--E6 are evaluated, E7 and the go/no-go table are not. The models were trained with the GPU context, whose artifacts carry the configuration hash \texttt{4cd019e79d825579}.}
+\renewcommand{\IterRunDates}{7 Oct 2026, 18:53 -- snapshot 10 Oct, 20:00 (CEST)}
+\renewcommand{\IterWallTime}{73\,h so far}
+\renewcommand{\IterNotes}{Partial report of the \texttt{reduced} preset (third version, 10~October): everything is generated except the last of the 10 gold labels, which is still being tracked. Orbits, labels to $10^{6}$ turns, replicas and the \num{264} long labels are complete. The five models and the time head were trained on 8~October and again from scratch on 10~October on the final data, with identical results; E1--E6 are evaluated, E7 and the go/no-go table wait for the last gold label. The models were trained with the GPU context, whose artifacts carry the configuration hash \texttt{4cd019e79d825579}.}
 \renewcommand{\IterDate}{8 October 2026}
 
 % Uncomment once references.bib (here or in the template) has entries and the

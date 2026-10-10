@@ -1,8 +1,8 @@
 {
  "da-curves": {
-  "n_gold": 5,
+  "n_gold": 9,
   "n_gold_design": 10,
-  "n_long": 215,
+  "n_long": 264,
   "n_long_design": 264,
   "note": "thick lines reach the gold horizon"
  },
@@ -77,9 +77,9 @@
  "generation-progress": {
   "done": {
    "coarse": 1808,
-   "gold": 5,
+   "gold": 9,
    "labels": 1808,
-   "long": 215,
+   "long": 264,
    "orbits": 1808,
    "replicas": 1808
   },

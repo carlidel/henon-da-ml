@@ -83,12 +83,13 @@ with predicted and with tracked DA, and where they fail
         bounds the achievable DA accuracy.
   \item The experiments and go/no-go thresholds are provisional
         (\cref{sec:experiments}).
-  \item This iteration: one training run, no repetition with other seeds; the
+  \item This iteration: the training was run twice with the same seeds and
+        reproduces exactly, but was not repeated with other seeds; the
         validation loss of the survival network stops improving well before
         the last epoch (\cref{fig:training-curves}), and the effect of the
         checkpoint used on the test metrics was not examined.
   \item This iteration: the generated data come from two computers and, for
-        78 pairs so far, from a merge of their results. The labels of the 102
+        87 pairs, from a merge of their results. The labels of the 102
         pairs computed on both are identical; indicators, replicas and long
         labels were not compared.
   \item This iteration: the time-head fits have divergent transitions and, for
