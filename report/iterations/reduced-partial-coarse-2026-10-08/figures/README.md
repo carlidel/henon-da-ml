@@ -13,3 +13,7 @@ a missing figure renders as a placeholder box describing what it must show.
 | `timehead-curves` | time-head posteriors vs tracked long/gold DA (Models 2 and 4) |
 | `rho-kappa` | posterior medians of rho* and kappa against eps |
 | `da-tune-maps` | worst-seed pair DA of the held-out configurations over the tune plane: tracked to the feature horizon, tracked to the label horizon, predicted at the label horizon |
+| `da-tune-scan` | regular tune scan, four modulation amplitudes: pair DA tracked for 10^4 turns, tracked for 10^6 turns, predicted for 10^6 turns |
+| `da-tune-scan-error` | tune scan: difference from the DA tracked for 10^6 turns (10^4-turn tracking, prediction) and prediction against the DA target |
+| `da-tune-scan-parity` | tune scan: 10^4-turn and predicted DA against the DA tracked for 10^6 turns |
+| `da-tune-scan-relerr` | tune scan: relative error of the 10^4-turn and predicted DA against the DA tracked for 10^6 turns, scatter and distributions |

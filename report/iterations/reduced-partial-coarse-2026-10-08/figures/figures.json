@@ -58,6 +58,259 @@
   },
   "target": 0.1535
  },
+ "da-tune-scan": {
+  "n_pairs": 2194,
+  "note": "one machine, one error realisation; black contour: DA target of E6; dashed: Qx = Qy; square: tune box held out of the training; grey cells: no value",
+  "rows": {
+   "eps=0": {
+    "da_predicted": {
+     "accepted_bad": 0,
+     "mae": 0.0231,
+     "rejected_good": 7,
+     "spearman": 0.985
+    },
+    "da_short": {
+     "accepted_bad": 0,
+     "mae": 0.0211,
+     "rejected_good": 0,
+     "spearman": 0.973
+    },
+    "n": 625,
+    "n_below_target": 62
+   },
+   "eps=16": {
+    "da_predicted": {
+     "accepted_bad": 1,
+     "mae": 0.0354,
+     "rejected_good": 9,
+     "spearman": 0.968
+    },
+    "da_short": {
+     "accepted_bad": 21,
+     "mae": 0.0583,
+     "rejected_good": 0,
+     "spearman": 0.952
+    },
+    "n": 625,
+    "n_below_target": 112
+   },
+   "eps=4": {
+    "da_predicted": {
+     "accepted_bad": 0,
+     "mae": 0.0363,
+     "rejected_good": 5,
+     "spearman": 0.973
+    },
+    "da_short": {
+     "accepted_bad": 8,
+     "mae": 0.0411,
+     "rejected_good": 0,
+     "spearman": 0.964
+    },
+    "n": 625,
+    "n_below_target": 80
+   },
+   "eps=64": {
+    "da_predicted": {
+     "accepted_bad": 3,
+     "mae": 0.0247,
+     "rejected_good": 3,
+     "spearman": 0.967
+    },
+    "da_short": {
+     "accepted_bad": 18,
+     "mae": 0.0842,
+     "rejected_good": 0,
+     "spearman": 0.904
+    },
+    "n": 319,
+    "n_below_target": 66
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-error": {
+  "colour_range": 0.1323,
+  "note": "red: DA under-estimated, blue: over-estimated; colour range clipped at the 98th percentile",
+  "rows": {
+   "eps=0": {
+    "accepted_bad": 0,
+    "n": 625,
+    "n_below_target": 62,
+    "pred": {
+     "bias": -0.023,
+     "mae": 0.0231,
+     "p95_abs": 0.0517
+    },
+    "rejected_good": 7,
+    "short": {
+     "bias": 0.0211,
+     "mae": 0.0211,
+     "p95_abs": 0.0626
+    }
+   },
+   "eps=16": {
+    "accepted_bad": 1,
+    "n": 625,
+    "n_below_target": 112,
+    "pred": {
+     "bias": -0.0337,
+     "mae": 0.0354,
+     "p95_abs": 0.0835
+    },
+    "rejected_good": 9,
+    "short": {
+     "bias": 0.0583,
+     "mae": 0.0583,
+     "p95_abs": 0.1272
+    }
+   },
+   "eps=4": {
+    "accepted_bad": 0,
+    "n": 625,
+    "n_below_target": 80,
+    "pred": {
+     "bias": -0.0358,
+     "mae": 0.0363,
+     "p95_abs": 0.0793
+    },
+    "rejected_good": 5,
+    "short": {
+     "bias": 0.0411,
+     "mae": 0.0411,
+     "p95_abs": 0.0956
+    }
+   },
+   "eps=64": {
+    "accepted_bad": 3,
+    "n": 319,
+    "n_below_target": 66,
+    "pred": {
+     "bias": -0.0185,
+     "mae": 0.0247,
+     "p95_abs": 0.0761
+    },
+    "rejected_good": 3,
+    "short": {
+     "bias": 0.0842,
+     "mae": 0.0842,
+     "p95_abs": 0.1835
+    }
+   }
+  },
+  "target": 0.1535
+ },
+ "da-tune-scan-parity": {
+  "rows": {
+   "eps=0": {
+    "pred": {
+     "mae": 0.0231,
+     "spearman": 0.985
+    },
+    "short": {
+     "mae": 0.0211,
+     "spearman": 0.973
+    }
+   },
+   "eps=16": {
+    "pred": {
+     "mae": 0.0354,
+     "spearman": 0.968
+    },
+    "short": {
+     "mae": 0.0583,
+     "spearman": 0.952
+    }
+   },
+   "eps=4": {
+    "pred": {
+     "mae": 0.0363,
+     "spearman": 0.973
+    },
+    "short": {
+     "mae": 0.0411,
+     "spearman": 0.964
+    }
+   },
+   "eps=64": {
+    "pred": {
+     "mae": 0.0247,
+     "spearman": 0.967
+    },
+    "short": {
+     "mae": 0.0842,
+     "spearman": 0.904
+    }
+   }
+  }
+ },
+ "da-tune-scan-relerr": {
+  "clip_percent": 60.0,
+  "note": "relative error = (estimate - tracked) / tracked; values beyond +-60% drawn at the edge; vertical line: DA target of E6; annotations: median and median absolute value",
+  "rows": {
+   "eps=0": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 5.5,
+     "median_percent": -5.5,
+     "n_clipped": 0,
+     "p90_abs_percent": 10.3
+    },
+    "short": {
+     "median_abs_percent": 3.9,
+     "median_percent": 3.9,
+     "n_clipped": 1,
+     "p90_abs_percent": 11.0
+    }
+   },
+   "eps=16": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 10.8,
+     "median_percent": -10.2,
+     "n_clipped": 1,
+     "p90_abs_percent": 20.4
+    },
+    "short": {
+     "median_abs_percent": 17.0,
+     "median_percent": 17.0,
+     "n_clipped": 22,
+     "p90_abs_percent": 40.1
+    }
+   },
+   "eps=4": {
+    "n": 625,
+    "pred": {
+     "median_abs_percent": 9.8,
+     "median_percent": -9.8,
+     "n_clipped": 0,
+     "p90_abs_percent": 16.7
+    },
+    "short": {
+     "median_abs_percent": 10.1,
+     "median_percent": 10.1,
+     "n_clipped": 3,
+     "p90_abs_percent": 23.6
+    }
+   },
+   "eps=64": {
+    "n": 319,
+    "pred": {
+     "median_abs_percent": 8.3,
+     "median_percent": -5.0,
+     "n_clipped": 4,
+     "p90_abs_percent": 21.3
+    },
+    "short": {
+     "median_abs_percent": 27.1,
+     "median_percent": 27.1,
+     "n_clipped": 40,
+     "p90_abs_percent": 65.8
+    }
+   }
+  },
+  "target": 0.1535
+ },
  "edge-vs-eps": {
   "n_pairs": 1808
  },

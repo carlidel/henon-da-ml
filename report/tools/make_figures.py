@@ -558,9 +558,10 @@ def fig_da_tune_scan(res: Results, out: dict, scan: Path | None = None):
 
     d, meta, target, qx, qy, ext = _scan(res, scan)
     eps_values = sorted(d.eps.unique())
-    panels = [("da_short", "tracked, feature horizon"),
-              ("da_tracked", "tracked, label horizon"),
-              ("da_predicted", "predicted, label horizon")]
+    nf, nl = _turns(res)
+    panels = [("da_short", f"tracked, ${nf}$ turns"),
+              ("da_tracked", f"tracked, ${nl}$ turns"),
+              ("da_predicted", f"predicted for ${nl}$ turns")]
     vmax = float(max(d[[k for k, _ in panels]].max().max(), target * 1.5))
     norm = TwoSlopeNorm(vmin=0.0, vcenter=target, vmax=vmax)
     cmap = DIV.copy()
@@ -629,6 +630,16 @@ def _scan(res: Results, scan: Path | None):
     return d, meta, target, qx, qy, ext
 
 
+def _turns(res: Results):
+    """Feature and label horizons as TeX powers of ten, e.g. ('10^{4}', '10^{6}')."""
+    t = res.transforms()
+
+    def tex(n):
+        e = np.log10(n)
+        return f"10^{{{int(round(e))}}}" if abs(e - round(e)) < 1e-9 else f"{n:,}"
+    return tex(t["feature_turns"]), tex(t["label_turns"])
+
+
 def _scan_grid(g, key, qx, qy):
     """Values of one amplitude on the (Qy, Qx) node grid; NaN where a point is missing."""
     grid = np.full((len(qy), len(qx)), np.nan)
@@ -682,7 +693,9 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
                 axes[i, j].tick_params(labelleft=False)
             if i < n - 1:
                 axes[i, j].tick_params(labelbottom=False)
-    titles = ["short tracking - tracked", "prediction - tracked", "prediction against the target"]
+    nf, nl = _turns(res)
+    titles = [f"tracked ${nf}$ $-$ tracked ${nl}$", f"predicted ${nl}$ $-$ tracked ${nl}$",
+              f"prediction against the target, ${nl}$ turns"]
     out.update(target=round(target, 4), colour_range=round(lim, 4), rows={})
     box = meta.get("heldout_box")
     for i, eps in enumerate(eps_values):
@@ -714,7 +727,7 @@ def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
         axes[i, 0].set_ylabel(rf"$\varepsilon$ = {eps:g}" + "\n$Q_y$")
         out["rows"][f"eps={eps:g}"] = info
     cb = fig.colorbar(im, cax=fig.add_subplot(gs[:, 2]))
-    cb.set_label("difference in pair DA", fontsize=7.5)
+    cb.set_label(f"difference from the pair DA tracked to ${nl}$ turns", fontsize=7.5)
     cb.ax.tick_params(labelsize=6.5, pad=1)
     cb.outline.set_visible(False)
     fig.legend(handles=[Patch(color=c, label=l) for c, l in zip(cls_colors, cls_names)],
@@ -734,6 +747,7 @@ def fig_da_tune_scan_parity(res: Results, out: dict, scan: Path | None = None):
     fig, axes = plt.subplots(1, ncol, figsize=(WIDTH, WIDTH / ncol + 0.75), sharex=True, sharey=True,
                              squeeze=False)
     hi = float(d[["da_short", "da_tracked", "da_predicted"]].max().max()) * 1.04
+    nf, nl = _turns(res)
     out["rows"] = {}
     for ax, eps in zip(axes.ravel(), eps_values):
         g = d[d.eps == eps]
@@ -741,9 +755,9 @@ def fig_da_tune_scan_parity(res: Results, out: dict, scan: Path | None = None):
         ax.axvline(target, color=AXIS, lw=0.6)
         ax.axhline(target, color=AXIS, lw=0.6)
         ax.scatter(g.da_tracked, g.da_short, s=4, color=ORANGE, alpha=0.55, linewidths=0,
-                   rasterized=True, label="tracked to the feature horizon")
+                   rasterized=True)
         ax.scatter(g.da_tracked, g.da_predicted, s=4, color=BLUE, alpha=0.6, linewidths=0,
-                   rasterized=True, label="predicted")
+                   rasterized=True)
         ax.set_title(rf"$\varepsilon$ = {eps:g}", fontsize=8.5)
         ax.set_xlabel("tracked DA")
         ax.set_xlim(0, hi)
@@ -754,12 +768,65 @@ def fig_da_tune_scan_parity(res: Results, out: dict, scan: Path | None = None):
                 "mae": round(float((g[c] - g.da_tracked).abs().mean()), 4)}
             for k, c in (("short", "da_short"), ("pred", "da_predicted"))}
     axes[0, 0].set_ylabel("DA estimate")
-    fig.suptitle("DA estimates against the DA tracked to the label horizon", fontsize=9, x=0.02,
+    fig.suptitle(f"DA estimates against the DA tracked for ${nl}$ turns", fontsize=9, x=0.02,
                  ha="left")
-    h, lab = axes[0, 0].get_legend_handles_labels()
     bottom_legend(fig, legend_handles({"a": ORANGE, "b": BLUE},
-                                      {"a": "tracked to the feature horizon", "b": "predicted"},
+                                      {"a": f"tracked for ${nf}$ turns",
+                                       "b": f"predicted for ${nl}$ turns"},
                                       ["a", "b"]), ncol=2, space=0.2)
+    return fig
+
+
+def fig_da_tune_scan_relerr(res: Results, out: dict, scan: Path | None = None, clip=60.0):
+    """Relative error of the short tracking and of the prediction against the tracked DA:
+    against the tracked DA (top) and as distributions (bottom), one column per amplitude."""
+    d, _meta, target, _qx, _qy, _ext = _scan(res, scan)
+    d = d[d.da_tracked > 0]
+    eps_values = sorted(d.eps.unique())
+    nf, nl = _turns(res)
+    series = [("short", "da_short", ORANGE, f"tracked for ${nf}$ turns"),
+              ("pred", "da_predicted", BLUE, f"predicted for ${nl}$ turns")]
+    n = min(len(eps_values), 4)
+    fig, axes = plt.subplots(2, n, figsize=(WIDTH, 4.3), sharey="row", squeeze=False,
+                             gridspec_kw={"height_ratios": [1.25, 1], "hspace": 0.75})
+    hi = float(d.da_tracked.max()) * 1.04
+    bins = np.linspace(-clip, clip, 49)
+    out.update(target=round(target, 4), clip_percent=clip, rows={})
+    for j, eps in enumerate(eps_values[:n]):
+        g = d[d.eps == eps]
+        top, bot = axes[0, j], axes[1, j]
+        top.axhline(0, color=AXIS, lw=0.8, zorder=1)
+        top.axvline(target, color=AXIS, lw=0.6)
+        bot.axvline(0, color=AXIS, lw=0.8, zorder=1)
+        info = {"n": int(len(g))}
+        for k, (key, col, color, _name) in enumerate(series):
+            rel = 100.0 * (g[col] - g.da_tracked) / g.da_tracked
+            top.scatter(g.da_tracked, rel.clip(-clip, clip), s=4, color=color, alpha=0.55,
+                        linewidths=0, rasterized=True)
+            bot.hist(rel.clip(-clip, clip), bins=bins, color=color, alpha=0.6, histtype="stepfilled",
+                     edgecolor=color, linewidth=0.8)
+            med, mabs = float(rel.median()), float(rel.abs().median())
+            tag = f"tracked ${nf}$" if key == "short" else f"predicted ${nl}$"
+            bot.text(0.0, 1.03 + 0.12 * (1 - k), f"{tag}: median {med:+.0f}%",
+                     transform=bot.transAxes, fontsize=6.5, color=INK2, va="bottom", ha="left")
+            info[key] = {"median_percent": round(med, 1), "median_abs_percent": round(mabs, 1),
+                         "p90_abs_percent": round(float(rel.abs().quantile(0.9)), 1),
+                         "n_clipped": int((rel.abs() > clip).sum())}
+        top.set_title(rf"$\varepsilon$ = {eps:g}", fontsize=8.5)
+        top.set_xlim(0, hi)
+        top.set_ylim(-clip, clip)
+        top.set_xlabel("tracked DA")
+        bot.set_xlim(-clip, clip)
+        bot.set_xlabel("relative error (%)")
+        out["rows"][f"eps={eps:g}"] = info
+    axes[0, 0].set_ylabel("relative error (%)")
+    fig.suptitle(f"Relative error against the DA tracked for ${nl}$ turns", fontsize=9, x=0.02,
+                 ha="left")
+    axes[1, 0].set_ylabel("scan points")
+    bottom_legend(fig, legend_handles({s[0]: s[2] for s in series}, {s[0]: s[3] for s in series},
+                                      [s[0] for s in series]), ncol=2, space=0.13)
+    out["note"] = (f"relative error = (estimate - tracked) / tracked; values beyond +-{clip:g}% drawn "
+                   "at the edge; vertical line: DA target of E6; annotations: median and median absolute value")
     return fig
 
 
@@ -992,6 +1059,7 @@ FIGURES = {
     "da-tune-scan": fig_da_tune_scan,
     "da-tune-scan-error": fig_da_tune_scan_error,
     "da-tune-scan-parity": fig_da_tune_scan_parity,
+    "da-tune-scan-relerr": fig_da_tune_scan_relerr,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,
@@ -1018,7 +1086,8 @@ def main(argv=None) -> int:
         info = {}
         try:
             extra = {"throughput": args.bench, "da-tune-scan": args.tune_scan,
-                     "da-tune-scan-error": args.tune_scan, "da-tune-scan-parity": args.tune_scan}
+                     "da-tune-scan-error": args.tune_scan, "da-tune-scan-parity": args.tune_scan,
+                     "da-tune-scan-relerr": args.tune_scan}
             fig = (FIGURES[name](res, info, extra[name]) if name in extra
                    else FIGURES[name](res, info))
         except Skip as exc:

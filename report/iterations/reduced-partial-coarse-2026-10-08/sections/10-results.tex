@@ -276,32 +276,42 @@ $25 \times 25$ grid of tunes was tracked for one single-map configuration
 (family A, no octupole, one error realisation) at four modulation amplitudes,
 $\varepsilon = 0$, 4, 16 and 64. These points were generated only for this
 inspection: none entered the training, the calibration or experiments E1--E7.
+Three values of the DA are compared at every point: the DA tracked for
+$10^6$ turns (the reference), the DA tracked for the $10^4$ turns that the
+model takes as input (``short tracking''), and the DA that the model predicts
+for $10^6$ turns from those $10^4$ turns.
 
 \iterfigure[\linewidth]{da-tune-scan}{Pair DA over the tune plane for four
-modulation amplitudes (rows): tracked for \cfgFeatureTurns{} turns only (left),
-tracked to the label horizon (centre) and predicted at the label horizon
-(right). Colours are centred on the DA threshold of E6 (0.154), also drawn as a
+modulation amplitudes (rows): tracked for $10^4$ turns only (left), tracked
+for $10^6$ turns (centre) and predicted for $10^6$ turns (right). Colours are centred on the DA threshold of E6 (0.154), also drawn as a
 contour. The square is the tune box held out of the training; grey cells have
 no value yet.}{fig:da-tune-scan}{four rows (amplitudes) of three maps}
 
 \iterfigure[\linewidth]{da-tune-scan-error}{Left and centre: difference from
-the DA tracked to the label horizon, for the short tracking and for the
-prediction. Right: prediction against the threshold, point by
-point.}{fig:da-tune-scan-error}{four rows: two error maps and one accept/reject map}
+the DA tracked for $10^6$ turns, of the DA tracked for $10^4$ turns and of the
+DA predicted for $10^6$ turns. Right: prediction against the threshold, point
+by point.}{fig:da-tune-scan-error}{four rows: two error maps and one accept/reject map}
 
-\iterfigure[\linewidth]{da-tune-scan-parity}{Short-tracking and predicted DA
-against the DA tracked to the label horizon, per amplitude. Lines mark the
-threshold.}{fig:da-tune-scan-parity}{four parity panels}
+\iterfigure[\linewidth]{da-tune-scan-parity}{DA tracked for $10^4$ turns and
+DA predicted for $10^6$ turns against the DA tracked for $10^6$ turns, per
+amplitude. Lines mark the threshold.}{fig:da-tune-scan-parity}{four parity panels}
+
+\iterfigure[\linewidth]{da-tune-scan-relerr}{Relative error, (estimate $-$
+tracked)/tracked, of the DA tracked for $10^4$ turns and of the DA predicted
+for $10^6$ turns, with the DA tracked for $10^6$ turns as reference. Top:
+against the reference DA (vertical line: threshold). Bottom: distributions,
+with their medians. Values beyond $\pm 60\,\%$ are drawn at the
+edge.}{fig:da-tune-scan-relerr}{four columns: relative error against tracked DA, and its histogram}
 
 \begin{table}[htbp]
 \centering
 \caption{Tune scan, preliminary: rank correlation, mean absolute error and mean
-difference against the DA tracked to the label horizon, and points put on the
+difference against the DA tracked for $10^6$ turns, and points put on the
 wrong side of the threshold (accepted although below / rejected although
 above).}\label{tab:tune-scan}
 \begin{tabular}{rrr ccc ccc}
 \toprule
- & & & \multicolumn{3}{c}{Prediction} & \multicolumn{3}{c}{Short tracking} \\
+ & & & \multicolumn{3}{c}{Predicted for $10^6$ turns} & \multicolumn{3}{c}{Tracked for $10^4$ turns} \\
 $\varepsilon$ & Points & Below & Rank & MAE (mean) & Wrong & Rank & MAE (mean) & Wrong \\
 \midrule
 0  & 625 & 62  & 0.985 & 0.023 ($-0.023$) & 0 / 7 & 0.973 & 0.021 ($+0.021$) & 0 / 0 \\
@@ -313,16 +323,15 @@ $\varepsilon$ & Points & Below & Rank & MAE (mean) & Wrong & Rank & MAE (mean) &
 \end{table}
 
 \paragraph{What the maps show.} The predicted maps have the structure of the
-maps tracked to the label horizon: the resonance lines, the band of small DA
+maps tracked for $10^6$ turns: the resonance lines, the band of small DA
 near $Q_x \approx 0.33$, and the regions of small DA that open with the
 modulation along $Q_x + Q_y \approx 0.5$ and near $Q_y \approx 0.33$ at
-$\varepsilon = 16$. These last regions are largely absent after
-\cfgFeatureTurns{} turns, so the model is not copying the short tracking.
+$\varepsilon = 16$. These last regions are largely absent after $10^4$ turns, so the model is not copying the short tracking.
 
 \paragraph{Dependence on the modulation.} The short tracking degrades steadily
 with the amplitude (mean absolute error from 0.021 to 0.084, see
-\cref{tab:tune-scan}), because more of the loss happens after
-\cfgFeatureTurns{} turns. The error of the prediction stays between 0.023 and
+\cref{tab:tune-scan}), because more of the loss happens between $10^4$ and
+$10^6$ turns. The error of the prediction stays between 0.023 and
 0.036. Without modulation the two are equally accurate, so the prediction
 brings nothing there; its advantage grows with the modulation.
 
@@ -333,6 +342,17 @@ The held-out configurations of \cref{sec:res-maps-da} showed an error of 0.013,
 so the offset is larger on this scan. Its cause has not been investigated; a
 constant offset would be simple to correct, but the parity plots suggest that
 it grows with the DA.
+
+\paragraph{Relative error.} \Cref{fig:da-tune-scan-relerr} gives the same
+comparison relative to the DA tracked for $10^6$ turns. The DA tracked for
+$10^4$ turns is too large by a median of 4\,\%, 10\,\%, 17\,\% and 27\,\% at
+$\varepsilon = 0$, 4, 16 and 64, and for one point in ten by more than 11\,\%,
+24\,\%, 40\,\% and 66\,\%. The predicted DA is too small by a median of
+5\,\%, 10\,\%, 10\,\% and 5\,\%, with nine points in ten within 10\,\%,
+17\,\%, 20\,\% and 21\,\%. The prediction is therefore not better than the
+short tracking at $\varepsilon = 0$ and 4; it is clearly better at 16 and 64,
+where its distribution is also the narrower one. Below the threshold the
+relative errors of both scatter widely, because the DA itself is small there.
 
 \paragraph{Against the threshold.} The points on the wrong side sit on the
 contour. The prediction errs on the conservative side, as the offset implies:
