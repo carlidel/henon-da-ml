@@ -556,18 +556,8 @@ def fig_da_tune_scan(res: Results, out: dict, scan: Path | None = None):
     from matplotlib.patches import Rectangle
     from scipy.stats import spearmanr
 
-    if scan is None or not scan.exists():
-        raise Skip("no tune scan (--tune-scan scan_da.parquet)")
-    d = pd.read_parquet(scan)
-    meta_file = scan.with_name("scan.json")
-    meta = json.loads(meta_file.read_text()) if meta_file.exists() else {}
-    e6 = res.root / "report" / "E6.json"
-    target = (float(json.loads(e6.read_text())["records"][0]["threshold"]) if e6.exists()
-              else float(d.da_tracked.quantile(0.25)))
+    d, meta, target, qx, qy, ext = _scan(res, scan)
     eps_values = sorted(d.eps.unique())
-    qx, qy = np.sort(d.qx.unique()), np.sort(d.qy.unique())
-    step = float(np.median(np.diff(qx))) if len(qx) > 1 else 0.01
-    ext = (qx[0] - step / 2, qx[-1] + step / 2, qy[0] - step / 2, qy[-1] + step / 2)
     panels = [("da_short", "tracked, feature horizon"),
               ("da_tracked", "tracked, label horizon"),
               ("da_predicted", "predicted, label horizon")]
@@ -586,8 +576,7 @@ def fig_da_tune_scan(res: Results, out: dict, scan: Path | None = None):
         info = {"n": int(len(g)), "n_below_target": int(bad.sum())}
         for j, (key, title) in enumerate(panels):
             ax = axes[i, j]
-            grid = (g.pivot(index="qy", columns="qx", values=key).reindex(index=qy, columns=qx)
-                    .to_numpy(float))
+            grid = _scan_grid(g, key, qx, qy)
             im = ax.imshow(np.ma.masked_invalid(grid), origin="lower", extent=ext, cmap=cmap,
                            norm=norm, interpolation="nearest", aspect="equal")
             if np.isfinite(grid).sum() > 8 and np.nanmin(grid) < target < np.nanmax(grid):
@@ -620,6 +609,155 @@ def fig_da_tune_scan(res: Results, out: dict, scan: Path | None = None):
     cb.outline.set_visible(False)
     out["note"] = ("one machine, one error realisation; black contour: DA target of E6; dashed: Qx = Qy; "
                    "square: tune box held out of the training; grey cells: no value")
+    return fig
+
+
+def _scan(res: Results, scan: Path | None):
+    """Scan table, its metadata, the DA target and the sorted tune nodes."""
+    if scan is None or not scan.exists():
+        raise Skip("no tune scan (--tune-scan scan_da.parquet)")
+    d = pd.read_parquet(scan)
+    meta_file = scan.with_name("scan.json")
+    meta = json.loads(meta_file.read_text()) if meta_file.exists() else {}
+    e6 = res.root / "report" / "E6.json"
+    target = (float(json.loads(e6.read_text())["records"][0]["threshold"]) if e6.exists()
+              else float(d.da_tracked.quantile(0.25)))
+    qx = np.array(meta.get("tunes_x") or np.sort(d.qx.unique()), float)
+    qy = np.array(meta.get("tunes_y") or np.sort(d.qy.unique()), float)
+    step = float(meta.get("tune_step") or (np.median(np.diff(qx)) if len(qx) > 1 else 0.01))
+    ext = (qx[0] - step / 2, qx[-1] + step / 2, qy[0] - step / 2, qy[-1] + step / 2)
+    return d, meta, target, qx, qy, ext
+
+
+def _scan_grid(g, key, qx, qy):
+    """Values of one amplitude on the (Qy, Qx) node grid; NaN where a point is missing."""
+    grid = np.full((len(qy), len(qx)), np.nan)
+    ix = np.abs(g.qx.to_numpy()[:, None] - qx[None, :]).argmin(axis=1)
+    iy = np.abs(g.qy.to_numpy()[:, None] - qy[None, :]).argmin(axis=1)
+    grid[iy, ix] = g[key].to_numpy(float) if isinstance(key, str) else key
+    return grid
+
+
+def _scan_decor(ax, ext, box):
+    from matplotlib.patches import Rectangle
+
+    ax.plot([ext[0], ext[1]], [ext[0], ext[1]], color=INK2, lw=0.6, ls=(0, (4, 3)))
+    if box:
+        ax.add_patch(Rectangle((box[0], box[0]), box[1] - box[0], box[1] - box[0], fill=False,
+                               edgecolor=INK2, lw=0.7))
+    ax.grid(False)
+
+
+def fig_da_tune_scan_error(res: Results, out: dict, scan: Path | None = None):
+    """Where the short tracking and the prediction differ from the tracked DA on the tune
+    grid, and on which side of the DA target the prediction puts every point."""
+    from matplotlib.colors import BoundaryNorm, ListedColormap, TwoSlopeNorm
+    from matplotlib.patches import Patch
+
+    d, meta, target, qx, qy, ext = _scan(res, scan)
+    eps_values = sorted(d.eps.unique())
+    err = {"short": d.da_short - d.da_tracked, "pred": d.da_predicted - d.da_tracked}
+    lim = float(np.nanquantile(np.abs(np.concatenate([err["short"], err["pred"]])), 0.98))
+    lim = max(lim, 1e-3)
+    norm = TwoSlopeNorm(vmin=-lim, vcenter=0.0, vmax=lim)
+    cmap = DIV.copy()
+    cmap.set_bad(GRID)
+    # classes of the prediction against the target: correct above, correct below, accepted bad, rejected good
+    cls_colors = ["#cde2fb", "#f3c9c8", "#8f1f1f", "#eda100"]
+    cls_names = ["above target, predicted above", "below target, predicted below",
+                 "below target, predicted above (accepted)", "above target, predicted below (rejected)"]
+    cls_cmap = ListedColormap(cls_colors)
+    cls_cmap.set_bad(GRID)
+    n = len(eps_values)
+    fig = plt.figure(figsize=(WIDTH, 1.95 * n + 0.9))
+    gs = fig.add_gridspec(n, 5, width_ratios=[1, 1, 0.05, 0.3, 1], wspace=0.1, hspace=0.32,
+                          left=0.1, right=0.98, top=1 - 0.45 / (1.95 * n + 0.9),
+                          bottom=1.05 / (1.95 * n + 0.9))
+    axes = np.empty((n, 3), dtype=object)
+    for i in range(n):
+        for j, col in enumerate((0, 1, 4)):
+            axes[i, j] = fig.add_subplot(gs[i, col], sharex=axes[0, 0] if i or j else None,
+                                         sharey=axes[0, 0] if i or j else None)
+            if j:
+                axes[i, j].tick_params(labelleft=False)
+            if i < n - 1:
+                axes[i, j].tick_params(labelbottom=False)
+    titles = ["short tracking - tracked", "prediction - tracked", "prediction against the target"]
+    out.update(target=round(target, 4), colour_range=round(lim, 4), rows={})
+    box = meta.get("heldout_box")
+    for i, eps in enumerate(eps_values):
+        g = d[d.eps == eps]
+        bad = (g.da_tracked < target).to_numpy()
+        pbad = (g.da_predicted < target).to_numpy()
+        cls = np.where(~bad & ~pbad, 0, np.where(bad & pbad, 1, np.where(bad & ~pbad, 2, 3)))
+        info = {"n": int(len(g)), "n_below_target": int(bad.sum()),
+                "accepted_bad": int((cls == 2).sum()), "rejected_good": int((cls == 3).sum())}
+        for j, key in enumerate(("short", "pred")):
+            e = (g.da_short - g.da_tracked) if key == "short" else (g.da_predicted - g.da_tracked)
+            im = axes[i, j].imshow(np.ma.masked_invalid(_scan_grid(g, e.to_numpy(float), qx, qy)),
+                                   origin="lower", extent=ext, cmap=cmap, norm=norm,
+                                   interpolation="nearest", aspect="equal")
+            axes[i, j].set_title(f"mean {e.mean():+.3f}, mean abs. {e.abs().mean():.3f}", loc="right",
+                                 fontsize=6.5, color=INK2, pad=2)
+            info[key] = {"bias": round(float(e.mean()), 4), "mae": round(float(e.abs().mean()), 4),
+                         "p95_abs": round(float(e.abs().quantile(0.95)), 4)}
+        axes[i, 2].imshow(np.ma.masked_invalid(_scan_grid(g, cls.astype(float), qx, qy)), origin="lower",
+                          extent=ext, cmap=cls_cmap, norm=BoundaryNorm([-0.5, 0.5, 1.5, 2.5, 3.5], 4),
+                          interpolation="nearest", aspect="equal")
+        for j in range(3):
+            _scan_decor(axes[i, j], ext, box)
+            if i == 0:
+                axes[i, j].text(0.0, 1.13, titles[j], transform=axes[i, j].transAxes, fontsize=8.5,
+                                color=INK, va="bottom")
+            if i == n - 1:
+                axes[i, j].set_xlabel("$Q_x$")
+        axes[i, 0].set_ylabel(rf"$\varepsilon$ = {eps:g}" + "\n$Q_y$")
+        out["rows"][f"eps={eps:g}"] = info
+    cb = fig.colorbar(im, cax=fig.add_subplot(gs[:, 2]))
+    cb.set_label("difference in pair DA", fontsize=7.5)
+    cb.ax.tick_params(labelsize=6.5, pad=1)
+    cb.outline.set_visible(False)
+    fig.legend(handles=[Patch(color=c, label=l) for c, l in zip(cls_colors, cls_names)],
+               loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0), fontsize=7.5)
+    out["note"] = "red: DA under-estimated, blue: over-estimated; colour range clipped at the 98th percentile"
+    return fig
+
+
+def fig_da_tune_scan_parity(res: Results, out: dict, scan: Path | None = None):
+    """Short tracking and prediction against the tracked DA, one panel per amplitude."""
+    from scipy.stats import spearmanr
+
+    d, _meta, target, _qx, _qy, _ext = _scan(res, scan)
+    eps_values = sorted(d.eps.unique())
+    n = len(eps_values)
+    ncol = min(n, 4)
+    fig, axes = plt.subplots(1, ncol, figsize=(WIDTH, WIDTH / ncol + 0.75), sharex=True, sharey=True,
+                             squeeze=False)
+    hi = float(d[["da_short", "da_tracked", "da_predicted"]].max().max()) * 1.04
+    out["rows"] = {}
+    for ax, eps in zip(axes.ravel(), eps_values):
+        g = d[d.eps == eps]
+        ax.plot([0, hi], [0, hi], color=AXIS, lw=0.8, zorder=1)
+        ax.axvline(target, color=AXIS, lw=0.6)
+        ax.axhline(target, color=AXIS, lw=0.6)
+        ax.scatter(g.da_tracked, g.da_short, s=4, color=ORANGE, alpha=0.55, linewidths=0,
+                   rasterized=True, label="tracked to the feature horizon")
+        ax.scatter(g.da_tracked, g.da_predicted, s=4, color=BLUE, alpha=0.6, linewidths=0,
+                   rasterized=True, label="predicted")
+        ax.set_title(rf"$\varepsilon$ = {eps:g}", fontsize=8.5)
+        ax.set_xlabel("tracked DA, label horizon")
+        ax.set_xlim(0, hi)
+        ax.set_ylim(0, hi)
+        ax.set_aspect("equal")
+        out["rows"][f"eps={eps:g}"] = {
+            k: {"spearman": round(float(spearmanr(g[c], g.da_tracked)[0]), 3) if len(g) > 2 else None,
+                "mae": round(float((g[c] - g.da_tracked).abs().mean()), 4)}
+            for k, c in (("short", "da_short"), ("pred", "da_predicted"))}
+    axes[0, 0].set_ylabel("DA estimate")
+    h, lab = axes[0, 0].get_legend_handles_labels()
+    bottom_legend(fig, legend_handles({"a": ORANGE, "b": BLUE},
+                                      {"a": "tracked to the feature horizon", "b": "predicted"},
+                                      ["a", "b"]), ncol=2, space=0.2)
     return fig
 
 
@@ -850,6 +988,8 @@ FIGURES = {
     "metric-summary": fig_metric_summary,
     "da-tune-maps": fig_da_tune_maps,
     "da-tune-scan": fig_da_tune_scan,
+    "da-tune-scan-error": fig_da_tune_scan_error,
+    "da-tune-scan-parity": fig_da_tune_scan_parity,
     "timehead-curves": fig_timehead_curves,
     "rho-kappa": fig_rho_kappa,
     "throughput": fig_throughput,
@@ -875,7 +1015,8 @@ def main(argv=None) -> int:
     for name in args.only or FIGURES:
         info = {}
         try:
-            extra = {"throughput": args.bench, "da-tune-scan": args.tune_scan}
+            extra = {"throughput": args.bench, "da-tune-scan": args.tune_scan,
+                     "da-tune-scan-error": args.tune_scan, "da-tune-scan-parity": args.tune_scan}
             fig = (FIGURES[name](res, info, extra[name]) if name in extra
                    else FIGURES[name](res, info))
         except Skip as exc:
