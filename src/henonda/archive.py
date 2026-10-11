@@ -46,7 +46,9 @@ def locate(path) -> tuple[Path, str, str] | None:
 def _open(path: str, mtime: float):
     import h5py
 
-    return h5py.File(path, "r")
+    # a chunk holds about a hundred pairs: a cache of a few chunks per dataset makes
+    # reading the pairs one after the other as fast as reading them at once
+    return h5py.File(path, "r", rdcc_nbytes=8 << 20)
 
 
 def _file(arch: Path):
@@ -57,6 +59,17 @@ def _file(arch: Path):
 def _index(path: str, mtime: float, stage: str) -> dict:
     g = _open(path, mtime)[stage]
     return {p: i for i, p in enumerate(g["pair_id"].asstr()[:])}
+
+
+@lru_cache(maxsize=64)
+def _datasets(path: str, mtime: float, stage: str) -> dict:
+    """The datasets of a stage, kept open so that their chunk caches survive between reads."""
+    g = _open(path, mtime)[stage]
+    return {k: g[k] for k in g}
+
+
+def _stage(arch: Path, stage: str) -> dict:
+    return _datasets(str(arch), arch.stat().st_mtime, stage)
 
 
 def pair_ids(results_dir, stage: str) -> list[str]:
@@ -85,10 +98,11 @@ def _row(arch: Path, stage: str, pair: str) -> int:
 def read_npz(path) -> dict:
     """The arrays of ``<stage>/<pair>.npz`` from the archive, with the provenance stamp."""
     arch, stage, pair = locate(path)
-    g = _file(arch)[stage]
+    g, d = _file(arch)[stage], _stage(arch, stage)
     i = _row(arch, stage, pair)
-    out = {k: g[k][i] for k in json.loads(g.attrs["arrays"])}
-    out["_provenance"] = np.array(g["_provenance"].asstr()[i])
+    out = {k: d[k][i] for k in json.loads(g.attrs["arrays"])}
+    prov = d["_provenance"][i]
+    out["_provenance"] = np.array(prov.decode() if isinstance(prov, bytes) else str(prov))
     return out
 
 
@@ -97,11 +111,11 @@ def read_orbits(path):
     import pandas as pd
 
     arch, stage, pair = locate(path)
-    g = _file(arch)[stage]
+    g, d = _file(arch)[stage], _stage(arch, stage)
     i = _row(arch, stage, pair)
     columns = json.loads(g.attrs["columns"])
-    n = g[next(c for c in columns if c != "pair_id")].shape[1]
-    return pd.DataFrame({c: (np.full(n, pair, dtype=object) if c == "pair_id" else g[c][i])
+    n = d[next(c for c in columns if c != "pair_id")].shape[1]
+    return pd.DataFrame({c: (np.full(n, pair, dtype=object) if c == "pair_id" else d[c][i])
                          for c in columns})
 
 
@@ -147,5 +161,6 @@ def progress_records(results_dir) -> list[dict]:
 
 def close_all() -> None:
     """Forget the open archives (after one was rewritten)."""
+    _datasets.cache_clear()
     _open.cache_clear()
     _index.cache_clear()

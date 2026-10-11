@@ -324,8 +324,14 @@ def load_frame(results_dir, targets: pd.DataFrame, pair_ids=None) -> pd.DataFram
 
     root = Path(results_dir)
     pair_ids = list(targets.pair_id.unique()) if pair_ids is None else list(pair_ids)
-    orb = pd.concat([read_table(root / "orbits" / f"{p}.parquet") for p in pair_ids],
-                    ignore_index=True)
+    from henonda import archive
+
+    if pair_ids and not (root / "orbits" / f"{pair_ids[0]}.parquet").exists() \
+            and archive.archive_of(root) is not None:
+        orb = archive.read_orbits_many(root, pair_ids)  # one read per column, not per pair
+    else:
+        orb = pd.concat([read_table(root / "orbits" / f"{p}.parquet") for p in pair_ids],
+                        ignore_index=True)
     mf = read_table(root / "map_features.parquet")
     tg = targets[targets.pair_id.isin(pair_ids)]
     keep = [c for c in tg.columns if c not in orb.columns or c in ("pair_id", "orbit_index")]
