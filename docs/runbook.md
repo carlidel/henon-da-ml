@@ -86,3 +86,44 @@ henonda run --config configs/full.yaml --context cupy --targets train evaluate r
 ```
 
 The verdict is the go/no-go table at the top of `results/full/report/report.md`.
+
+## 7. After the run: one HDF5 file instead of thousands
+
+The generation writes five or six small files per pair (`coarse`, `orbits`,
+`labels`, `replicas`, `long`, `gold`), plus a log and a job record each: about
+23,000 files for the `reduced` preset. Once the generation is complete they
+are packed into one file and removed.
+
+```bash
+python workflow/pack_hdf5.py pack   results/<preset> <out>      # <out>/<preset>.h5 and the side files
+python workflow/pack_hdf5.py verify results/<preset> <out>/<preset>.h5   # every array against its file: 0 differences
+```
+
+`<out>` then holds `<preset>.h5`, `pairs.parquet`, `map_features.parquet`,
+`config.resolved.yaml`, `modulation.json`, `generation_summary.json`,
+`data_schema.md`, `logs.tar.gz`, `MANIFEST.json` (counts, sizes, SHA-256,
+commits) and a `README.md` that describes the layout.
+
+A results directory reduced to these files is all the analysis needs. With
+`results/<preset>/<preset>.h5` in place:
+
+- `henonda.io.read_npz` and `read_table` return a per-pair artifact from the
+  archive when its file is not on disk (`henonda.archive`); `io.exists` and
+  `io.stage_pairs` answer for both. What comes back is what the file held,
+  provenance stamp included.
+- The workflow rules (`dataset`, `timehead_config`, the experiments) take the
+  archive as input instead of the per-pair files, and no generation rule is
+  scheduled: `henonda run --config <preset> --targets train evaluate` works as
+  before. `henonda status` counts the pairs of the archive.
+- `report/tools/make_figures.py`, `report/tools/results_to_tex.py`,
+  `workflow/tune_scan.py predict`, `workflow/feature_ablation.py` and
+  `workflow/readout_study.py` read through the same functions.
+
+To get the per-pair files back (all, or some pairs):
+
+```bash
+python workflow/pack_hdf5.py unpack results/<preset>/<preset>.h5 <dir> [--pairs A0001_s0 ...]
+```
+
+To continue a generation (more pairs, longer labels) unpack first: the
+tracking stages write per-pair files and do not write into the archive.

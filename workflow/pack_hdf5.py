@@ -274,6 +274,11 @@ Next to the file: `config.resolved.yaml` (every setting), `pairs.parquet` and
 `logs.tar.gz` (the log of every job) and `MANIFEST.json` (counts, sizes,
 SHA-256 of the HDF5 file, commits of the study and of xtrack).
 
+The analysis does not need the per-pair files back: when `{preset}.h5` sits in
+`results/{preset}/` next to `pairs.parquet` and `map_features.parquet`, the
+pipeline reads every per-pair artifact from it (`henonda.archive`), and the
+workflow rules depend on this one file instead of on thousands of them.
+
 `python workflow/pack_hdf5.py unpack {preset}.h5 <dir>` writes the per-pair
 files back as the pipeline expects them; `verify` compares the file with a
 results directory array by array.
