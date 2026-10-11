@@ -102,8 +102,10 @@ def read_records(results_dir) -> list[dict]:
             out.append(json.loads(p.read_text()))
         except (OSError, ValueError):
             continue
-    if not out:  # a results directory reduced to its HDF5 archive
-        from henonda import archive
+    # the job records of the stages packed into the HDF5 archive of the results directory
+    from henonda import archive
 
-        out = archive.progress_records(results_dir)
+    seen = {(r.get("stage"), r.get("id")) for r in out}
+    out += [r for r in archive.progress_records(results_dir)
+            if (r.get("stage"), r.get("id")) not in seen]
     return out
