@@ -75,11 +75,11 @@ double precision).
 | 1b | HL-LHC lattice composition + few-turn tracking + FLI/SALI/FMA with chaos xtrack | `hllhc_study/scripts/01_*.py`, `02_*.py`; `docs/hllhc_extension/hllhc_tracking_experiments.md` | done on v1.5 offline; redo on v1.9 when AFS files arrive |
 | 1c | Computing-cost estimate of a full HL-LHC simulation | `docs/hllhc_extension/hllhc_compute_estimate.md` | done |
 | 2 | Parameter-space proposal (short report + table) | `docs/hllhc_extension/parameter_space_proposal.md` | done; open points for the owner listed at its end |
-| 3a | HTCondor-ready pipeline | `../hl-lhc-ml/` (package `hllhcml`, configs, htcondor/README.md, docs/PLAN.md, docs/runbook.md) | code written, unit tests pass, local smoke: `design` and `base` done, `configure` running, `labels`/`collect` pending |
+| 3a | HTCondor-ready pipeline | `../hl-lhc-ml/` (package `hllhcml`, configs, htcondor/README.md, docs/PLAN.md, docs/runbook.md) | code written, unit tests pass, local smoke validated end to end on the offline collider (design, base, configure, labels x2, collect); HTCondor submission untested (needs the CERN network) |
 | 3b | Resource and time overview | `../hl-lhc-ml/docs/resources_and_time.md` (+ `docs/cost_estimate_hllhc_v19.md` generated) | done |
 | 4a | Review for AI agents | `docs/hllhc_extension/review_for_agents.md` | done |
 | 4b | Review for the owner (very short) | `docs/hllhc_extension/review_for_owner.md` | done |
-| 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` + PDF | in progress |
+| 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` + `henon_da_ml_status.pdf` (12 slides, built with tectonic) | done |
 | 5 | This tracker | `docs/hllhc_extension/PROGRESS.md` | kept current |
 
 ## Log
@@ -104,21 +104,28 @@ double precision).
 - 23:25 Smoke `base` job OK (74 s). Reviews for agents and owner written.
   Commits: henon-da-ml `f566dc1`, hl-lhc-ml `a885a5c`. GPU timing dropped
   on the owner's instruction.
+- 23:45 Beamer built (12 slides) and committed (`8fedd87`). Smoke
+  `configure`, `labels 0/1`, `collect` run; three fixes: GALI read only when
+  requested, monitors placed at the point of minimal longitudinal leakage
+  (dispersion at the line start and crab crossing at IP1 both corrupted the
+  small-amplitude tunes), local store tolerates same-file copies. Final
+  smoke tree in `hl-lhc-ml/results/smoke/` (labels: DA 9.0 to 5.2 sigma from
+  100 to 1e4 turns; replicas show the noise floor). Branch pushed.
 
 ## Next steps (in order)
 
-1. Finish the local smoke: `configure H00000` (running), then
-   `labels H00000 0`, `labels H00000 1`, `collect`, `status --local`; fix
-   whatever breaks (expected rough edges: `insert_element` API, monitor record
-   shapes, `to_json` of a configured line, `optimize_for_tracking` keeping the
-   monitors). Record the per-stage times of the smoke in
-   `hllhc_study/outputs` and the experiments doc.
-2. Beamer: write `report/beamer/henon_da_ml_status.tex`, build with
-   tectonic, check the PDF, commit.
-3. Commit the remaining docs (reviews, GPU note), push `hllhc-planning-20261013`.
-4. If AFS files arrive: run `02_configure_bb_time_fli.py` logic on
-   `lhc_thin.json` (adapt knob names to v1.9: `on_x1hs`, `on_x5vs`, …; use
-   `configs/collider_base.yaml`), update the unit cost in both estimate
-   documents, fill the TODO optics files in `hl-lhc-ml/configs/hllhc_v19.yaml`.
-5. Optional: `hllhcml ml` on the smoke tree with `henonda` installed in the
-   hllhc venv (needs torch, lightgbm) to debug the bridge.
+1. Owner decisions (end of `parameter_space_proposal.md`; TODO lines of
+   `hl-lhc-ml/configs/hllhc_v19.yaml`): energy, the four optics files, intensity
+   knob vs IP1/5 levelling, WISE error tables, number of angles, EOS/AFS paths.
+2. If AFS files arrive: run the logic of `02_configure_bb_time_fli.py` on
+   `hl19/xsuite/lhc_thin.json` with `configs/collider_base.yaml` (v1.9 knob
+   names `on_x1hs`, `on_x5vs`, …), update the unit cost in
+   `hllhc_compute_estimate.md` and `hl-lhc-ml/docs/resources_and_time.md`.
+3. On lxplus (CERN network): follow `hl-lhc-ml/htcondor/README.md` with
+   `configs/smoke.yaml` (env tarball, EOS upload, `prepare`,
+   `condor_submit_dag`); then the pilot of 50 configurations of `hllhc_v19`.
+4. Run the remaining smoke configurations locally (`H00001` … `H00008`) and
+   `hllhcml ml` with `henonda` installed in the hllhc venv (torch, lightgbm)
+   to debug the bridge to the Hénon ML stack before real data exist.
+5. Hénon-side improvements from `review_for_agents.md`, cheapest first:
+   minimum-over-angles metric, acceptance margin, learning curve.

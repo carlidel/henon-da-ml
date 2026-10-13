@@ -111,3 +111,46 @@ tune scan: 1.1e11 particle-turns, about 7.3e3 core-hours (the 4 threads
 are only 1.3x faster than one), 1–2 weeks of wall time at the group's usual
 share. This is the "already a big effort" the owner mentioned, and the scale
 every number in `hllhc_compute_estimate.md` is compared with.
+
+## 6. Local smoke run of the `hl-lhc-ml` pipeline (same lattice, 13 Oct 2026)
+
+`configs/smoke.yaml` of `../../hl-lhc-ml` (3 angles x 6 band radii, features
+at 1e3 turns with FLI/SALI, labels at 1e4 turns in two orbit chunks), run
+with `hllhcml job --local`:
+
+| Job | Wall time on the laptop | Notes |
+| --- | --- | --- |
+| `base hllhc15_round_150` | 74 s | load, knobs, beam-beam lenses installed, two trackers built, saved as zip (17 MB) |
+| `configure H00000` | about 5 min | 120 s of matching + beam-beam configuration, 83 s detuning fit, 1 s coarse scan (24 orbits x 100 turns), 76 s features (18 orbits + 2 ghosts each, 1e3 turns, incl. kernel compilations) |
+| `labels H00000 0` | about 1.5 min | 9 orbits + 6 replicas to 1e4 turns: 4 s of tracking, the rest is loading the line and compiling |
+| `collect` | seconds | labels (loss turns, DA(N) per angle and pair, smallest lost amplitude), replicas and map features in the Hénon schema; `generation_summary.json` |
+
+Lessons that went into the code:
+
+- `XSUITE_ALLOW_KERNEL_COMPILATION=1` is required (no prebuilt kernels for
+  the chaos branch); each job compiles once (25–60 s). xdeps logs every
+  expression update at INFO level: silence it or the logs explode.
+- The tune monitor and the statistics monitor must sit where the
+  longitudinal coordinates do not leak into the transverse normalisation.
+  The monitor uses the 4x4 block of W^-1 on (x, px, y, py); with
+  delta = 2.7e-4 the dispersive offset at the line start (D of order metres)
+  is 2–3 sigma, and at IP1/IP5 the crab cavities turn the synchrotron
+  oscillation (zeta up to about 20 cm) into an x offset of about 2 sigma.
+  Either way the Birkhoff rotation number of the inner orbits is meaningless
+  (small-amplitude tune 0.41 at the line start, 0.38 at IP1, for a lattice
+  tune of 0.3007). `hllhcml.features.observation_point` now minimises the
+  normalised leakage of (0, delta) and (delta x bets0, 0) through the
+  zeta/delta columns of W^-1 over the ring; on the smoke lattice it picks a
+  drift in a straight section and the small-amplitude tunes come out at
+  0.311 / 0.319 with a fit residual of 0.007 (the rest is the nonlinear
+  head-on beam-beam detuning at 1–3 sigma, which the linear fit absorbs: the
+  detuning coefficients are descriptors, not octupole constants). The
+  amplitude statistics of regular band orbits also became plausible
+  (rho_max / rho_0 1.03–1.13 instead of 1.4).
+- The detuning fit costs about 80 s because it tracks on a copy of the line
+  (own monitor, own kernel compilation); acceptable inside the 0.6 h job.
+- Matching is done without beam-beam, as in the colleagues' framework; the
+  configured beam-beam then shifts the tunes by about −0.005 and the
+  chromaticity by about +1; both twiss values are recorded as map features.
+- `optimize_for_tracking` must come after `build_particles` (which needs a
+  twiss) and after the monitors are inserted; it keeps the monitors.
