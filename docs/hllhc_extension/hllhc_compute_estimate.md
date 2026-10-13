@@ -77,10 +77,10 @@ trained, predicting a new scan costs the features stage only: 231 x 0.6 =
   schemes), which is exactly what the OOD families test.
 - **GPUs.** Not useful for the tracking: each configuration is a different
   lattice with 440 particles, far below the 1e4–1e5 particles a GPU needs
-  (Hénon Stage 0: 15 times slower than estimated at 1,320 particles). The
-  GPU timing script (`03_gpu_timing.py`) is in place for when CuPy sees the
-  CUDA libraries in the `hllhc` environment; training uses a GPU (one
-  HTCondor GPU job or the laptop) for a few hours.
+  (Hénon Stage 0: 15 times slower than estimated at 1,320 particles). No GPU
+  timing was made here (owner's decision: the laptop card is not
+  representative for double precision); training uses a GPU (one HTCondor
+  GPU job or the laptop) for a few hours.
 - **Storage.** Per configuration: configured line 2–4 MB zipped, orbit table
   about 0.5 MB, labels 0.2 MB, checkpoints 0.1 MB per label job; 1,358
   configurations: about 10 GB on EOS, 1 GB once collected into HDF5 without

@@ -34,6 +34,11 @@ deliverable lives, and what to do next. Update it after every milestone.
    plots and main results so far, plus the next steps with the HL-LHC model.
 5. Keep this tracker up to date so another model can finish the work.
 
+Owner messages during the session: AFS access can be arranged on request
+(asked for `hl19/xsuite/lhc_thin.json`, `hl19/strengths/`, the WISE error
+tables; not yet provided); do not time the laptop GPU (gaming card, poor
+double precision).
+
 ## Conventions
 
 - Branch of this repo: `hllhc-planning-20261013` (from `run-20261007`).
@@ -41,73 +46,79 @@ deliverable lives, and what to do next. Update it after every milestone.
 - The clone of the colleagues' repository lives at
   `hllhc_study/DA_study_HL19/` (git-ignored, nested git repo). Re-clone with
   `git clone https://github.com/maxtopp-mugglestone/DA_study_HL19.git hllhc_study/DA_study_HL19`.
-- Python environment for the HL-LHC experiments: uv venv `~/.venvs/hllhc`
+- Python environment for the HL-LHC work: uv venv `~/.venvs/hllhc`
   (outside CERNBox), Python 3.12, xobjects 0.7.1, xdeps 0.10.21,
   xpart 0.23.22, xfields 0.27.4, xcoll 0.12.5, xmask 0.5.5, cpymad, tree_maker,
-  plus `../xtrack` (branch `feature/chaos-indicators`, editable, `--no-deps`).
-  These are the pins of `xsuite 0.63.5`, which pins `xtrack==0.115.5`, the
-  version the chaos branch is based on. Activate with
-  `. ~/.venvs/hllhc/bin/activate`. The `henonda` conda env stays untouched.
+  pytest, plus `../xtrack` (branch `feature/chaos-indicators`, editable,
+  `--no-deps`) and `../hl-lhc-ml` (editable). These are the pins of
+  `xsuite 0.63.5`, which pins `xtrack==0.115.5`, the version the chaos branch
+  is based on. Activate with `. ~/.venvs/hllhc/bin/activate`; set
+  `XTRACK_DIR=$PWD/../xtrack`. The `henonda` conda env stays untouched.
+  CuPy is installed but xobjects does not see it (missing `libcublasLt.so.13`
+  in the venv; the libraries exist in the henonda conda env under
+  `site-packages/nvidia/cu13/lib`): irrelevant since GPU timing was dropped.
 - Offline HL-LHC lattices: `../xtrack/test_data/hllhc15_collider/collider_00_from_mad.json`
-  (xmask-built v1.5 collider, beam-beam lenses installed and inactive),
+  (xmask-built v1.5 collider, no beam-beam lenses, knobs at zero),
   `../xtrack/test_data/hllhc15_thick/*.json`, `../xtrack/test_data/hllhc15_noerrors_nobb/*.json`.
   The v1.9 lattice used by the colleagues is on AFS
-  (`/afs/cern.ch/eng/acc-models/lhc/hl19/xsuite/lhc_thin.json`) and is not
-  reachable from here.
-- Experiment outputs go to `hllhc_study/outputs/` (git-ignored).
-- Beamer: `report/beamer/`.
+  (`/afs/cern.ch/eng/acc-models/lhc/hl19/xsuite/lhc_thin.json`).
+- Experiment outputs go to `hllhc_study/outputs/` (git-ignored); the configured
+  v1.5 collider with beam-beam is `hllhc_study/outputs/hllhc15_collision_bb.json`.
+- Beamer: `report/beamer/` (build with `conda run -n tex tectonic -X compile henon_da_ml_status.tex`).
+- `hl-lhc-ml` is its own git repository (branch `main`, no remote yet).
 
 ## Deliverables and status
 
 | # | Deliverable | Path | Status |
 | --- | --- | --- | --- |
-| 1a | Notes on the DA_study_HL19 repository (structure, data flow, configs, how to run) | `docs/hllhc_extension/hl19_repository_notes.md` | TODO |
-| 1b | Example HL-LHC lattice composition + few-turn tracking + FLI with chaos xtrack | `hllhc_study/scripts/` + `docs/hllhc_extension/hllhc_tracking_experiments.md` | TODO |
-| 1c | Computing-cost estimate of a full HL-LHC simulation | `docs/hllhc_extension/hllhc_compute_estimate.md` | TODO |
-| 2 | Parameter-space proposal (short report + table) | `docs/hllhc_extension/parameter_space_proposal.md` | TODO |
-| 3a | HTCondor-ready pipeline skeleton | `../hl-lhc-ml/` | TODO |
-| 3b | Resource and time overview for the HL-LHC campaign | `../hl-lhc-ml/docs/resources_and_time.md` | TODO |
-| 4a | Review for AI agents | `docs/hllhc_extension/review_for_agents.md` | TODO |
-| 4b | Review for the owner (very short) | `docs/hllhc_extension/review_for_owner.md` | TODO |
-| 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` (+ PDF built with `tex` conda env or tectonic) | TODO |
-| 5 | This tracker | `docs/hllhc_extension/PROGRESS.md` | in progress |
+| 1a | Notes on the DA_study_HL19 repository | `docs/hllhc_extension/hl19_repository_notes.md` | done |
+| 1b | HL-LHC lattice composition + few-turn tracking + FLI/SALI/FMA with chaos xtrack | `hllhc_study/scripts/01_*.py`, `02_*.py`; `docs/hllhc_extension/hllhc_tracking_experiments.md` | done on v1.5 offline; redo on v1.9 when AFS files arrive |
+| 1c | Computing-cost estimate of a full HL-LHC simulation | `docs/hllhc_extension/hllhc_compute_estimate.md` | done |
+| 2 | Parameter-space proposal (short report + table) | `docs/hllhc_extension/parameter_space_proposal.md` | done; open points for the owner listed at its end |
+| 3a | HTCondor-ready pipeline | `../hl-lhc-ml/` (package `hllhcml`, configs, htcondor/README.md, docs/PLAN.md, docs/runbook.md) | code written, unit tests pass, local smoke: `design` and `base` done, `configure` running, `labels`/`collect` pending |
+| 3b | Resource and time overview | `../hl-lhc-ml/docs/resources_and_time.md` (+ `docs/cost_estimate_hllhc_v19.md` generated) | done |
+| 4a | Review for AI agents | `docs/hllhc_extension/review_for_agents.md` | done |
+| 4b | Review for the owner (very short) | `docs/hllhc_extension/review_for_owner.md` | done |
+| 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` + PDF | in progress |
+| 5 | This tracker | `docs/hllhc_extension/PROGRESS.md` | kept current |
 
 ## Log
 
-- 2026-10-13 22:40 Started. Read the final report (`report/iterations/reduced-2026-10-11`),
-  `docs/PLAN.md`, the IPAC'24 paper, the HTCondor tutorial (exercises 1-11),
-  the HTCondor concept pages (dataflow, xrootd plugin, EosSubmit, GPUs,
-  fair-share, containers), the DA_study_HL19 scripts and configs. Cloned the
-  repository. Created branch and folders. Environment `~/.venvs/hllhc` being
-  built in the background.
+- 2026-10-13 22:40 Started. Read the final report, `docs/PLAN.md`, the IPAC'24
+  paper, the HTCondor docs (tutorial + concepts), the DA_study_HL19 scripts
+  and configs. Cloned the repository. Created branch and folders.
+- 23:00 Environment `~/.venvs/hllhc` built. Script 01: the offline v1.5
+  collider loads (23,668 elements, no beam-beam, RF off). Script 02: knobs
+  set, beam-beam installed (180 LR + 44 HO lenses) and configured, timings
+  (526 / 126 / 158 us per particle-turn: as loaded / optimised / optimised
+  with beam-beam), FLI/SALI/FMA smoke OK. Written: repository notes,
+  parameter-space proposal, experiments doc, compute estimate.
+- 23:15 `hl-lhc-ml` written: config, design, grid, io, track, features,
+  collider, bunch_schedule, orbit_correction (copied from the colleagues),
+  jobs, htcondor, estimate, ml, cli; configs (hllhc_v19, smoke, two collider
+  YAMLs); htcondor/README, docs/PLAN, runbook, resources_and_time; tests
+  (5 pass). `hllhcml design` + `estimate` for hllhc_v19: 1,358
+  configurations, 4.7e11 particle-turns, 3.2e4 core-hours. Fix: xtrack
+  needs `XSUITE_ALLOW_KERNEL_COMPILATION=1` (set in `hllhcml/__init__.py`
+  and `run_job.sh`); xdeps INFO logging silenced in the CLI.
+- 23:25 Smoke `base` job OK (74 s). Reviews for agents and owner written.
+  Commits: henon-da-ml `f566dc1`, hl-lhc-ml `a885a5c`. GPU timing dropped
+  on the owner's instruction.
 
-## What is known so far (for whoever resumes)
+## Next steps (in order)
 
-See `hl19_repository_notes.md` once written. Facts gathered before that:
-
-- DA_study_HL19 = xsuite-native rewrite of the old `DA_study` / `example_DA_study`
-  (Droin) framework for HL-LHC v1.9 optics. Two "generations" of jobs managed
-  by `tree_maker`: gen 1 builds the particle distribution and the base
-  collider (xtrack env from the acc-models `lhc_thin.json` + optics strengths
-  `.madx` loaded via `lhc.vars.load`, octupole knobs, beam-beam lenses
-  installed with xmask, closed-orbit reference), gen 2 configures (knobs,
-  tune/chroma/coupling matching with `xmask.machine_tuning`, luminosity
-  levelling in IP1/5 by intensity and IP2/8 by separation, beam-beam
-  configured and masked by filling scheme, worst bunch), then tracks one
-  particle chunk for `n_turns` (1e6 in the scan scripts) with
-  `optimize_for_tracking`, and writes `output_particles.parquet`.
-- Particle distribution: radii 4-8 sigma in `2*16*(r_max-r_min)` = 128 steps,
-  5 angles, delta = 27e-5, split into `n_split` = 5 chunks (~128 particles
-  each) -> 5 HTCondor jobs per working point, flavour `testmatch` (3 days),
-  4 CPUs each (`request_CPUs = 4`, `xo.ContextCpu(omp_num_threads=4)`).
-- Tune scan: Qx in 62.305..62.329, Qy in 60.305..60.329 step 0.001, upper
-  triangle (Qy >= Qx - 2 + 0.0039): 25x25/2 ~ 325 working points x 5 chunks
-  = ~1600 jobs. Octupole scan: 16 Qx values x 50 currents in [-600, 600] A
-  along the diagonal Qy = Qx - 2 + 0.005.
-- DA read-out (`3_postprocess.py`): per working point, the **minimum radius
-  of the lost particles** (over angles and chunks); `analysis_functions.plot_heatmap`
-  draws the (Qx, Qy) map with a 6 sigma contour, exactly the IPAC'24 plots.
-- HTCondor submission (`2_run_jobs.py`): one `.sub` per generation with
-  `initialdir` per node, `transfer_input_files` including the Python env
-  tarball from EOS (`eos_python`, `root://eosuser.cern.ch//eos/user/.../DA19.tar.gz`),
-  `+AccountingGroup = "group_u_ATS.all"`, `+JobFlavour`, `request_CPUs = 4`.
+1. Finish the local smoke: `configure H00000` (running), then
+   `labels H00000 0`, `labels H00000 1`, `collect`, `status --local`; fix
+   whatever breaks (expected rough edges: `insert_element` API, monitor record
+   shapes, `to_json` of a configured line, `optimize_for_tracking` keeping the
+   monitors). Record the per-stage times of the smoke in
+   `hllhc_study/outputs` and the experiments doc.
+2. Beamer: write `report/beamer/henon_da_ml_status.tex`, build with
+   tectonic, check the PDF, commit.
+3. Commit the remaining docs (reviews, GPU note), push `hllhc-planning-20261013`.
+4. If AFS files arrive: run `02_configure_bb_time_fli.py` logic on
+   `lhc_thin.json` (adapt knob names to v1.9: `on_x1hs`, `on_x5vs`, …; use
+   `configs/collider_base.yaml`), update the unit cost in both estimate
+   documents, fill the TODO optics files in `hl-lhc-ml/configs/hllhc_v19.yaml`.
+5. Optional: `hllhcml ml` on the smoke tree with `henonda` installed in the
+   hllhc venv (needs torch, lightgbm) to debug the bridge.

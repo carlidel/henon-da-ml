@@ -67,11 +67,12 @@ OpenMP on 128 particles gives only 1.3x with 4 threads: batch jobs should be
 single-core, with the orbits of a configuration split over several jobs,
 rather than 4-core jobs as in the colleagues' setup.
 
-GPU: `03_gpu_timing.py` could not run (xobjects did not see CuPy in this
-environment; see the note in `PROGRESS.md`). From the Hénon Stage 0 and the
-literature a GPU needs 1e4–1e5 particles per line to be efficient, and the
-lattice differs per configuration, so GPUs are not planned for the tracking
-(only for training).
+GPU: not timed, on the owner's instruction (the laptop GPU is a gaming card with
+poor double-precision throughput and would not represent the batch GPUs). The
+Hénon Stage 0 showed that a GPU needs 1e4–1e5 particles per line to be
+efficient; each HL-LHC configuration is a different lattice with 440
+particles, so GPUs are not planned for the tracking, only for training.
+`03_gpu_timing.py` stays in the folder for a batch GPU test if ever wanted.
 
 ## 4. Chaos indicators on the beam-beam lattice (64 particles, 20 turns, OpenMP 4)
 
