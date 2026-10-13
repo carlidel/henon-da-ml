@@ -1,0 +1,329 @@
+% Short status presentation of the Hénon exploration study and the HL-LHC next steps.
+% Build: conda run -n tex tectonic -X compile henon_da_ml_status.tex   (or latexmk -pdf)
+% Figures: copies of report/iterations/reduced-2026-10-11/figures (make -C report figures ...).
+\documentclass[aspectratio=169, 10pt]{beamer}
+\usetheme{default}
+\usecolortheme{dolphin}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+\sisetup{group-separator={,}, group-minimum-digits=4}
+\newcommand{\file}[1]{\texttt{#1}}
+\graphicspath{{figures/}}
+\setbeamerfont{footnote}{size=\tiny}
+
+\title{Predicting long-term stability from short tracking}
+\subtitle{Chaos indicators and a survival network on the modulated Hénon map, and the road to the HL-LHC}
+\author{C.~E.~Montanari}
+\date{13 October 2026}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------------------
+\begin{frame}{The question}
+  \begin{columns}[T]
+    \begin{column}{0.55\linewidth}
+      \begin{itemize}
+        \item The dynamic aperture (DA) must be known for $10^{8}$--$10^{9}$ turns;
+              element-by-element tracking of a realistic lattice stops at about $10^{6}$.
+        \item HL-LHC beam-beam studies (Droin et al., IPAC'24): minimum DA over
+              $10^{6}$ turns on tune grids of a few hundred working points, repeated
+              over optics, octupoles, emittance, filling schemes. One scan is
+              about $10^{4}$ core-hours.
+        \item \alert{Can the fate of an orbit at $10^{6}$ turns be predicted from its first
+              $10^{4}$ turns}, using chaos indicators (FLI, SALI, GALI, REM, frequency
+              analysis) and features of the machine?
+        \item Exploratory extension: extrapolate the predicted DA$(N)$ to $10^{7}$--$10^{9}$
+              with Nekhoroshev-type DA models.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\linewidth}
+      \includegraphics[width=\linewidth]{stability-maps}\\
+      {\scriptsize Loss turn over the initial-condition plane of three Hénon configurations
+       (modulation amplitude $\varepsilon = 0, 16, 64$).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Testbed: the modulated 4D Hénon map, explored systematically}
+  \begin{columns}[T]
+    \begin{column}{0.52\linewidth}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        Knob & Range \\
+        \midrule
+        tunes $\nu_x, \nu_y$ & Sobol in $[0.15, 0.35]^2$ \\
+        sextupole, octupole $\mu$ & 2.0; $\mu \in [-0.5, 0.5]$ \\
+        map chains (family B) & $M = 2, 4, 8$ elements \\
+        modulation $\varepsilon$ & 0 or $2^{u}$, $u \in [0, 6]$ (GST 1998 spectrum) \\
+        error multipoles & 4 seeds per configuration \\
+        \midrule
+        pairs (configuration $\times$ seed) & \num{1808} \\
+        orbits per pair & 22 angles $\times$ 60 radii, band around the $10^{3}$-turn edge \\
+        features & $10^{4}$ turns \\
+        labels & $10^{6}$ turns; 264 pairs to $10^{8}$, 10 to $10^{9}$ \\
+        OOD families & tune box, strong modulation, fresh seeds, beam-beam kick \\
+        \bottomrule
+      \end{tabular}}
+    \end{column}
+    \begin{column}{0.46\linewidth}
+      \includegraphics[width=\linewidth]{loss-times}\\
+      {\scriptsize Distribution of loss turns per family and split.}
+      \vspace{2mm}
+      \begin{itemize}\small
+        \item Generation: 40 core-days on two CPUs (xtrack branch
+              \texttt{feature/chaos-indicators}), resumable Snakemake pipeline,
+              every artifact schema-checked, archived to HDF5.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Pipeline and models}
+  \begin{columns}[T]
+    \begin{column}{0.46\linewidth}
+      \centering
+      \scalebox{0.58}{\input{../template/figures/workflow.tex}}
+    \end{column}
+    \begin{column}{0.52\linewidth}
+      \footnotesize
+      \textbf{Inputs of the survival model}
+      \begin{itemize}
+        \item orbit features at $10^{4}$ turns: indicators, Birkhoff tunes and tune
+              diffusion, resonance distance, amplitude and action statistics;
+        \item map features: tunes, resonance distances, detuning fit, first-order
+              driving terms, $\varepsilon$;
+        \item \emph{not} the knobs: a new element reaches the model only through
+              indicators and map quantities.
+      \end{itemize}
+      \textbf{Models}: FLI threshold; LightGBM per horizon; knob regressors
+      (the ``current approach''); discrete-time \alert{survival network} over radial
+      lines (orbit encoder, FiLM map encoder, radial transformer, 12 hazard heads,
+      ensemble of 5), temperature scaling, split-conformal intervals; NumPyro time
+      head with Models 2 and 4 of PRAB 22, 104003.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Main results at $10^{6}$ turns (test split; \texttt{reduced} preset, 11 Oct 2026)}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & Survival net & LightGBM & FLI threshold & Knob regressor \\
+    \midrule
+    E1 integrated Brier score ($\downarrow$) & \textbf{0.050} & 0.068 & 0.217 & -- \\
+    E2 time-dependent concordance ($\uparrow$) & \textbf{0.935} & 0.899 & 0.816 & -- \\
+    E3 angular DA error (radial step 0.0037) & \textbf{0.0145} & 0.022 & 0.045 & 0.072 \\
+    E4 coverage of the 90\,\% intervals, angle / pair & 0.89 / 0.88 & -- & -- & -- \\
+    E5 Spearman of worst-seed DA & \textbf{0.987} & 0.982 & 0.974 & 0.76 \\
+    E6 bad configurations accepted (of 10) & 4 & 2 & 1 & 6 \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{3mm}
+  \small
+  \begin{itemize}
+    \item Same ordering on all four out-of-distribution families; strong modulation
+          ($\varepsilon$ outside training) degrades every model and the interval coverage
+          (0.62--0.67).
+    \item Equal-cost check: against the DA tracked for the same $10^{4}$ turns the
+          predicted pair DA has \alert{4--5 times smaller error} (0.009 vs 0.043 on test,
+          0.011 vs 0.048 on a 2,500-point tune scan).
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{A tune scan the model never saw}
+  \centering
+  \includegraphics[height=0.72\textheight]{da-tune-scan}\\
+  {\scriptsize Pair DA over the tune plane at four modulation amplitudes: tracked for $10^{4}$ turns (left),
+   tracked for $10^{6}$ turns (centre), predicted for $10^{6}$ turns from the $10^{4}$-turn features (right).
+   Colours centred on the acceptance threshold; the square is the tune box held out of training.}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Where the errors are}
+  \begin{columns}[T]
+    \begin{column}{0.58\linewidth}
+      \includegraphics[width=\linewidth]{da-tune-scan-relerr}\\
+      {\scriptsize Absolute relative error against the DA tracked for $10^{6}$ turns, for the
+       $10^{4}$-turn tracking and the predictions. Median relative error of the prediction 1--6\,\%.}
+    \end{column}
+    \begin{column}{0.4\linewidth}
+      \small
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        $\varepsilon$ & tracked $10^{4}$ & predicted & wrong side \\
+        \midrule
+        0  & 0.021 & 0.007 & 0 / 3 \\
+        4  & 0.041 & 0.009 & 0 / 0 \\
+        16 & 0.058 & 0.011 & 1 / 3 \\
+        64 & 0.070 & 0.016 & 17 / 0 \\
+        all & 0.048 & 0.011 & 18 / 6 \\
+        \bottomrule
+      \end{tabular}\\[2mm]
+      {\scriptsize Mean absolute error of the pair DA and points accepted although below /
+       rejected although above the threshold (of 443 below).}
+      \vspace{2mm}
+      \begin{itemize}
+        \item The regions of small DA that open with the modulation are largely absent
+              after $10^{4}$ turns: the model is not copying the short tracking.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Which indicators are needed}
+  \begin{columns}[T]
+    \begin{column}{0.5\linewidth}
+      \includegraphics[width=\linewidth]{ablation-cost}
+    \end{column}
+    \begin{column}{0.48\linewidth}
+      \small
+      \begin{itemize}
+        \item Twelve feature subsets retrained (same data, splits, seeds, ensembles).
+        \item Every subset with the frequency analysis, the FLI or REM gives the same DA
+              error within the scatter between trainings; only ``statistics only'' is worse.
+        \item Cost in units of plain $10^{4}$-turn tracking: 1.0 (FMA + statistics) to
+              5.45 (everything, 4 ghosts, backward pass). Plain tracking of equal cost
+              stays 3--5 times worse.
+        \item \alert{Adopted: frequency analysis + orbit statistics} -- a prediction costs one
+              short tracking run, no displaced copies, no backtracking. For
+              single-orbit survival the indicators still help (concordance 0.943 vs 0.935).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Two lessons that apply to any such model}
+  \begin{columns}[T]
+    \begin{column}{0.5\linewidth}
+      \includegraphics[width=\linewidth]{readout-compare}
+    \end{column}
+    \begin{column}{0.48\linewidth}
+      \small
+      \begin{enumerate}
+        \item \textbf{Do not multiply survival probabilities along a radial line.}
+              Nested orbits are not independent; the product biases the DA low
+              (by 0.03 on the scan). Read the DA with the running minimum
+              (or the edge-position formulation).
+        \item \textbf{Do not feed the network inputs outside its training range.}
+              Machines without octupole had driving terms 9 standard deviations
+              from anything seen in training; clipping to the training range removed
+              the remaining offset (scan error 0.015 to 0.010).
+      \end{enumerate}
+      Price of the unbiased read-out: more bad configurations accepted (4/10 on test,
+      18/443 on the scan); an acceptance margin is needed for decisions.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Exploratory: extrapolating DA$(N)$ to $10^{7}$--$10^{9}$ turns}
+  \begin{columns}[T]
+    \begin{column}{0.55\linewidth}
+      \includegraphics[width=\linewidth]{timehead-curves}
+    \end{column}
+    \begin{column}{0.43\linewidth}
+      \small
+      \begin{itemize}
+        \item Nekhoroshev-type DA models (Models 2 and 4) fitted to the predicted
+              DA$(N)$ up to $10^{6}$ turns, compared with fits to the tracked DA.
+        \item Median relative error of the pair DA at $10^{7}$ / $10^{8}$ / $10^{9}$ turns:
+              4 / 6 / 6\,\% from the prediction, 3 / 4 / 4\,\% from tracked data.
+              Most of the error is the DA model's.
+        \item Posterior bands cover one case in ten: they carry parameter
+              uncertainty, not model misfit; 3\,\% of fits run away.
+        \item The $10^{6}$-turn prediction is the result; the extrapolation is a
+              stretch goal and is reported as such.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{What the Hénon study does and does not show}
+  \begin{columns}[T]
+    \begin{column}{0.5\linewidth}
+      \textbf{Shown}
+      \begin{itemize}\small
+        \item Survival and DA at $10^{6}$ turns predicted from $10^{4}$ turns, better than
+              every baseline and than tracking of equal cost, in and out of distribution.
+        \item Configurations ranked as tracking ranks them (Spearman 0.987):
+              the maps of a scan are reproduced.
+        \item Chaos indicators that need extra tracking are not needed for the DA.
+        \item Calibrated intervals in distribution.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\linewidth}
+      \textbf{Not shown, or weak}
+      \begin{itemize}\small
+        \item Transfer to a 6D lattice with synchrotron motion, beam-beam, crab cavities.
+        \item Absolute accuracy: 3.9 radial steps, 1--6\,\% relative; HL-LHC maps resolve
+              0.5\,$\sigma$ around 6\,$\sigma$.
+        \item The HL-LHC figure of merit is the minimum over angles (not evaluated yet).
+        \item False accepts without a margin; feature subset and clipping chosen after
+              looking at the scan.
+        \item Extrapolation intervals are not usable.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Next: the HL-LHC collision lattice}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.52\linewidth}
+      \textbf{Done this week}
+      \begin{itemize}
+        \item The colleagues' \texttt{DA\_study\_HL19} framework (HL-LHC v1.9,
+              xsuite + tree\_maker + HTCondor) read and documented.
+        \item HL-LHC collider (v1.5 offline copy) configured with 224 beam-beam lenses;
+              the chaos module runs unchanged on it (FLI, SALI, in-line FMA, 6D ghosts).
+        \item Unit cost: \alert{0.15 ms per particle-turn} on one core; one
+              configuration (440 orbits to $10^{6}$ turns) is 23 core-hours.
+        \item Parameter space proposed (8 knobs: tunes, octupoles, $Q'$, intensity,
+              emittance, crab angle, optics step, beam-beam on/off) with four OOD
+              families and three IPAC-style scans.
+        \item \texttt{hl-lhc-ml}: HTCondor pipeline (DAG, EOS staging, checkpointed
+              labels), smoke-tested locally; nothing submitted yet.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\linewidth}
+      \textbf{The campaign}\\[1mm]
+      \scriptsize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        Set & Configs & Core-hours \\
+        \midrule
+        training 280/40/40/40 & 400 & \num{9300} \\
+        OOD families & 96 & \num{2200} \\
+        two tune scans (231 pts) & 462 & \num{10800} \\
+        octupole scan ($16 \times 25$) & 400 & \num{9300} \\
+        \midrule
+        total & \num{1358} & \num{31700} \\
+        \bottomrule
+      \end{tabular}\\[2mm]
+      6,790 jobs; 1.5 days at 1,000 cores, about a week at the usual share.
+      One IPAC'24 scan as run today: \num{7300} core-hours; the training set is
+      1.3 scans; a predicted scan costs 50 times less than a tracked one.
+
+      \textbf{Before the campaign}: minimum-over-angles metric, acceptance
+      margin, learning curve on the Hénon data, 50-configuration pilot.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
