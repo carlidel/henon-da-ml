@@ -22,3 +22,7 @@ dist/
 .snakemake/
 .ipynb_checkpoints/
 /CLAUDE.local.md
+
+# HL-LHC study: clone of the colleagues repository (nested git repo, not tracked here)
+hllhc_study/DA_study_HL19/
+hllhc_study/outputs/
