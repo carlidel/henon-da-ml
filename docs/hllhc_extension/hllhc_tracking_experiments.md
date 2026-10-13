@@ -154,3 +154,46 @@ Lessons that went into the code:
   chromaticity by about +1; both twiss values are recorded as map features.
 - `optimize_for_tracking` must come after `build_particles` (which needs a
   twiss) and after the monitors are inserted; it keeps the monitors.
+
+## 7. The real HL-LHC v1.9 lattice (14 Oct 2026, AFS over sshfs)
+
+Files copied to `~/.cache/hllhc/acc-models-hl19/` (`xsuite/lhc_thin.json`,
+md5 `9354a64c…`, 25 MB; `strengths/cycle_round_v0/`, 149 files). The
+official pp cycle (`scenarios/cycle/pp/*/readme.yaml`) runs at 6.8 TeV with
+collapse at beta* = 1.0 m (crab 0, I_MO -300 A, Q' 20), a luminosity ramp to
+0.62 m (crab 0 -> 190 murad, I_MO -300 -> -60 A, Q' 20 -> 5) and 15 levelling
+steps to 0.15 m (crab 190, I_MO -60, Q' 5); knobs `i_mo.b1/b2`, `on_dx1hs`,
+`on_x2v = on_x8v = 200`, `on_sep8h = 0.043`, no `on_disp`. The colleagues'
+error tables are in a private AFS area (permission denied).
+
+`hllhcml` on v1.9 (`hl-lhc-ml/configs/hllhc_v19_laptop.yaml`, levelling step
+11 at 19 cm, the colleagues' optics; official knobs
+`configs/collider_hl19_official.yaml`): `base` 176 s (45,627 elements per
+beam, 224 beam-beam lenses, closed-orbit reference model); `configure`
+7.5 min (closed-orbit correction, tune/chroma/coupling matching, IP2/8
+levelling, beam-beam with the worst bunch 150 of the 2760-bunch scheme),
+detuning fit 2.5 min, features 2.3 min (18 orbits, 2 ghosts, 1e3 turns);
+labels and collect as on v1.5. Two fixes were needed: the v1.9 model has no
+`on_disp` (the colleagues' knob expressions and their orbit-correction
+reference used it), so the official knob description sets `on_dx1hs/5vs`
+directly and the reference knobs are mapped to the knobs that exist. The
+observation point of the monitors fell on a beam-beam lens next to IP8
+(Dx = 1 mm, no crab coupling); the detuning fit became clean
+(q0x = 0.3043 for a matched tune of 0.30522 and a beam-beam shift of -0.007;
+residual 0.001; a_xx = 3.8e-4 per sigma^2 at +291 A).
+
+Unit cost on v1.9 (`04_time_hl19.py`, 128 particles at 4-8 sigma, 20 turns,
+beam-beam configured):
+
+| Line | Elements | Context | us per particle-turn |
+| --- | --- | --- | --- |
+| as loaded | 45,627 | 1 thread | 727 |
+| `optimize_for_tracking` | 17,061 | 1 thread | 270-273 |
+| `optimize_for_tracking` | 17,061 | OpenMP 4 threads | 206 |
+
+So **0.27 ms per particle-turn** on v1.9 against 0.15 ms on v1.5 (1.7x more
+elements after optimisation). The beam-beam-off case was not separated on
+v1.9 (the switch in the first version of the script did not find the lenses;
+fixed in the script, not rerun); on v1.5 the lenses cost 25 %. Every
+estimate (`hllhc_compute_estimate.md`, `hl-lhc-ml/docs/resources_and_time.md`,
+`hl-lhc-ml/docs/cost_estimate_hllhc_v19.md`) now uses 273 us.

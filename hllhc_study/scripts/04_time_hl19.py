@@ -47,13 +47,13 @@ def load_line():
 
 
 def set_bb(line, on: bool):
-    n = 0
-    for name in line.element_names:
-        el = line[name]
-        if type(el).__name__.startswith("BeamBeamBiGaussian"):
-            el.scale_strength = 1.0 if on else 0.0
-            n += 1
-    return n
+    """Switch the beam-beam lenses on/off through their scale_strength (the element
+    types come from the table: ``line[name]`` returns a View in an environment)."""
+    tt = line.get_table()
+    names = [nm for nm, ty in zip(tt.name, tt.element_type) if str(ty).startswith("BeamBeamBiGaussian")]
+    for nm in names:
+        line[nm].scale_strength = 1.0 if on else 0.0
+    return len(names)
 
 
 def time_tracking(label, ctx, bb_on, optimise=True):
@@ -77,7 +77,7 @@ def time_tracking(label, ctx, bb_on, optimise=True):
 
 
 line0 = load_line()
-report["element_census"] = dict(Counter(type(line0[n]).__name__ for n in line0.element_names).most_common())
+report["element_census"] = dict(Counter(line0.get_table().element_type).most_common())
 print("elements:", len(line0.element_names), report["element_census"])
 del line0
 

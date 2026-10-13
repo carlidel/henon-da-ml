@@ -37,12 +37,13 @@ you said this is a stretch goal, and the data agree.
 
 **The HL-LHC campaign in numbers** (details in `hllhc_compute_estimate.md`
 and `../../hl-lhc-ml/docs/resources_and_time.md`): a particle-turn of the
-collision lattice with beam-beam costs 0.15 ms on one core; a configuration
-with 440 orbits to 1e6 turns is 23 core-hours; the proposed campaign (400
-training + 96 OOD configurations and three benchmark scans) is 32,000
-core-hours, about 4 of the tune scans the group already runs, one to two
-weeks of calendar time on HTCondor. The training set alone is 1.3 scans; a
-predicted scan then costs 50 times less than a tracked one.
+real v1.9 collision lattice with beam-beam costs 0.27 ms on one core; a
+configuration with 440 orbits to 1e6 turns is 40 core-hours; the proposed
+campaign (400 training + 96 OOD configurations and three benchmark scans) is
+54,000 core-hours, about 4 of the tune scans the group already runs, two to
+four weeks of calendar time on HTCondor. The training set alone is 1.3 scans;
+a predicted scan then costs 45 times less than a tracked one. The pipeline
+has run end to end on the v1.9 lattice on the laptop; nothing is submitted.
 
 **Decisions I need from you** are listed at the end of
 `parameter_space_proposal.md` (energy, optics files, intensity knob vs
