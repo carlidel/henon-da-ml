@@ -192,8 +192,12 @@ beam-beam configured):
 | `optimize_for_tracking` | 17,061 | OpenMP 4 threads | 206 |
 
 So **0.27 ms per particle-turn** on v1.9 against 0.15 ms on v1.5 (1.7x more
-elements after optimisation). The beam-beam-off case was not separated on
-v1.9 (the switch in the first version of the script did not find the lenses;
-fixed in the script, not rerun); on v1.5 the lenses cost 25 %. Every
-estimate (`hllhc_compute_estimate.md`, `hl-lhc-ml/docs/resources_and_time.md`,
-`hl-lhc-ml/docs/cost_estimate_hllhc_v19.md`) now uses 273 us.
+elements after optimisation). A second run while the GPU was training gave
+0.32 ms (the laptop is power-limited, so concurrent load slows the cores by
+up to 20 %); the batch-node slowdown factor of 1.5 in the estimates absorbs
+this. Switching the lenses off with `scale_strength = 0` does not remove
+their cost (0.320 against 0.325 ms), so the beam-beam-off case was not
+separated on v1.9; on v1.5, where the lenses were removed from the line,
+they cost 25 %. Every estimate (`hllhc_compute_estimate.md`,
+`hl-lhc-ml/docs/resources_and_time.md`, `hl-lhc-ml/docs/cost_estimate_hllhc_v19.md`)
+uses 273 us.

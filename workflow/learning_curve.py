@@ -306,8 +306,13 @@ def figure(recs, sizes, cols, path: Path) -> None:
     ax.set_xticks(sizes)
     ax.set_xticklabels([str(n) for n in sizes])
     ax.set_title("orbit ranking", fontsize=10)
+    from matplotlib.ticker import NullFormatter, NullLocator
+
     for a in axes:
-        a.grid(alpha=0.3, which="both")
+        a.grid(alpha=0.3, which="major")
+        a.xaxis.set_minor_locator(NullLocator())
+        a.xaxis.set_minor_formatter(NullFormatter())
+        a.yaxis.set_minor_formatter(NullFormatter())
     fig.tight_layout()
     fig.savefig(path)
     fig.savefig(path.with_suffix(".png"), dpi=150)

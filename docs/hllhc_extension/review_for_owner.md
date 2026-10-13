@@ -29,10 +29,21 @@ you said this is a stretch goal, and the data agree.
    angular sampling) as the figure of merit, never the minimum over angles,
    which is an unstable observable of a chaotic phase space; add an
    acceptance margin from the conformal interval (hours on the existing data).
-2. Measure the learning curve (25 to 280 training configurations): it sets the
-   size of the HL-LHC training set, which is the whole cost question.
-3. Try the edge-position formulation as the DA head: it was the best on
-   validation and removes the read-out problem by construction.
+2. Learning curve, done on 14 Oct (`learning_curve.md`): the DA error still
+   falls at 280 training configurations (slope −0.26 in distribution, −0.49
+   on the tune scan), below about 80 the result depends on which
+   configurations were drawn, the orbit-level metrics saturate at about 200.
+   For the HL-LHC this only says "a few hundred, 200 as the floor, re-measure
+   on the HL-LHC data"; nothing more is extrapolated.
+3. Edge-position head, done on 14 Oct (`edge_head.md`): as a second head of
+   the same network it gives the lowest test DA error (0.0085 vs 0.0091, a
+   small real gain), calibrated intervals of its own, and improves the
+   survival head (Brier 0.0483 vs 0.0505); but it is less robust on the tune
+   scan (error +11 %, coverage 0.74 vs 0.86). Keep the survival read-out as
+   the default, train with the edge head as an auxiliary task, and take
+   acceptance decisions with the conformal lower bound as the margin: that
+   cuts the false accepts from 8 to 1 of 32 on test and from 18 to 5 of 443 on
+   the scan, rejecting 7-10 % of the good test pairs.
 4. Then the HL-LHC pilot: 50 configurations of `hl-lhc-ml` before the rest.
 
 **The HL-LHC campaign in numbers** (details in `hllhc_compute_estimate.md`

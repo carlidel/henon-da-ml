@@ -74,8 +74,9 @@ Other established facts:
    The Hénon relative error was 1–6 % on the scan. Borderline; the hybrid
    scheme (predict the grid, track only the points near the target) is the
    realistic use, and the interval coverage decides whether it works.
-4. **False accepts** rose to 4/10 with the unbiased read-out. An acceptance
-   margin or an asymmetric loss is needed before any decision use.
+4. **False accepts** rose to 4/10 configurations (8/32 pairs) with the
+   unbiased read-out. The conformal-margin rule tested on 14 Oct
+   (`edge_head.md`) brings them to 1/32 and should be the decision rule.
 5. **Hand choices after seeing the test**: feature subset (FMA over FLI),
    clipping found on the scan, edge formulation not adopted although best
    on validation. Re-validate on fresh configurations (the HL-LHC campaign
@@ -92,12 +93,12 @@ Other established facts:
 | Idea | Why | Cost | Where |
 | --- | --- | --- | --- |
 | Report the angular-mean DA with its per-angle error distribution (and alternatives that average over angles, e.g. a trimmed mean or the DA of the angle-averaged survival); never the minimum over angles | figure of merit that is stable in a chaotic phase space (owner) | hours; `aggregate.py`, `evaluate.py`, figures | Hénon data |
-| Explicit acceptance margin: accept if lower conformal bound > threshold; report the trade-off curve | E6 false accepts | hours | Hénon data |
-| Edge-position formulation as the DA head (distribution of the edge index per horizon) | best validation error (0.0070 vs 0.0075), removes the read-out problem by construction | days; `models/survival.py` variant exists in `~/.cache/henonda/readout*` studies | Hénon, then HL-LHC |
+| Explicit acceptance margin: accept if lower conformal bound > threshold | **done 14 Oct** (`edge_head.md`): false accepts 8 -> 1 of 32 test pairs, 18 -> 5 of 443 scan points, 7-10 % of good test pairs rejected; adopt it | – | Hénon data |
+| Edge-position formulation as the DA head | **done 14 Oct** (`edge_head.md`, `workflow/edge_head_study.py`): hybrid two-head network best in distribution (test 0.0085 vs 0.0091, IBS 0.0483 vs 0.0505, own calibrated 5-95 % intervals) but less robust on the scan (0.0119 vs 0.0107, coverage 0.74 vs 0.86); keep survival read-out as default, edge head as auxiliary task and second read-out | – | Hénon, then HL-LHC |
 | Flag for vanishing driving terms instead of clipping; add octupole-free machines to training | removes the ad-hoc clipping | hours + a short generation | Hénon |
 | Seed sensitivity: 5 trainings with different seeds, checkpoint by validation loss | scatter of the headline numbers | GPU hours | Hénon |
 | Hybrid scheme simulation on the tune scan: predict all, track only points whose interval straddles the threshold; count tracked points and remaining errors | the practical use case, quantifies the saving | hours; data exist | Hénon tune scan |
-| Learning curve: train on 25 / 50 / 100 / 200 / 280 configurations | tells how many HL-LHC configurations are needed; the single most useful number for the campaign size | GPU hours | Hénon data |
+| Learning curve: train on 20 / 40 / 80 / 140 / 200 / 280 configurations | **done 14 Oct** (`learning_curve.md`, `workflow/learning_curve.py`): no plateau at 280 (slopes −0.26 test, −0.49 scan), unstable below 80, orbit-level metrics saturate at 200 | 35 GPU minutes | Hénon data |
 | Transfer test inside Hénon: train on family A, test on B (and vice versa); train on eps <= 16, test on 16–64 | proxy for "new optics" transfer | GPU hours | Hénon data |
 | Indicator horizons: features at 3e3 instead of 1e4 turns (cheaper), or 3e4 (more signal) | cost–accuracy curve of the feature horizon; the HL-LHC cost is linear in it | needs a short generation (3e3 is in the sample turns already: free for FLI/FMA at 3e3) | Hénon |
 | Time head: fit Model 2/4 to the tracked DA(N) of the 264 long pairs with the misfit modelled (Student-t noise, or a GP residual) | makes the intervals honest; separates model misfit from parameter uncertainty | days | Hénon long labels |

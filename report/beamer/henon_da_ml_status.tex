@@ -283,6 +283,56 @@
 \end{frame}
 
 % ---------------------------------------------------------------------------
+\begin{frame}{Learning curve (14 Oct): how many configurations does the model need?}
+  \begin{columns}[T]
+    \begin{column}{0.6\linewidth}
+      \includegraphics[width=\linewidth]{learning-curve}\\
+      {\scriptsize Same network, loss, features and splits as the report; subsets of the 280
+       training configurations (all 4 seeds kept), 1--3 random draws per size, 5-member ensembles.
+       Error bars: scatter between draws.}
+    \end{column}
+    \begin{column}{0.38\linewidth}
+      \small
+      \begin{itemize}
+        \item No plateau at 280: the DA error still falls, slope $-0.26$ in distribution,
+              $-0.49$ on the tune scan (doubling the data gains 17\,\% and 30\,\%).
+        \item Below about 80 configurations the result depends on which ones were drawn
+              (at 20: one draw in three gave a 4 times larger scan error).
+        \item Orbit-level survival (Brier, concordance) saturates at about 200; the DA
+              keeps gaining.
+        \item For the HL-LHC only the shape is used: a few hundred configurations, 200 as
+              the floor, re-measure the curve on the HL-LHC data themselves.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Edge-position head and acceptance margin (14 Oct)}
+  \begin{columns}[T]
+    \begin{column}{0.6\linewidth}
+      \includegraphics[width=\linewidth]{edge-head}\\
+      {\scriptsize Pair DA error (mean over angles) and coverage of the 90\,\% conformal interval for the
+       report's network (\emph{product}), the edge-position network (\emph{edge}) and a two-head network
+       (\emph{hybrid}), each with its read-outs. Same data, features and splits as the report.}
+    \end{column}
+    \begin{column}{0.38\linewidth}
+      \small
+      \begin{itemize}
+        \item In distribution the two-head network is best (test 0.0085 vs 0.0091) and its
+              survival head improves too (Brier 0.048 vs 0.051); the edge distribution gives
+              calibrated intervals of its own.
+        \item On the tune scan every edge read-out is worse (+11\,\%) and under-covers
+              (0.74 vs 0.86): the survival read-out is the robust default.
+        \item \alert{Acceptance with the conformal lower bound as margin}: false accepts
+              8 $\to$ 1 of 32 on test, 18 $\to$ 5 of 443 on the scan, 7--10\,\% of good
+              pairs rejected.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
 \begin{frame}{Next: the HL-LHC collision lattice}
   \small
   \begin{columns}[T]

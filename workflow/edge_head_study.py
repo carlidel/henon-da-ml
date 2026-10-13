@@ -380,10 +380,10 @@ def figure(rows, has_scan, path: Path) -> None:
     import matplotlib.pyplot as plt
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    labels = [f"{rec['variant']}\n{ro}" for rec, ro, _ in rows]
+    labels = [f"{rec['variant']}\n{ro.replace('edge-', 'edge ')}" for rec, ro, _ in rows]
     groups = ["val", "test", "ood"] + (["scan"] if has_scan else [])
     colors = {"val": "#999999", "test": "#b2182b", "ood": "#ef8a62", "scan": "#67001f"}
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.4), gridspec_kw={"width_ratios": [1.5, 1]})
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 3.6), gridspec_kw={"width_ratios": [1.4, 1]})
     x = np.arange(len(rows))
     w = 0.8 / len(groups)
     ax = axes[0]
@@ -392,7 +392,7 @@ def figure(rows, has_scan, path: Path) -> None:
         errs = [(0 if g != "test" else r["pair"]["test"]["member_mae_std"]) for _, _, r in rows]
         ax.bar(x + (i - (len(groups) - 1) / 2) * w, vals, w, yerr=errs, color=colors[g], label=g, capsize=2)
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=8)
+    ax.set_xticklabels(labels, fontsize=7)
     ax.set_ylabel("pair DA error at $10^6$ turns")
     ax.legend(fontsize=8, frameon=False)
     ax.grid(axis="y", alpha=0.3)
@@ -402,8 +402,9 @@ def figure(rows, has_scan, path: Path) -> None:
         ax.bar(x + (i - 1) * w, vals, w, color=colors[g], label=g)
     ax.axhline(0.9, color="k", lw=0.8, ls="--")
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=8)
-    ax.set_ylabel("coverage of the 90 % conformal interval (pair)")
+    ax.set_xticklabels(labels, fontsize=7)
+    ax.set_ylabel("coverage, 90 % conformal interval (pair)", fontsize=9)
+    ax.legend(fontsize=8, frameon=False, loc="lower right")
     ax.set_ylim(0, 1)
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()

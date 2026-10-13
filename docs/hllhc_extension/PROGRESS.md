@@ -85,8 +85,11 @@ Owner messages during the session:
 | 3a | HTCondor-ready pipeline | `../hl-lhc-ml/` (package `hllhcml`, configs, htcondor/README.md, docs/PLAN.md, docs/runbook.md) | code written, unit tests pass, local smoke validated end to end on the offline collider (design, base, configure, labels x2, collect); HTCondor submission untested (needs the CERN network) |
 | 3b | Resource and time overview | `../hl-lhc-ml/docs/resources_and_time.md` (+ `docs/cost_estimate_hllhc_v19.md` generated) | done |
 | 4a | Review for AI agents | `docs/hllhc_extension/review_for_agents.md` | done |
-| 4b | Review for the owner (very short) | `docs/hllhc_extension/review_for_owner.md` | done |
-| 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` + `henon_da_ml_status.pdf` (12 slides, built with tectonic) | done |
+| 4b | Review for the owner (very short) | `docs/hllhc_extension/review_for_owner.md` | done; updated 14 Oct with the learning-curve and edge-head results |
+| 6 | Learning curve on the Hénon data (owner, 14 Oct) | `docs/hllhc_extension/learning_curve.md`, `learning_curve_table.md`, `figures/learning-curve.pdf`, `workflow/learning_curve.py`, raw `~/.cache/henonda/learning-curve/` | done |
+| 7 | Edge-position head study (owner's point 3, 14 Oct) | `docs/hllhc_extension/edge_head.md`, `edge_head_table.md`, `figures/edge-head.pdf`, `workflow/edge_head_study.py`, raw `~/.cache/henonda/edge-head/` | done |
+| 8 | v1.9 lattice: pipeline run end to end + unit cost | `hl-lhc-ml/configs/hllhc_v19_laptop.yaml`, `hllhc_study/scripts/04_time_hl19.py`, experiments doc section 7 | done (0.27 ms per particle-turn; all estimates updated) |
+| 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` + `henon_da_ml_status.pdf` (14 slides incl. learning curve and edge head, built with tectonic) | done |
 | 5 | This tracker | `docs/hllhc_extension/PROGRESS.md` | kept current |
 
 ## Log (continued on 14 Oct)
@@ -106,7 +109,15 @@ Owner messages during the session:
   `_adapt_ref_knobs`); third run in progress.
 - 14 Oct 00:20 Minimum-over-angles wording replaced by the angular mean in
   every document and in the slides (rebuilt). `workflow/learning_curve.py`
-  and `workflow/edge_head_study.py` written; smoke test running.
+  and `workflow/edge_head_study.py` written and smoke-tested.
+- 14 Oct 00:25 v1.9 chain complete (configure 7.5 min, labels, collect);
+  `04_time_hl19.py`: 0.27 ms per particle-turn (BB on, optimised), 0.73 as
+  loaded, OpenMP 4 x1.3. Estimates redone with 273 us: 40 core-hours per
+  configuration, 5.4e4 core-hours for the campaign (2.6 days at 1,000
+  cores), one colleagues' scan 1.26e4 core-hours.
+- 14 Oct 00:45 Learning curve done (35 GPU minutes): see `learning_curve.md`.
+- 14 Oct 00:55 Edge-head study done (12 GPU minutes): see `edge_head.md`.
+  Reviews, slides (14 pages) and this tracker updated.
 
 ## Log
 
@@ -153,6 +164,10 @@ Owner messages during the session:
 4. Run the remaining smoke configurations locally (`H00001` … `H00008`) and
    `hllhcml ml` with `henonda` installed in the hllhc venv (torch, lightgbm)
    to debug the bridge to the Hénon ML stack before real data exist.
-5. Hénon-side improvements from `review_for_agents.md`, cheapest first:
-   acceptance margin on the angular-mean DA (never the minimum over angles:
-   owner's instruction of 14 Oct), learning curve, edge-position head.
+5. Hénon-side improvements left in `review_for_agents.md` (the acceptance
+   margin, learning curve and edge head are done): seed sensitivity, hybrid
+   scheme simulation on the scan, feature-horizon cost curve, honest
+   time-head intervals. Never use the minimum over angles (owner, 14 Oct).
+6. For the HL-LHC model: two heads (survival + edge) and both read-outs, the
+   conformal-margin acceptance rule, a learning curve re-measured on the
+   HL-LHC data at about 200 configurations.
