@@ -62,10 +62,13 @@ Other established facts:
    crab cavities are untested for the 1e4 → 1e6 signal. This is what
    `hl-lhc-ml` addresses; the first 50 configurations of its training set
    should be looked at as a pilot before the rest is submitted.
-2. **The DA target the HL-LHC group uses is the minimum over angles**, our
-   metrics are means over 22 angles. E3 per angle is similar, but the
-   minimum was never evaluated. Cheap to add (aggregate.py), should be the
-   headline for HL-LHC.
+2. **The HL-LHC group quotes the minimum DA over angles; we must not adopt
+   it.** Owner's instruction (14 Oct 2026): the minimum is an unstable
+   observable of a chaotic phase space; always use the angular mean or other
+   constructs that average over the angular sampling (E3 is the per-angle
+   error, the pair DA is the mean over 22 angles). When comparing with the
+   group's maps, convert their read-out to a mean or state the difference;
+   do not optimise for the minimum.
 3. **Resolution.** 3.9 grid steps of error with 55 radii in the band; the
    HL-LHC maps resolve 0.5 sigma around 6 sigma, which is 2–7 % relative.
    The Hénon relative error was 1–6 % on the scan. Borderline; the hybrid
@@ -88,7 +91,7 @@ Other established facts:
 
 | Idea | Why | Cost | Where |
 | --- | --- | --- | --- |
-| Report the minimum-over-angles DA and its error, plus per-angle error vs angle | HL-LHC figure of merit | hours; `aggregate.py`, `evaluate.py`, figures | Hénon data |
+| Report the angular-mean DA with its per-angle error distribution (and alternatives that average over angles, e.g. a trimmed mean or the DA of the angle-averaged survival); never the minimum over angles | figure of merit that is stable in a chaotic phase space (owner) | hours; `aggregate.py`, `evaluate.py`, figures | Hénon data |
 | Explicit acceptance margin: accept if lower conformal bound > threshold; report the trade-off curve | E6 false accepts | hours | Hénon data |
 | Edge-position formulation as the DA head (distribution of the edge index per horizon) | best validation error (0.0070 vs 0.0075), removes the read-out problem by construction | days; `models/survival.py` variant exists in `~/.cache/henonda/readout*` studies | Hénon, then HL-LHC |
 | Flag for vanishing driving terms instead of clipping; add octupole-free machines to training | removes the ad-hoc clipping | hours + a short generation | Hénon |
@@ -106,9 +109,10 @@ Other established facts:
   training-set size (200 or 400).
 - Keep FLI on 20 % of configurations only to re-check the ablation on a real
   lattice; REM is impossible (beam-beam not backtrackable).
-- Evaluate on the minimum over angles; compare with the colleagues'
-  read-out (smallest lost amplitude) which `hllhcml.track.tracked_da_curve`
-  also records.
+- Evaluate on the angular-mean DA (as in the Hénon study); the colleagues'
+  read-out (smallest lost amplitude over all angles), which
+  `hllhcml.track.tracked_da_curve` also records, is kept only to compare
+  with their maps, not as a target.
 - The knob regressor baseline needs an HL-LHC knob mapping (`hllhcml.ml`
   does a crude one); the real baseline for the group is "DA after 1e4
   turns", which the pipeline records (coarse + feature pass).

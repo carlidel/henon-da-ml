@@ -272,7 +272,8 @@
         \item Transfer to a 6D lattice with synchrotron motion, beam-beam, crab cavities.
         \item Absolute accuracy: 3.9 radial steps, 1--6\,\% relative; HL-LHC maps resolve
               0.5\,$\sigma$ around 6\,$\sigma$.
-        \item The HL-LHC figure of merit is the minimum over angles (not evaluated yet).
+        \item The group's maps quote the minimum DA over angles, an unstable observable;
+              we keep the angular mean and must convert when comparing.
         \item False accepts without a margin; feature subset and clipping chosen after
               looking at the scan.
         \item Extrapolation intervals are not usable.
@@ -320,8 +321,8 @@
       One IPAC'24 scan as run today: \num{7300} core-hours; the training set is
       1.3 scans; a predicted scan costs 50 times less than a tracked one.
 
-      \textbf{Before the campaign}: minimum-over-angles metric, acceptance
-      margin, learning curve on the Hénon data, 50-configuration pilot.
+      \textbf{Before the campaign}: acceptance margin on the angular-mean DA,
+      learning curve on the Hénon data, 50-configuration pilot.
     \end{column}
   \end{columns}
 \end{frame}

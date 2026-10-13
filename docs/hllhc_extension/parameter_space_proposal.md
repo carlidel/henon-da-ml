@@ -14,7 +14,7 @@ read against a 6 sigma target with 0.5 sigma colour steps and a quoted
 | Item | Value | Reason |
 | --- | --- | --- |
 | Lattice | HL-LHC v1.9 thin, acc-models `hl19/xsuite/lhc_thin.json` | what the colleagues use; v1.5 offline copy only for development |
-| Energy | 7 TeV (config files say 6.8 TeV: ask the owner which one the physics group wants) | IPAC'24 and HL-LHC baseline |
+| Energy | 6.8 TeV | the official acc-models `hl19` pp cycle (`scenarios/cycle/pp`) runs collapse, luminosity ramp and levelling at p0c = 6.8 TeV; IPAC'24 (v1.6) used 7 TeV |
 | Beam | Beam 1 | halves the cost; beam 2 is an out-of-distribution (OOD) family |
 | Momentum offset | delta = 2.7e-4 | DA convention of every HL-LHC study |
 | Bunch length | 7.61 cm | baseline |
@@ -30,12 +30,12 @@ read against a 6 sigma target with 0.5 sigma colour steps and a quoted
 | --- | --- | --- |
 | Fractional Qx | [0.300, 0.335] | scans cover 0.305–0.329; margin so the scan is interpolation |
 | Fractional Qy | [0.300, 0.335] with Qy >= Qx + 0.004 | upper triangle only (tune split >= 5e-3 against coupling-driven instabilities, as in the scans); lower triangle is an OOD family |
-| Octupole current I_MO | [-600, +600] A | the octupole scan of the repository; negative polarity is the baseline, positive is scanned too |
-| Chromaticity Q'x = Q'y | [5, 20] | 5 in the repository configs, 15 in IPAC'24, margin |
+| Octupole current I_MO | [-600, +600] A (knob `i_mo.b1/b2` of the model) | the octupole scan of the repository; the official cycle uses -300 A at collapse, ramping to -60 A for levelling |
+| Chromaticity Q'x = Q'y | [5, 20] | the official cycle: 20 at collapse, ramping to 5 for levelling; 15 in IPAC'24 |
 | Bunch intensity N_b | [1.0, 2.3] x 10^11 p/b, set directly (IP1/5 intensity levelling off) | levelling end to collapse start (IPAC'24 Table 2); setting it directly keeps the knob independent of the optics |
 | Normalised emittance (x = y) | [2.0, 3.0] mum | 2.3–2.7 mum in IPAC'24 |
-| Optics step (beta* IP1/5) | 4 files of `hl19/strengths/cycle_round_v0`: collapse start (~1.1 m), collapse end, mid levelling (~0.3 m), levelling end (~0.15 m); round optics only | categorical, chosen equally; the flat optics and a fifth step are OOD families |
-| Crab-cavity angle | [-190, 0] murad | 0 at collapse, -96.6 at levelling start, -190 at the end (IPAC'24); continuous so the model is not tied to the three values |
+| Optics step (beta* IP1/5) | 4 files of `hl19/strengths/cycle_round_v0` taken from the official pp cycle: `collapse/collapse_A100cmC100cmA10mL150cm_0.madx` (1.0 m, collapse), `lumiramp/lumiramp_A62cmC62cmA10mL150cm_6.madx` (0.62 m, end of the luminosity ramp = start of levelling), `levelling/levelling_A29cmC29cmA10mL150cm_7.madx` (0.29 m, mid levelling), `levelling/levelling_A15cmC15cmA10mL150cm_14.madx` (0.15 m, end of levelling); round optics only | categorical, chosen equally; `levelling_A41cmC41cmA10mL150cm_5.madx` (0.41 m) and the flat optics are OOD families |
+| Crab-cavity angle | [0, 190] murad in the sign convention of the `hl19` knobs `on_crab1/5` | the official cycle ramps the crab angle from 0 (collapse) to 190 murad during the luminosity ramp and keeps 190 through levelling; IPAC'24 quotes -190 in the v1.6 convention; continuous so the model is not tied to the cycle values |
 | Beam-beam | on for 90 % of the configurations, lenses off (`beambeam_scale = 0`) for 10 % | anchors the pure-lattice DA and gives the "new element" axis of the Hénon study |
 
 Eight knobs (7 continuous, 1 categorical). The knob values are *not* inputs of
@@ -73,7 +73,7 @@ then the second tune scan.
 | Item | Choice | Why |
 | --- | --- | --- |
 | Coordinates | normalised amplitudes (x_n, y_n) in sigma at zeta = 0, delta = 2.7e-4, px_n = py_n = 0, polar grid | the framework's convention |
-| Angles | 11 angles in (0, 90 deg), 7.5 deg apart from 7.5 to 82.5 | the scans use 5; the min over angles needs more than 5 and the Hénon study used 22; 11 is the compromise |
+| Angles | 11 angles in (0, 90 deg), 7.5 deg apart from 7.5 to 82.5 | the scans use 5; our figure of merit is the angular mean (the minimum over angles is unstable and is not used), whose noise falls with the number of angles; the Hénon study used 22; 11 is the compromise |
 | Coarse scan | 32 radii in [2, 10] sigma, 10^3 turns, 352 orbits | finds the edge r_e(alpha); no label value |
 | Band | 40 radii in [0.5 r_e, 1.1 r_e] (floor at 2 sigma, cap at 12 sigma), 440 orbits | survival profile along each radial line, as in the Hénon design |
 | Feature horizon | 10^4 turns, plain tracking + in-line frequency analysis; FLI with one ghost optional (cost x 1.9) | the Hénon result: FMA alone suffices for the DA; keep FLI on a 20 % subsample to re-check on a real lattice |
@@ -98,13 +98,19 @@ pays for one IPAC figure, so the training set costs about one extra figure.
 
 ## Open points for the owner
 
-1. 7 TeV or 6.8 TeV; which optics files of `cycle_round_v0` are the agreed
-   collapse/levelling steps for v1.9 (the config comments name
-   `levelling_A19cmC19cmA10mL150cm_11.madx`).
+1. Settled from AFS on 13 Oct (evening): the official `hl19` pp cycle is at
+   6.8 TeV and its optics files are listed above (the colleagues'
+   `levelling_A19cmC19cmA10mL150cm_11.madx` is levelling step 11 of 14).
+   Still to confirm: the sign of the crab knob (official cycle +190, the
+   colleagues' config -190) and whether to use `cycle_round_v0` or the newer
+   `cycle_round_v3` strengths (only injection/150 cm files there).
 2. Whether to keep intensity levelling in IP1/5 (then N_b is derived, not a
    knob) or to set N_b directly as proposed.
-3. Whether the WISE error tables are available to us (they sit in a
-   colleague's private AFS area in the configs).
-4. Whether 11 angles are enough for the minimum-over-angles DA the group
-   quotes, or whether the scans should keep the group's 5 angles for
-   comparability (the pipeline can report both).
+3. The WISE error tables: the paths in the configs
+   (`/afs/cern.ch/work/t/toppmugg/private/...`) are not readable by us
+   (permission denied on 13 Oct); ask the colleague for a copy or run
+   without multipolar errors (the pipeline supports both).
+4. Whether 11 angles are enough for the angular-mean DA, or whether the
+   scans should keep the group's 5 angles for comparability with their maps
+   (the pipeline records the group's smallest-lost-amplitude read-out too,
+   for comparison only).

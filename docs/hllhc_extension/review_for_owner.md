@@ -25,7 +25,9 @@ you said this is a stretch goal, and the data agree.
 
 **What I would do next, in order.**
 
-1. Switch the figure of merit to the minimum DA over angles and add an
+1. Keep the angular-mean DA (and other constructs that average over the
+   angular sampling) as the figure of merit, never the minimum over angles,
+   which is an unstable observable of a chaotic phase space; add an
    acceptance margin from the conformal interval (hours on the existing data).
 2. Measure the learning curve (25 to 280 training configurations): it sets the
    size of the HL-LHC training set, which is the whole cost question.

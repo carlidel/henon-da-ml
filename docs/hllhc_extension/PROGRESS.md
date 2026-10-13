@@ -34,10 +34,17 @@ deliverable lives, and what to do next. Update it after every milestone.
    plots and main results so far, plus the next steps with the HL-LHC model.
 5. Keep this tracker up to date so another model can finish the work.
 
-Owner messages during the session: AFS access can be arranged on request
-(asked for `hl19/xsuite/lhc_thin.json`, `hl19/strengths/`, the WISE error
-tables; not yet provided); do not time the laptop GPU (gaming card, poor
-double precision).
+Owner messages during the session:
+- AFS is mounted by sshfs at `/afs` (unstable): the v1.9 lattice and the
+  `cycle_round_v0` strengths were copied to `~/.cache/hllhc/acc-models-hl19/`
+  on 14 Oct 00:00 (checksum verified). The colleagues' WISE error tables
+  (`/afs/cern.ch/work/t/toppmugg/private/...`) are not readable.
+- Do not time the laptop GPU (gaming card, poor double precision).
+- 14 Oct 00:05, on `review_for_owner.md`: (1) the minimum DA over angles is
+  an unstable observable of a chaotic space; never rely on it, always use the
+  angular mean and similar angle-averaging constructs; (2) run the learning
+  curve study on the Hénon data and draw (cautious) conclusions; (3) work on
+  the edge-position formulation as the DA head, without generating data.
 
 ## Conventions
 
@@ -81,6 +88,25 @@ double precision).
 | 4b | Review for the owner (very short) | `docs/hllhc_extension/review_for_owner.md` | done |
 | 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` + `henon_da_ml_status.pdf` (12 slides, built with tectonic) | done |
 | 5 | This tracker | `docs/hllhc_extension/PROGRESS.md` | kept current |
+
+## Log (continued on 14 Oct)
+
+- 14 Oct 00:00 AFS via sshfs: `hl19` model read. Official pp cycle
+  (`scenarios/cycle/pp`): 6.8 TeV; collapse at beta* 1.0 m (crab 0, I_MO
+  -300 A, Q' 20, separation 0.5 -> 0 mm); luminosity ramp 1.0 -> 0.62 m with
+  crab 0 -> 190 murad, I_MO -300 -> -60 A, Q' 20 -> 5; levelling 0.62 -> 0.15 m
+  in 15 steps (crab 190, I_MO -60, Q' 5). Knobs `i_mo.b1/b2`, `on_dx1hs`,
+  `on_x2v = on_x8v = 200`, `on_sep8h = 0.043`, no `on_disp`. Proposal,
+  `configs/hllhc_v19.yaml` and the config defaults updated accordingly;
+  `configs/collider_hl19_official.yaml` added (default).
+- 14 Oct 00:10 `hllhcml` on the real v1.9 lattice (`configs/hllhc_v19_laptop.yaml`,
+  levelling step 11 at 19 cm): `base` OK in 176 s (45,211 elements per beam);
+  `configure` failed twice on `on_disp` (colleagues' knob expressions, then
+  the orbit-correction reference knobs) and was fixed (official knobs;
+  `_adapt_ref_knobs`); third run in progress.
+- 14 Oct 00:20 Minimum-over-angles wording replaced by the angular mean in
+  every document and in the slides (rebuilt). `workflow/learning_curve.py`
+  and `workflow/edge_head_study.py` written; smoke test running.
 
 ## Log
 
@@ -128,4 +154,5 @@ double precision).
    `hllhcml ml` with `henonda` installed in the hllhc venv (torch, lightgbm)
    to debug the bridge to the Hénon ML stack before real data exist.
 5. Hénon-side improvements from `review_for_agents.md`, cheapest first:
-   minimum-over-angles metric, acceptance margin, learning curve.
+   acceptance margin on the angular-mean DA (never the minimum over angles:
+   owner's instruction of 14 Oct), learning curve, edge-position head.
