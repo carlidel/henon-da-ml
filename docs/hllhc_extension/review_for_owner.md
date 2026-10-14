@@ -56,7 +56,7 @@ four weeks of calendar time on HTCondor. The training set alone is 1.3 scans;
 a predicted scan then costs 45 times less than a tracked one. The pipeline
 has run end to end on the v1.9 lattice on the laptop; nothing is submitted.
 
-**Decisions I need from you** are listed at the end of
-`parameter_space_proposal.md` (energy, optics files, intensity knob vs
-levelling, error tables, number of angles) and in the TODO lines of
-`hl-lhc-ml/configs/hllhc_v19.yaml` (EOS and AFS paths).
+**Decisions** taken on 14 Oct (end of `parameter_space_proposal.md`):
+DA_study_HL19 conventions (crab -190), `cycle_round_v0`, intensity fixed,
+no error tables, 11 angles containing the colleagues' 5, quotas approved.
+Only open: who submits (a site profile in `hl-lhc-ml/configs/sites/`).

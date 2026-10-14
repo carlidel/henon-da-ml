@@ -21,7 +21,7 @@ read against a 6 sigma target with 0.5 sigma colour steps and a quoted
 | Linear coupling | &#124;C-&#124; = 1e-3 after matching | baseline of the framework |
 | IP2 / IP8 | separation levelling to 5 sigma and 2e33 cm^-2 s^-1, angles as in `config_collider.yaml` | not a design knob of the scans |
 | Half crossing angle IP1/5 | 250 murad | fixed in IPAC'24 Table 1; the normalised separation still varies through beta*, emittance and intensity |
-| Multipolar errors | WISE tables on (arc, IR1/5 triplets and D2), one realisation | the framework ships exactly one table; no random seeds exist in it |
+| Multipolar errors | none | owner, 14 Oct 2026: beam-beam dominates the DA; the WISE tables are not readable anyway |
 | Filling scheme and bunch | worst bunch of the 2760-bunch 25 ns scheme (`get_worst_bunch`) | IPAC'24 choice; other schemes are OOD families |
 
 ## Varied (training distribution, Sobol sampling in the box)
@@ -32,13 +32,13 @@ read against a 6 sigma target with 0.5 sigma colour steps and a quoted
 | Fractional Qy | [0.300, 0.335] with Qy >= Qx + 0.004 | upper triangle only (tune split >= 5e-3 against coupling-driven instabilities, as in the scans); lower triangle is an OOD family |
 | Octupole current I_MO | [-600, +600] A (knob `i_mo.b1/b2` of the model) | the octupole scan of the repository; the official cycle uses -300 A at collapse, ramping to -60 A for levelling |
 | Chromaticity Q'x = Q'y | [5, 20] | the official cycle: 20 at collapse, ramping to 5 for levelling; 15 in IPAC'24 |
-| Bunch intensity N_b | [1.0, 2.3] x 10^11 p/b, set directly (IP1/5 intensity levelling off) | levelling end to collapse start (IPAC'24 Table 2); setting it directly keeps the knob independent of the optics |
+| Bunch intensity N_b | fixed at 2.2 x 10^11 p/b, IP1/5 intensity levelling off | owner, 14 Oct 2026 ("fixed for now"); 2.2e11 is the DA_study_HL19 value. Above the real intensity at the end of levelling, so the beam-beam there is pessimistic; to revisit |
 | Normalised emittance (x = y) | [2.0, 3.0] mum | 2.3–2.7 mum in IPAC'24 |
 | Optics step (beta* IP1/5) | 4 files of `hl19/strengths/cycle_round_v0` taken from the official pp cycle: `collapse/collapse_A100cmC100cmA10mL150cm_0.madx` (1.0 m, collapse), `lumiramp/lumiramp_A62cmC62cmA10mL150cm_6.madx` (0.62 m, end of the luminosity ramp = start of levelling), `levelling/levelling_A29cmC29cmA10mL150cm_7.madx` (0.29 m, mid levelling), `levelling/levelling_A15cmC15cmA10mL150cm_14.madx` (0.15 m, end of levelling); round optics only | categorical, chosen equally; `levelling_A41cmC41cmA10mL150cm_5.madx` (0.41 m) and the flat optics are OOD families |
-| Crab-cavity angle | [0, 190] murad in the sign convention of the `hl19` knobs `on_crab1/5` | the official cycle ramps the crab angle from 0 (collapse) to 190 murad during the luminosity ramp and keeps 190 through levelling; IPAC'24 quotes -190 in the v1.6 convention; continuous so the model is not tied to the cycle values |
+| Crab-cavity angle | [-190, 0] murad, value of the `hl19` knobs `on_crab1/5` | DA_study_HL19 conventions are authoritative (owner, 14 Oct 2026): -190. Checked on the v1.9 xsuite lattice: dx_zeta(IP1) = on_crab1 and the +250 murad crossing is compensated only for negative values (the acc-models cycle readme lists +190, which would add to the tilt here). Continuous from 0 (collapse) to -190 (luminosity ramp and levelling) |
 | Beam-beam | on for 90 % of the configurations, lenses off (`beambeam_scale = 0`) for 10 % | anchors the pure-lattice DA and gives the "new element" axis of the Hénon study |
 
-Eight knobs (7 continuous, 1 categorical). The knob values are *not* inputs of
+Eight knobs (7 continuous, 1 categorical), of which the intensity is fixed for now. The knob values are *not* inputs of
 the survival network, as in the Hénon study; the configuration reaches the
 network only through map-level features (matched tunes, chromaticity, &#124;C-&#124;,
 linear and beam-beam tune shifts, normalised beam-beam separations per IP,
@@ -73,7 +73,7 @@ then the second tune scan.
 | Item | Choice | Why |
 | --- | --- | --- |
 | Coordinates | normalised amplitudes (x_n, y_n) in sigma at zeta = 0, delta = 2.7e-4, px_n = py_n = 0, polar grid | the framework's convention |
-| Angles | 11 angles in (0, 90 deg), 7.5 deg apart from 7.5 to 82.5 | the scans use 5; our figure of merit is the angular mean (the minimum over angles is unstable and is not used), whose noise falls with the number of angles; the Hénon study used 22; 11 is the compromise |
+| Angles | 11 angles, 7.5 to 82.5 deg in steps of 7.5, built as DA_study_HL19 builds its 5 (`linspace(0, 90, n + 2)[1:-1]`) | owner, 14 Oct 2026: the colleagues' 5 angles (15, 30, 45, 60, 75 deg) are a subset (indices 1, 3, 5, 7, 9), so their read-outs are reproduced by dropping the other 6; the figure of merit is the angular mean (the minimum over angles is unstable and is not used) |
 | Coarse scan | 32 radii in [2, 10] sigma, 10^3 turns, 352 orbits | finds the edge r_e(alpha); no label value |
 | Band | 40 radii in [0.5 r_e, 1.1 r_e] (floor at 2 sigma, cap at 12 sigma), 440 orbits | survival profile along each radial line, as in the Hénon design |
 | Feature horizon | 10^4 turns, plain tracking + in-line frequency analysis; FLI with one ghost optional (cost x 1.9) | the Hénon result: FMA alone suffices for the DA; keep FLI on a 20 % subsample to re-check on a real lattice |
@@ -96,21 +96,14 @@ families of 16, one tune scan of 231 points: 463 configurations,
 2.0 x 10^11 particle-turns. The scan alone is what the physics group already
 pays for one IPAC figure, so the training set costs about one extra figure.
 
-## Open points for the owner
+## Decisions of the owner (14 Oct 2026)
 
-1. Settled from AFS on 13 Oct (evening): the official `hl19` pp cycle is at
-   6.8 TeV and its optics files are listed above (the colleagues'
-   `levelling_A19cmC19cmA10mL150cm_11.madx` is levelling step 11 of 14).
-   Still to confirm: the sign of the crab knob (official cycle +190, the
-   colleagues' config -190) and whether to use `cycle_round_v0` or the newer
-   `cycle_round_v3` strengths (only injection/150 cm files there).
-2. Whether to keep intensity levelling in IP1/5 (then N_b is derived, not a
-   knob) or to set N_b directly as proposed.
-3. The WISE error tables: the paths in the configs
-   (`/afs/cern.ch/work/t/toppmugg/private/...`) are not readable by us
-   (permission denied on 13 Oct); ask the colleague for a copy or run
-   without multipolar errors (the pipeline supports both).
-4. Whether 11 angles are enough for the angular-mean DA, or whether the
-   scans should keep the group's 5 angles for comparability with their maps
-   (the pipeline records the group's smallest-lost-amplitude read-out too,
-   for comparison only).
+1. Physics conventions and signs: in case of doubt the DA_study_HL19
+   repository is authoritative (IPAC'24 is old): crab knob -190, see the table.
+2. `cycle_round_v0` strengths (the four files above), 6.8 TeV.
+3. Intensity fixed (2.2e11), no IP1/5 levelling.
+4. No multipolar error tables: beam-beam dominates.
+5. 11 angles containing the colleagues' 5.
+6. Quotas approved (`initial_campaign_estimate.md`): pilot, then the minimal
+   variant. Still open: who submits (CERN user, accounting group, EOS/AFS):
+   a site profile `hl-lhc-ml/configs/sites/<name>.yaml`, outside the presets.

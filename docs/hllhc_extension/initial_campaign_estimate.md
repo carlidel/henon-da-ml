@@ -77,9 +77,12 @@ Combined: the initial campaign is **15,000-32,000 core-hours**, central value
 
 ## What has to happen before step 0
 
-The owner's decisions at the end of `parameter_space_proposal.md` (crab-knob
-sign, `cycle_round_v0` vs `v3`, intensity knob vs levelling, WISE tables,
-number of angles) and the EOS/AFS paths marked TODO in
-`hl-lhc-ml/configs/hllhc_v19_pilot.yaml`; then the HTCondor steps of
-`hl-lhc-ml/htcondor/README.md` from lxplus. A change of the number of angles
-scales every figure above linearly (5 angles: x0.45; 22 angles: x2).
+The physics decisions are taken and the quotas approved (owner, 14 Oct 2026;
+`parameter_space_proposal.md`, end). Presets: `hl-lhc-ml/configs/hllhc_v19_pilot.yaml`
+(step 1), `hllhc_v19_minimal.yaml` (step 2), `hllhc_v19.yaml` (full). The
+decisions do not change the cost (the intensity and the crab sign do not change
+the work per turn; 11 angles as estimated). Only open: who submits. That is one
+file, `hl-lhc-ml/configs/sites/<name>.yaml` (copy of `example.yaml`: CERN
+user, accounting group; EOS and AFS paths follow from the user), selected with
+`HLLHCML_SITE=<name>`; then the HTCondor steps of `hl-lhc-ml/htcondor/README.md`
+from lxplus.

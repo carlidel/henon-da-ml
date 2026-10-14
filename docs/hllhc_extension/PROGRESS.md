@@ -122,6 +122,18 @@ Owner messages during the session:
 
 - 14 Oct (later) Initial-campaign estimate written (`initial_campaign_estimate.md`) from the pilot preset left uncommitted at 08:20 (now committed in hl-lhc-ml); stale v1.5 figures for the colleagues' scan fixed in `resources_and_time.md`.
 
+- 14 Oct (evening) Owner decisions: DA_study_HL19 conventions authoritative
+  over IPAC'24; `cycle_round_v0`; intensity fixed; no error tables; 11 angles
+  containing the colleagues' 5; quotas approved; submitter still open.
+  Done in hl-lhc-ml `1c4b9fb`: crab range [-190, 0] (checked on the v1.9
+  lattice: dx_zeta(IP1) = on_crab1, negative compensates the +250 crossing;
+  the earlier switch to +190 from the acc-models readme was wrong for this
+  lattice), intensity 2.2e11, angles via `linspace(0, 90, n + 2)[1:-1]` (the
+  old midpoint formula did not give the proposal's 7.5-deg grid),
+  `grid.comparison_angle_indices`, site profiles `configs/sites/` + `--site` /
+  `HLLHCML_SITE` (outside the hash; `prepare` ships the resolved
+  `study.yaml`), preset `hllhc_v19_minimal.yaml`. Tests pass (8).
+
 ## Log
 
 - 2026-10-13 22:40 Started. Read the final report, `docs/PLAN.md`, the IPAC'24
@@ -154,23 +166,20 @@ Owner messages during the session:
 
 ## Next steps (in order)
 
-1. Owner decisions (end of `parameter_space_proposal.md`; TODO lines of
-   `hl-lhc-ml/configs/hllhc_v19.yaml`): energy, the four optics files, intensity
-   knob vs IP1/5 levelling, WISE error tables, number of angles, EOS/AFS paths.
-2. If AFS files arrive: run the logic of `02_configure_bb_time_fli.py` on
-   `hl19/xsuite/lhc_thin.json` with `configs/collider_base.yaml` (v1.9 knob
-   names `on_x1hs`, `on_x5vs`, …), update the unit cost in
-   `hllhc_compute_estimate.md` and `hl-lhc-ml/docs/resources_and_time.md`.
-3. On lxplus (CERN network): follow `hl-lhc-ml/htcondor/README.md` with
-   `configs/smoke.yaml` (env tarball, EOS upload, `prepare`,
-   `condor_submit_dag`); then the pilot of 50 configurations of `hllhc_v19`.
-4. Run the remaining smoke configurations locally (`H00001` … `H00008`) and
-   `hllhcml ml` with `henonda` installed in the hllhc venv (torch, lightgbm)
-   to debug the bridge to the Hénon ML stack before real data exist.
-5. Hénon-side improvements left in `review_for_agents.md` (the acceptance
-   margin, learning curve and edge head are done): seed sensitivity, hybrid
-   scheme simulation on the scan, feature-horizon cost curve, honest
+1. The owner names who submits: write `hl-lhc-ml/configs/sites/<name>.yaml`
+   from `example.yaml` (user, accounting group).
+2. On lxplus: `hl-lhc-ml/htcondor/README.md` with `configs/smoke.yaml`
+   (env tarball, EOS upload, `prepare`, `condor_submit_dag`), then the pilot
+   `configs/hllhc_v19_pilot.yaml` (116 configurations, 4,640 core-hours).
+3. Read the pilot (matching success, wall times, loss fraction, batch speed,
+   E1/E2 on the angular-mean DA); re-run `hllhcml estimate` with the measured
+   numbers; submit `hllhc_v19_minimal.yaml` (18,500 core-hours).
+4. Run `hllhcml ml` locally on the smoke tree with `henonda` in the hllhc venv
+   to debug the bridge before real data exist.
+5. Hénon-side improvements left in `review_for_agents.md`: seed sensitivity,
+   hybrid scheme simulation on the scan, feature-horizon cost curve, honest
    time-head intervals. Never use the minimum over angles (owner, 14 Oct).
 6. For the HL-LHC model: two heads (survival + edge) and both read-outs, the
    conformal-margin acceptance rule, a learning curve re-measured on the
-   HL-LHC data at about 200 configurations.
+   HL-LHC data at about 200 configurations; comparisons with the colleagues'
+   maps on their 5 angles only (`grid.comparison_angle_indices`).
