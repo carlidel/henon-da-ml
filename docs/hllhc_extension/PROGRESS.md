@@ -90,6 +90,7 @@ Owner messages during the session:
 | 7 | Edge-position head study (owner's point 3, 14 Oct) | `docs/hllhc_extension/edge_head.md`, `edge_head_table.md`, `figures/edge-head.pdf`, `workflow/edge_head_study.py`, raw `~/.cache/henonda/edge-head/` | done |
 | 8 | v1.9 lattice: pipeline run end to end + unit cost | `hl-lhc-ml/configs/hllhc_v19_laptop.yaml`, `hllhc_study/scripts/04_time_hl19.py`, experiments doc section 7 | done (0.27 ms per particle-turn; all estimates updated) |
 | 4c | Beamer presentation | `report/beamer/henon_da_ml_status.tex` + `henon_da_ml_status.pdf` (14 slides incl. learning curve and edge head, built with tectonic) | done |
+| 9 | Resources and time of the initial campaign (pilot + minimal variant) | `docs/hllhc_extension/initial_campaign_estimate.md`, `hl-lhc-ml/configs/hllhc_v19_pilot.yaml` | done (14 Oct): pilot 116 configurations, 4,640 core-hours, 2-3 days; with the minimal variant ~23,000 core-hours, about 2 weeks |
 | 5 | This tracker | `docs/hllhc_extension/PROGRESS.md` | kept current |
 
 ## Log (continued on 14 Oct)
@@ -118,6 +119,8 @@ Owner messages during the session:
 - 14 Oct 00:45 Learning curve done (35 GPU minutes): see `learning_curve.md`.
 - 14 Oct 00:55 Edge-head study done (12 GPU minutes): see `edge_head.md`.
   Reviews, slides (14 pages) and this tracker updated.
+
+- 14 Oct (later) Initial-campaign estimate written (`initial_campaign_estimate.md`) from the pilot preset left uncommitted at 08:20 (now committed in hl-lhc-ml); stale v1.5 figures for the colleagues' scan fixed in `resources_and_time.md`.
 
 ## Log
 
