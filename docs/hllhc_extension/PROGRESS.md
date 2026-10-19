@@ -166,11 +166,15 @@ Owner messages during the session:
 
 ## Next steps (in order)
 
-1. The owner names who submits: write `hl-lhc-ml/configs/sites/<name>.yaml`
-   from `example.yaml` (user, accounting group).
-2. On lxplus: `hl-lhc-ml/htcondor/README.md` with `configs/smoke.yaml`
-   (env tarball, EOS upload, `prepare`, `condor_submit_dag`), then the pilot
-   `configs/hllhc_v19_pilot.yaml` (116 configurations, 4,640 core-hours).
+1. Done 19 Oct 2026: the submitter is the CERN account maaquili (owner's
+   decision); outputs on maaquili's EOS/CERNBox, camontan's area read only
+   (shared as Viewer, cloned once). Profile `hl-lhc-ml/configs/sites/maaquili.yaml`,
+   exact lxplus commands in `hl-lhc-ml/htcondor/lxplus_maaquili.md` (commit
+   a72bcb9). The batch env is now a relocatable standalone Python 3.12.13
+   (`htcondor/requirements-batch.txt`; setuptools was missing), tested locally.
+2. maaquili runs `lxplus_maaquili.md` for the standard campaign `hllhc_v19`
+   (1,358 configurations, 6,795 jobs, hash 10e7b2b4944f528f). The pilot and
+   minimal presets remain available as smaller first steps.
 3. Read the pilot (matching success, wall times, loss fraction, batch speed,
    E1/E2 on the angular-mean DA); re-run `hllhcml estimate` with the measured
    numbers; submit `hllhc_v19_minimal.yaml` (18,500 core-hours).
